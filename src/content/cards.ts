@@ -4,15 +4,15 @@ export const CARDS: Record<string, CardDef> = {
   // ==================== 剑修（太白剑宗 · 金/雷） ====================
   'sw-slash': {
     id: 'sw-slash', name: '青萍剑气', lineage: 'sword', type: 'attack', rarity: 'starter', element: 'metal', cost: 1,
-    description: '造成 6 点伤害。',
-    effect: { damage: 6 },
-    upgradeName: '青萍剑气+', upgradeDescription: '造成 9 点伤害。', upgradeEffect: { damage: 9 },
+    description: '造成 7 点伤害。',
+    effect: { damage: 7 },
+    upgradeName: '青萍剑气+', upgradeDescription: '造成 10 点伤害。', upgradeEffect: { damage: 10 },
   },
   'sw-ward': {
     id: 'sw-ward', name: '剑幕护身', lineage: 'sword', type: 'defense', rarity: 'starter', element: 'metal', cost: 1,
     description: '获得 6 点护体罡气。',
     effect: { block: 6 },
-    upgradeName: '剑幕护身+', upgradeDescription: '获得 9 点护体罡气。', upgradeEffect: { block: 9 },
+    upgradeName: '剑幕护身+', upgradeDescription: '获得 9 点护体罡气与 1 层【剑意】。', upgradeEffect: { block: 9, swordIntent: 1 },
   },
   'sw-focus': {
     id: 'sw-focus', name: '养剑意', lineage: 'sword', type: 'skill', rarity: 'starter', element: 'metal', cost: 1,
@@ -207,9 +207,9 @@ export const CARDS: Record<string, CardDef> = {
   },
   'al-mist-guard': {
     id: 'al-mist-guard', name: '药雾护身', lineage: 'alchemy', type: 'defense', rarity: 'starter', element: 'wood', cost: 1,
-    description: '获得 6 点护体罡气，恢复 2 点气血。',
-    effect: { block: 6, heal: 2 },
-    upgradeName: '药雾护身+', upgradeDescription: '获得 9 点护体罡气，恢复 3 点气血。', upgradeEffect: { block: 9, heal: 3 },
+    description: '获得 6 点护体罡气，恢复 1 点气血。',
+    effect: { block: 6, heal: 1 },
+    upgradeName: '药雾护身+', upgradeDescription: '获得 9 点护体罡气，恢复 2 点气血。', upgradeEffect: { block: 9, heal: 2 },
   },
   'al-brew-toxin': {
     id: 'al-brew-toxin', name: '七步散', lineage: 'alchemy', type: 'skill', rarity: 'starter', element: 'wood', cost: 1,
@@ -299,9 +299,9 @@ export const CARDS: Record<string, CardDef> = {
   },
   'ar-earth-wall': {
     id: 'ar-earth-wall', name: '厚土壁垒', lineage: 'array', type: 'defense', rarity: 'starter', element: 'earth', cost: 1,
-    description: '获得 8 点护体罡气。',
-    effect: { block: 8 },
-    upgradeName: '厚土壁垒+', upgradeDescription: '获得 12 点护体罡气。', upgradeEffect: { block: 12 },
+    description: '获得 7 点护体罡气。',
+    effect: { block: 7 },
+    upgradeName: '厚土壁垒+', upgradeDescription: '获得 10 点护体罡气。', upgradeEffect: { block: 10 },
   },
   'ar-turret-setup': {
     id: 'ar-turret-setup', name: '小五行阵盘', lineage: 'array', type: 'array', rarity: 'starter', element: 'earth', cost: 1,
@@ -311,9 +311,9 @@ export const CARDS: Record<string, CardDef> = {
   },
   'ar-water-mirror': {
     id: 'ar-water-mirror', name: '玄水明镜', lineage: 'array', type: 'defense', rarity: 'common', element: 'water', cost: 1,
-    description: '获得 10 点护体罡气，本回合护盾保留不清空。',
-    effect: { block: 10, retainBlock: true },
-    upgradeName: '玄水明镜+', upgradeDescription: '获得 14 点护体罡气，本回合护盾保留不清空。', upgradeEffect: { block: 14, retainBlock: true },
+    description: '获得 9 点护体罡气，施加 1 层【虚弱】。',
+    effect: { block: 9, weak: 1 },
+    upgradeName: '玄水明镜+', upgradeDescription: '获得 12 点护体罡气，施加 2 层【虚弱】。', upgradeEffect: { block: 12, weak: 2 },
   },
   'ar-shield-slam': {
     id: 'ar-shield-slam', name: '镇岳盾反', lineage: 'array', type: 'attack', rarity: 'common', element: 'earth', cost: 1,
@@ -329,9 +329,9 @@ export const CARDS: Record<string, CardDef> = {
   },
   'ar-mountain-seal': {
     id: 'ar-mountain-seal', name: '不动明王印', lineage: 'array', type: 'defense', rarity: 'rare', element: 'earth', cost: 2,
-    description: '获得 22 点护体罡气，本回合护盾不清空，施加 2 层【虚弱】。',
-    effect: { block: 22, retainBlock: true, weak: 2 },
-    upgradeName: '不动明王印+', upgradeDescription: '获得 28 点护体罡气，护盾不清空，施加 3 层【虚弱】。', upgradeEffect: { block: 28, retainBlock: true, weak: 3 },
+    description: '获得 20 点护体罡气，本回合护盾不清空，施加 2 层【虚弱】。',
+    effect: { block: 20, retainBlock: true, weak: 2 },
+    upgradeName: '不动明王印+', upgradeDescription: '获得 26 点护体罡气，护盾不清空，施加 2 层【虚弱】。', upgradeEffect: { block: 26, retainBlock: true, weak: 2 },
   },
   'ar-frost-tide': {
     id: 'ar-frost-tide', name: '寒潮锁灵', lineage: 'array', type: 'skill', rarity: 'common', element: 'water', cost: 1,

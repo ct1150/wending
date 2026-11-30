@@ -134,13 +134,13 @@ export function createNewRun(params: {
   }));
 
   const shortCandleLoss = muts.includes('mut-short-candle') ? 18 : 0;
-  const worldBonusHp = startWorld === 'immortal' ? 145 : startWorld === 'spirit' ? 65 : 0;
+  const worldBonusHp = startWorld === 'immortal' ? 265 : startWorld === 'spirit' ? 115 : 0;
   const maxHp = Math.max(
     35,
-    lin.baseHp + (root.bonusMaxHp ?? 0) + worldBonusHp - params.ascension * 2 - shortCandleLoss,
+    lin.baseHp + (root.bonusMaxHp ?? 0) + worldBonusHp - params.ascension * 3 - shortCandleLoss,
   );
   const baseQi = startWorld === 'immortal' ? 5 : startWorld === 'spirit' ? 4 : 3;
-  const gold = startWorld === 'immortal' ? 280 : startWorld === 'spirit' ? 160 : 60;
+  const gold = startWorld === 'immortal' ? 260 : startWorld === 'spirit' ? 145 : 55;
   const map = generateActMap(startAct, rng, params.meta.pastLifeRemnant);
 
   const consumables: string[] = [];
@@ -209,23 +209,36 @@ export function createNewRun(params: {
     uidCounter: uid,
   };
 
-  // 若直接从【灵界篇】或【仙界篇】开局，自动配齐前界成型的精锐牌组、法宝与古宝！
+  // 若直接从【灵界篇】或【仙界篇】开局，自动配齐前界成型的精锐牌组、辅修心法、法宝与古宝！
   if (startWorld === 'spirit' || startWorld === 'immortal') {
-    const bonusCardCount = startWorld === 'immortal' ? 5 : 3;
+    const availMethods = SECONDARY_METHOD_LIST.filter((m) => m.unlockLineage !== run.lineage);
+    if (availMethods.length > 0) run.secondaryMethod = rng.pick(availMethods).id;
+
+    const bonusCardCount = startWorld === 'immortal' ? 6 : 4;
     const bonusCards = rollCardChoices(run, rng, bonusCardCount, undefined, params.meta.achievements);
     for (const c of bonusCards) {
       run.uidCounter += 1;
       run.deck.push({ uid: `c-${run.uidCounter}`, defId: c.id, upgraded: true });
     }
+    if (startWorld === 'immortal') {
+      const mythicPick = rollCardChoices(run, rng, 2, 'mythic', params.meta.achievements);
+      for (const mc of mythicPick) {
+        run.uidCounter += 1;
+        run.deck.push({ uid: `c-${run.uidCounter}`, defId: mc.id, upgraded: true });
+      }
+    }
     const relicPool = rng.shuffle(getUnlockedRelicList(params.meta.achievements, startAct));
-    for (const r of relicPool.slice(0, startWorld === 'immortal' ? 3 : 2)) {
+    for (const r of relicPool.slice(0, startWorld === 'immortal' ? 5 : 3)) {
       grantRelicWithPickupEffect(run, r.id);
     }
     run.materials.push(rng.pick(ENCHANT_LIST).id);
 
     if (startWorld === 'immortal') {
       run.treasures = [rng.pick(getMythicTreasures()).id];
-      grantRelicWithPickupEffect(run, rng.pick(LAW_RELIC_LIST).id);
+      run.treasureTier = 2;
+      for (const lr of rng.shuffle(LAW_RELIC_LIST).slice(0, 2)) {
+        grantRelicWithPickupEffect(run, lr.id);
+      }
       run.trueSpirit = rng.pick(TRUE_SPIRIT_LIST).id;
     }
 
@@ -384,23 +397,23 @@ function rollSecondaryMethodChoices(run: RunState, rng: SeededRng): typeof SECON
 
 function buildShopStock(run: RunState, rng: SeededRng, achievements: string[] = [], restockCount = 0): ShopStock {
   const discount = run.mutators?.includes('mut-alchemy-boom') ? 0.7 : 1;
-  const worldTier = getWorldByAct(run.act) === 'immortal' ? 1.25 : getWorldByAct(run.act) === 'spirit' ? 1.12 : 1;
+  const worldTier = getWorldByAct(run.act) === 'immortal' ? 1.65 : getWorldByAct(run.act) === 'spirit' ? 1.32 : 1;
   const priceOf = (p: number) => Math.round(p * discount * worldTier);
 
   const cards = rollCardChoices(run, rng, 4, undefined, achievements).map((def) => ({
     def,
-    price: priceOf(def.rarity === 'mythic' ? 115 : def.rarity === 'rare' ? 75 : 45),
+    price: priceOf(def.rarity === 'mythic' ? 125 : def.rarity === 'rare' ? 82 : 48),
     sold: false,
   }));
   const availRelics = getUnlockedRelicList(achievements, run.act).filter((r) => !run.relics.includes(r.id));
-  const relics = rng.shuffle(availRelics).slice(0, 2).map((def) => ({
+  const relics = rng.shuffle(availRelics).slice(0, 1).map((def) => ({
     def,
-    price: priceOf(def.rarity === 'mythic' ? 160 : def.rarity === 'rare' ? 115 : 80),
+    price: priceOf(def.rarity === 'mythic' ? 185 : def.rarity === 'rare' ? 135 : 95),
     sold: false,
   }));
   const materials = rng.shuffle(ENCHANT_LIST).slice(0, 2).map((def) => ({
     def,
-    price: priceOf(65),
+    price: priceOf(72),
     sold: false,
   }));
   const consumables = rng.shuffle(CONSUMABLE_LIST).slice(0, 2).map((def) => ({
@@ -413,29 +426,30 @@ function buildShopStock(run: RunState, rng: SeededRng, achievements: string[] = 
     relics,
     materials,
     consumables,
-    purgePrice: priceOf(55),
+    purgePrice: priceOf(60),
     purgeCount: 0,
     purged: false,
-    elixirPrice: priceOf(62),
+    elixirPrice: priceOf(72),
     elixirBought: false,
-    restockPrice: priceOf(50 + restockCount * 45),
+    restockPrice: priceOf(58 + restockCount * 52),
     restockCount,
-    treasureForgePrice: priceOf(210 + (run.treasureTier ?? 0) * 80),
+    treasureForgePrice: priceOf(195 + (run.treasureTier ?? 0) * 85),
     treasureForged: false,
-    pouchExpandPrice: priceOf(250),
+    pouchExpandPrice: priceOf(240),
   };
 }
 
 function buildAuctionLots(run: RunState, rng: SeededRng, achievements: string[] = []): AuctionLot[] {
   const mythicCard = rollCardChoices(run, rng, 1, 'mythic', achievements)[0] ?? rollCardChoices(run, rng, 1)[0];
   const rareRelic = pickNewRelic(run, rng, achievements);
-  const hpGain = run.act >= 7 ? 32 : run.act >= 4 ? 24 : 18;
+  const worldPriceMult = run.act >= 7 ? 2.1 : run.act >= 4 ? 1.5 : 1;
+  const hpGain = run.act >= 7 ? 28 : run.act >= 4 ? 20 : 14;
   const lots: AuctionLot[] = [
     {
       id: 'lot-card',
       name: `孤本真传 · ${mythicCard.name}`,
       description: mythicCard.description,
-      price: 88,
+      price: Math.round(92 * worldPriceMult),
       kind: 'card',
       refId: mythicCard.id,
       claimed: false,
@@ -443,8 +457,8 @@ function buildAuctionLots(run: RunState, rng: SeededRng, achievements: string[] 
     {
       id: 'lot-maxhp',
       name: '压轴宝药 · 万载紫金龙血果',
-      description: `永久提升 ${hpGain} 点最大气血上限，并瞬间回满全部气血！`,
-      price: 92,
+      description: `永久提升 ${hpGain} 点最大气血上限，并恢复 50% 最大气血！`,
+      price: Math.round(98 * worldPriceMult),
       kind: 'maxhp',
       refId: String(hpGain),
       claimed: false,
@@ -455,7 +469,7 @@ function buildAuctionLots(run: RunState, rng: SeededRng, achievements: string[] 
       id: 'lot-relic',
       name: `古仙遗珍 · ${rareRelic.name}`,
       description: rareRelic.description,
-      price: 96,
+      price: Math.round(108 * worldPriceMult),
       kind: 'relic',
       refId: rareRelic.id,
       claimed: false,
@@ -524,20 +538,19 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
   if (isEliteLike) nextRun.stats.elitesWon += 1;
   if (combat.nodeType === 'boss') nextRun.stats.bossesWon += 1;
 
-  const worldBonusHeal = nextRun.act >= 7 ? 10 : nextRun.act >= 4 ? 5 : 0;
-  const phoenixHeal = nextRun.trueSpirit === 'spirit-phoenix' ? 6 : 0;
-  const postHeal = hasRelicHook(nextRun, 'heal-after-battle') + worldBonusHeal + phoenixHeal;
+  const phoenixHeal = nextRun.trueSpirit === 'spirit-phoenix' ? 5 : 0;
+  const postHeal = hasRelicHook(nextRun, 'heal-after-battle') + phoenixHeal;
   if (postHeal > 0) nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + postHeal);
 
-  const goldMult = (1 + hasRelicHook(nextRun, 'gold-magnet') / 100) * (nextRun.act >= 7 ? 1.25 : nextRun.act >= 4 ? 1.12 : 1);
+  const goldMult = (1 + hasRelicHook(nextRun, 'gold-magnet') / 100) * (nextRun.act >= 7 ? 1.35 : nextRun.act >= 4 ? 1.18 : 1);
   const baseGold =
-    combat.nodeType === 'boss' ? 82 : combat.nodeType === 'fury-elite' ? 66 : isEliteLike ? 48 : 26;
-  const gold = Math.round((baseGold + rng.int(0, 12)) * goldMult);
+    combat.nodeType === 'boss' ? 78 : combat.nodeType === 'fury-elite' ? 64 : isEliteLike ? 44 : 24;
+  const gold = Math.round((baseGold + rng.int(0, 10)) * goldMult);
   nextRun.gold += gold;
 
   // 仙界篇专属环境机制（第 7~9 卷）：斗法沾染天地煞气
   if (nextRun.act >= 7) {
-    nextRun.shaCorruption = Math.min(100, (nextRun.shaCorruption ?? 0) + 18);
+    nextRun.shaCorruption = Math.min(100, (nextRun.shaCorruption ?? 0) + 20);
   }
 
   // 第九卷终极决战胜利：击败时间道祖【古或今】完成凡人三部曲大结局！（集齐 ≥5 枚道果达成完美真结局）
@@ -563,19 +576,23 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
     pickedConsumable: false,
   };
 
-  if (isEliteLike || rng.next() < 0.45) {
+  if (isEliteLike ? rng.next() < 0.75 : rng.next() < 0.35) {
     reward.consumableReward = rng.pick(CONSUMABLE_LIST);
   }
 
   if (isEliteLike) {
-    reward.relicReward = pickNewRelic(nextRun, rng, achievements);
-    reward.materialReward = rng.pick(ENCHANT_LIST);
+    if (combat.nodeType === 'fury-elite' || rng.next() < 0.58) {
+      reward.relicReward = pickNewRelic(nextRun, rng, achievements);
+    }
+    if (combat.nodeType === 'fury-elite' || rng.next() < 0.65) {
+      reward.materialReward = rng.pick(ENCHANT_LIST);
+    }
     if (combat.nodeType === 'fury-elite') {
       nextRun.daoTokens += 1;
       reward.daoTokenGained = true;
     }
     const unownedTreasures = Object.values(TREASURE_LIST).filter((t) => !nextRun.treasures.includes(t.id));
-    if (nextRun.treasures.length < 2 && unownedTreasures.length > 0 && rng.next() < 0.55) {
+    if (nextRun.treasures.length < 2 && unownedTreasures.length > 0 && rng.next() < 0.48) {
       reward.treasureReward = rng.pick(unownedTreasures);
     }
   }
@@ -592,21 +609,24 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
     const ascendingToSpirit = nextRun.act === 3;
     const ascendingToImmortal = nextRun.act === 6;
 
-    let maxHpGain = grade === 'heaven' ? 20 : 12;
-    if (ascendingToSpirit) maxHpGain += 25;
-    if (ascendingToImmortal) maxHpGain += 40;
+    let maxHpGain = grade === 'heaven' ? 16 : 10;
+    if (ascendingToSpirit) maxHpGain += 22;
+    if (ascendingToImmortal) maxHpGain += 36;
 
     reward.maxHpGained = maxHpGain;
     nextRun.maxHp += maxHpGain;
-    nextRun.hp = nextRun.maxHp;
+    // 跨大界飞升重塑仙躯大回血 85% 缺失血量；普通破境按天道(58%)/地道(40%)恢复缺失气血，保留洞府续航抉择压力！
+    const missingHp = Math.max(0, nextRun.maxHp - nextRun.hp);
+    const baseRecPct = ascendingToSpirit || ascendingToImmortal ? 0.85 : grade === 'heaven' ? 0.58 : 0.4;
+    const ascRecMult = nextRun.ascension >= 3 ? 0.82 : 1;
+    const recovered = Math.max(maxHpGain, Math.round(missingHp * baseRecPct * ascRecMult));
+    nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + recovered);
 
-    // 真元/仙灵力上限稳步成长（第1卷天道破境、第3卷飞升灵界、第5卷天道破境、第6卷飞升仙界）
-    if (
-      ascendingToSpirit ||
-      ascendingToImmortal ||
-      (grade === 'heaven' && (nextRun.act === 1 || nextRun.act === 5) && nextRun.baseQi < 7)
-    ) {
-      nextRun.baseQi += 1;
+    // 三界严谨费用成长曲线：人界 3 费 ➔ 飞升灵界 4 费 ➔ 飞升仙界 5 费！
+    if (ascendingToSpirit && nextRun.baseQi < 4) {
+      nextRun.baseQi = 4;
+    } else if (ascendingToImmortal && nextRun.baseQi < 5) {
+      nextRun.baseQi = 5;
     }
 
     if (grade === 'heaven') {
@@ -614,7 +634,11 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
       if (availLaws.length > 0) {
         reward.lawChoices = rng.shuffle(availLaws).slice(0, 3);
         reward.pickedLaw = false;
+      } else {
+        reward.relicReward = pickNewRelic(nextRun, rng, achievements);
       }
+    } else {
+      reward.relicReward = pickNewRelic(nextRun, rng, achievements);
     }
 
     if (ascendingToSpirit) {
@@ -624,7 +648,7 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
       }
       reward.worldAscensionTitle = '🌌 破开空间节点 · 飞升浩瀚【灵界】！';
       reward.worldAscensionDesc =
-        '体内真元蜕变为【灵界天地元气】（全场攻防丹毒倍率升维至 1.32×，初始基础牌全部褪凡升级，元气上限 +1），且下世已永久解锁直接从【灵界篇】开局！请觉醒你的灵界真灵血脉：';
+        '体内真元蜕变为【灵界天地元气】（全场攻防丹毒倍率升维至 1.32×，初始基础牌全部褪凡升级，每回合元气上限晋升为 4 点），且下世已永久解锁直接从【灵界篇】开局！请觉醒你的灵界真灵血脉：';
       if (!nextRun.trueSpirit) {
         reward.trueSpiritChoices = TRUE_SPIRIT_LIST;
         reward.pickedTrueSpirit = false;
@@ -634,7 +658,7 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
     if (ascendingToImmortal) {
       reward.worldAscensionTitle = '☀️ 九九仙劫散尽 · 飞升北寒【真仙界】！';
       reward.worldAscensionDesc =
-        '元气彻底蜕变为【大罗仙灵力】（全场攻防丹毒倍率升维至 1.68×，仙灵力上限 +1，气血暴涨），且下世已永久解锁直接从【仙界篇】开局！请参悟统御仙界的三大至尊法则：';
+        '元气彻底蜕变为【大罗仙灵力】（全场攻防丹毒倍率升维至 1.68×，每回合仙灵力上限晋升为 5 点，仙躯重塑），且下世已永久解锁直接从【仙界篇】开局！请参悟统御仙界的三大至尊法则：';
       if (!nextRun.supremeLaw) {
         reward.supremeLawChoices = SUPREME_LAW_LIST;
         reward.pickedSupremeLaw = false;
@@ -646,7 +670,6 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
       reward.pickedMethod = false;
     }
 
-    reward.relicReward = pickNewRelic(nextRun, rng, achievements);
     reward.materialReward = rng.pick(ENCHANT_LIST);
     reward.consumableReward = rng.pick(CONSUMABLE_LIST);
     if (combat.enemy.tier === 'tribulation' && combat.outcome === 'victory') {
@@ -787,9 +810,9 @@ export function auctionBuyLot(run: RunState, lotId: string): RunState {
   } else if (target.kind === 'relic') {
     grantRelicWithPickupEffect(nextRun, target.refId);
   } else if (target.kind === 'maxhp') {
-    const gain = Number(target.refId) || 18;
+    const gain = Number(target.refId) || 16;
     nextRun.maxHp += gain;
-    nextRun.hp = nextRun.maxHp;
+    nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + Math.round(nextRun.maxHp * 0.5));
   }
 
   saveActiveRun(nextRun);
@@ -810,9 +833,9 @@ export function auctionAmbushBuyer(run: RunState): RunState {
     } else if (unclaimed.kind === 'relic') {
       grantRelicWithPickupEffect(nextRun, unclaimed.refId);
     } else if (unclaimed.kind === 'maxhp') {
-      const gain = Number(unclaimed.refId) || 18;
+      const gain = Number(unclaimed.refId) || 16;
       nextRun.maxHp += gain;
-      nextRun.hp = nextRun.maxHp;
+      nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + Math.round(nextRun.maxHp * 0.5));
     }
   }
   nextRun.auction = null;
@@ -849,7 +872,7 @@ export function abodeBrewElixir(run: RunState, mode: 'steady' | 'bold'): { nextR
   let message = '';
 
   if (mode === 'steady') {
-    const heal = Math.round(nextRun.maxHp * 0.42);
+    const heal = Math.round(nextRun.maxHp * 0.35);
     nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + heal);
     const maxPouch = nextRun.maxConsumables ?? 3;
     if (nextRun.consumables.length < maxPouch) {
@@ -947,9 +970,9 @@ export function abodeSpendDaoToken(
       else nextRun.secondSecondaryMethod = picked.id;
       message = `✦ 掌天悟道！逆天兼修【${picked.name}】，双辅修化学反应同时生效！`;
     } else {
-      nextRun.baseQi = Math.min(8, nextRun.baseQi + 1);
-      nextRun.maxHp += 25;
-      nextRun.hp += 25;
+      nextRun.baseQi = Math.min(6, nextRun.baseQi + 1);
+      nextRun.maxHp += 22;
+      nextRun.hp += 22;
       message = '✦ 掌天造化圆满！每回合行动上限永久 +1，最大气血永久 +25！';
     }
   }

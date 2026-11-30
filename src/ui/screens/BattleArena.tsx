@@ -277,11 +277,12 @@ export function BattleArena({
     setActiveTip(tip);
   };
 
+  const worldMult = WORLD_INFO[worldId].powerMult;
   const intentDamage = intent?.damage
     ? Math.max(
         1,
         Math.floor(
-          (intent.damage + enemy.strength + Math.floor(run.ascension / 2)) *
+          (intent.damage + enemy.strength + Math.ceil(run.ascension * 1.4 * worldMult)) *
             (enemy.weak > 0 ? 0.75 : 1) *
             (combat.enemyDmgWeakenPct > 0 ? 1 - combat.enemyDmgWeakenPct / 100 : 1) *
             (combat.vulnerable > 0 ? 1.5 : 1),
@@ -964,6 +965,9 @@ export function BattleArena({
               onClick={() => {
                 const hits = intent.hits ?? 1;
                 const parts: string[] = [];
+                if (intent.shredBlockPct) {
+                  parts.push(`先震散你当前 ${intent.shredBlockPct}% 的护体罡气`);
+                }
                 if (intent.damage) parts.push(`预计对你造成 ${intentDamage}${hits > 1 ? ` × ${hits} 段（共 ${intentDamage * hits} 点）` : ' 点'}伤害`);
                 if (intent.block) parts.push(`获得 ${intent.block} 点护盾`);
                 if (intent.poison) parts.push(`施加 ${intent.poison} 层毒伤`);
@@ -973,14 +977,14 @@ export function BattleArena({
                 if (intent.addCurse) parts.push('往你的弃牌堆塞入 1 张负面心魔牌');
                 openTip({
                   title: `👁 敌方下回合意图 · ${intent.label}`,
-                  body: `点击「结束回合」后，${enemy.name}将立即执行：${parts.join('，') || '蓄势运转'}。请提前叠够罡气或控制斩杀！`,
+                  body: `点击「结束回合」后，${enemy.name}将立即执行：${parts.join('，') || '蓄势运转'}。请提前叠够罡气、施加虚弱或使用丹符应对！`,
                 });
               }}
             >
               <span class="intent-b-title">{intent.label}</span>
               <strong class="intent-b-val">
                 {intent.damage
-                  ? `⚔️${intentDamage}${intent.hits && intent.hits > 1 ? `×${intent.hits}` : ''}`
+                  ? `${intent.shredBlockPct ? '⚡碎罡 ' : ''}⚔️${intentDamage}${intent.hits && intent.hits > 1 ? `×${intent.hits}` : ''}`
                   : intent.block
                     ? `🛡+${intent.block}`
                     : '✦蓄势'}

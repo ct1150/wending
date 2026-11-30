@@ -98,7 +98,7 @@ export function getDynamicCardDescription(
 
   let estBlock = 0;
   if (effect.block) {
-    const arrayBonus = run.lineage === 'array' ? combat.arrays.length * 2 : 0;
+    const arrayBonus = run.lineage === 'array' ? combat.arrays.length : 0;
     estBlock = Math.round(effect.block * worldMult) + arrayBonus;
     if (estBlock !== effect.block) {
       const next = text.replace(new RegExp(`(获得\\s*|获\\s*)${effect.block}(\\s*点)`), `$1${estBlock}$2`);
@@ -117,15 +117,15 @@ export function getDynamicCardDescription(
     if (dmg > 0 && (def.element === 'metal' || def.element === 'thunder') && !effect.consumeSwordIntent) {
       dmg += Math.round(combat.swordIntent * worldMult);
     }
-    if (run.trueSpirit === 'spirit-roc') dmg = Math.round(dmg * 1.25);
+    if (run.trueSpirit === 'spirit-roc') dmg = Math.round(dmg * 1.2);
     if (run.act >= 7 && (run.shaCorruption ?? 0) < 50) dmg = Math.round(dmg * 1.1);
     const dyingFury = hasRelicHook(run, 'dying-fury');
     if (dyingFury > 0 && run.hp <= run.maxHp * 0.45) dmg = Math.round(dmg * (1 + dyingFury / 100));
     if (combat.damageBoostPct > 0) dmg = Math.round(dmg * (1 + combat.damageBoostPct / 100));
     if (combat.weak > 0) dmg = Math.floor(dmg * 0.75);
     if (combat.enemy.vulnerable > 0) dmg = Math.floor(dmg * 1.5);
-    if (run.supremeLaw === 'supreme-space') dmg += Math.max(2, Math.round(dmg * 0.35));
-    if (combat.enemy.phase2WardThisTurn) dmg = Math.max(1, Math.floor(dmg * 0.5));
+    if (run.supremeLaw === 'supreme-space') dmg += Math.max(2, Math.round(dmg * 0.28));
+    if (combat.enemy.phase2WardThisTurn) dmg = Math.max(1, Math.floor(dmg * 0.4));
 
     if (effect.damage && dmg !== effect.damage) {
       const next = text.replace(
@@ -228,7 +228,7 @@ function triggerPhoenixBloodlineIfReady(run: RunState, combat: CombatState): voi
   if (run.trueSpirit !== 'spirit-phoenix' || combat.phoenixTriggeredThisTurn) return;
   combat.phoenixTriggeredThisTurn = true;
   const worldMult = getWorldPowerMultiplier(run.act);
-  const heal = Math.round(10 * worldMult);
+  const heal = Math.round(9 * worldMult);
   run.hp = Math.min(run.maxHp, run.hp + heal);
   addPoisonToEnemy(run, combat, 5);
   combat.combatLog.unshift(`🔥【天凤真血】浴血激发：恢复 ${heal} 点气血并染上天凤毒焰！`);
@@ -238,7 +238,7 @@ function onCardsExhausted(run: RunState, combat: CombatState, count: number): vo
   if (count <= 0) return;
   const worldMult = getWorldPowerMultiplier(run.act);
   if (hasSecondaryMethod(run, 'method-demon-furnace')) {
-    const blk = Math.round(7 * count * worldMult);
+    const blk = Math.round(6 * count * worldMult);
     combat.block += blk;
     for (const arr of combat.arrays) arr.damagePerTurn += 2 * count;
     combat.combatLog.unshift(`《焚心炼阵功》响应消耗：罡气 +${blk}，全场阵盘伤害提升！`);
@@ -248,10 +248,13 @@ function onCardsExhausted(run: RunState, combat: CombatState, count: number): vo
     combat.qi += exQi;
   }
   if (run.supremeLaw === 'supreme-samsara') {
-    combat.qi += 1;
-    combat.block += Math.round(8 * worldMult);
-    run.hp = Math.min(run.maxHp, run.hp + Math.round(6 * worldMult));
-    combat.combatLog.unshift('☯【轮回法则】化灭为生：仙灵力 +1，并回复气血与护体罡气！');
+    if ((combat.samsaraQiTriggerCount ?? 0) < 2) {
+      combat.samsaraQiTriggerCount = (combat.samsaraQiTriggerCount ?? 0) + 1;
+      combat.qi += 1;
+    }
+    combat.block += Math.round(7 * worldMult);
+    run.hp = Math.min(run.maxHp, run.hp + Math.round(5 * worldMult));
+    combat.combatLog.unshift('☯【轮回法则】化灭为生：恢复气血与护体罡气！');
   }
 }
 
@@ -260,12 +263,12 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
   const root = getRootById(run.rootId);
   const muts = run.mutators ?? [];
   const worldMult = getWorldPowerMultiplier(run.act);
-  const furyScale = nodeType === 'fury-elite' ? 1.24 : 1;
+  const furyScale = nodeType === 'fury-elite' ? 1.28 : 1;
   const mutHpScale = muts.includes('mut-spirit-tide') ? 1.25 : 1;
   // 若集齐 ≥5 枚掌天道果挑战第九卷古或今，唤醒【混沌吞天终极态】！
   const chaosTrueBoss = enemyDef.id === 'e9-boss-guhuojin' && run.daoTokens >= 5;
-  const chaosHpScale = chaosTrueBoss ? 1.2 : 1;
-  const ascScale = (1 + run.ascension * 0.09) * furyScale * mutHpScale * chaosHpScale;
+  const chaosHpScale = chaosTrueBoss ? 1.22 : 1;
+  const ascScale = (1 + run.ascension * 0.14) * furyScale * mutHpScale * chaosHpScale;
   const maxHp = Math.round(enemyDef.maxHp * ascScale);
 
   const shuffled = rng.shuffle(run.deck.map((c) => ({ ...c })));
@@ -280,18 +283,19 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
 
   const mutQi = muts.includes('mut-spirit-tide') ? 1 : 0;
   const maxQi = run.baseQi + mutQi;
-  // 首回合额外资源软上限（防止后期叠满古宝首回合直接 12 费秒天秒地）
-  const bonusStartQi = Math.min(3, (root.bonusQi ?? 0) + hasRelicHook(run, 'start-qi'));
+  // 首回合额外资源软上限（防止叠满古宝首回合直接倾泻牌库）
+  const bonusStartQi = Math.min(2, (root.bonusQi ?? 0) + hasRelicHook(run, 'start-qi'));
   const startQi = maxQi + bonusStartQi;
-  const rocBlock = run.trueSpirit === 'spirit-roc' ? Math.round(14 * worldMult) : 0;
-  const nirvanaRelicBlock = run.relics.includes('law-nirvana-body') ? 16 : 0;
-  const turnStartBlock = Math.round(hasRelicHook(run, 'turn-start-block') * worldMult);
-  const startBlock =
+  const rocBlock = run.trueSpirit === 'spirit-roc' ? Math.round(12 * worldMult) : 0;
+  const nirvanaRelicBlock = run.relics.includes('law-nirvana-body') ? 14 : 0;
+  const turnStartBlock = Math.round(Math.min(16, hasRelicHook(run, 'turn-start-block')) * worldMult);
+  const rawStartBlock =
     hasRelicHook(run, 'start-block') +
     rocBlock +
     nirvanaRelicBlock +
     turnStartBlock +
     (enemyDef.tier === 'tribulation' || enemyDef.tier === 'boss' ? hasRelicHook(run, 'tribulation-ward') : 0);
+  const startBlock = Math.min(Math.round(48 * worldMult), rawStartBlock);
 
   const treasureCharges: Record<string, number> = {};
   for (const tid of run.treasures) treasureCharges[tid] = 0;
@@ -299,7 +303,7 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
   const baseSealSlots = run.trueSpirit === 'spirit-peacock' ? 4 : 3;
   const maxSealSlots = enemyDef.trait?.id === 'seal-lock' ? Math.max(2, baseSealSlots - 1) : baseSealSlots;
   const glassSword = muts.includes('mut-glass-sword');
-  const rocSword = run.trueSpirit === 'spirit-roc' ? 4 : 0;
+  const rocSword = run.trueSpirit === 'spirit-roc' ? 3 : 0;
 
   const combatLog: string[] = [
     chaosTrueBoss
@@ -315,6 +319,9 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
     combatLog.unshift('☯【仙界煞气反噬】体内煞气 ≥50%，开战滋生 1 张心魔低语！可赴洞府洗煞池淬窍。');
   }
 
+  const ascInitialShield =
+    run.ascension >= 2 && enemyDef.tier !== 'normal' ? Math.round(14 * worldMult) : 0;
+
   const combat: CombatState = {
     enemy: {
       uid: `foe-${nextUid}`,
@@ -329,15 +336,15 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
       artStyle: enemyDef.artStyle,
       hp: maxHp,
       maxHp,
-      block: nodeType === 'fury-elite' ? Math.round(14 * worldMult) : 0,
+      block: (nodeType === 'fury-elite' ? Math.round(18 * worldMult) : 0) + ascInitialShield,
       poison: 0,
       vulnerable: 0,
       weak: 0,
       strength:
-        Math.floor(run.ascension / 3) +
-        (nodeType === 'fury-elite' ? 2 : 0) +
+        Math.ceil(run.ascension * 0.8 * worldMult) +
+        (nodeType === 'fury-elite' ? Math.round(3 * worldMult) : 0) +
         (glassSword ? 2 : 0) +
-        (chaosTrueBoss ? 3 : 0),
+        (chaosTrueBoss ? 5 : 0),
       intentIdx: 0,
       trait: enemyDef.trait ? { ...enemyDef.trait } : undefined,
       phase2Triggered: false,
@@ -373,6 +380,8 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
     swordCardsPlayedThisTurn: 0,
     hpSacrificedInCombat: 0,
     phoenixTriggeredThisTurn: false,
+    peacockQiTriggerCount: 0,
+    samsaraQiTriggerCount: 0,
     firstNonExhaustEchoDone: false,
     samsaraReviveUsed: false,
     lastResonance: null,
@@ -381,7 +390,7 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
     outcome: 'ongoing',
   };
 
-  const spaceDraw = run.supremeLaw === 'supreme-space' ? 2 : 0;
+  const spaceDraw = run.supremeLaw === 'supreme-space' ? 1 : 0;
   const celestialLawDraw = run.relics.includes('law-celestial-qi') ? 2 : 0;
   const rawExtraDraw =
     hasRelicHook(run, 'start-draw') +
@@ -395,7 +404,7 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
     phase: 'combat',
     combat,
   };
-  drawCards(nextRun, combat, 5 + Math.min(4, rawExtraDraw), rng);
+  drawCards(nextRun, combat, 5 + Math.min(3, rawExtraDraw), rng);
 
   const curseBonus = hasRelicHook(nextRun, 'curse-power');
   if (curseBonus > 0 && nextRun.deck.some((c) => getCardDef(c.defId).type === 'curse')) {
@@ -444,7 +453,7 @@ function dealDamageToEnemy(
 ): number {
   let dmg = rawDamage;
   if (isDirectHit && run.trueSpirit === 'spirit-roc') {
-    dmg = Math.round(dmg * 1.25);
+    dmg = Math.round(dmg * 1.2);
   }
   if (isDirectHit && run.act >= 7 && (run.shaCorruption ?? 0) < 50) {
     dmg = Math.round(dmg * 1.1);
@@ -470,15 +479,15 @@ function dealDamageToEnemy(
     combat.combatLog.unshift(`【${combat.enemy.trait.name}】抵消了首击一半威力！`);
   }
 
-  // Boss 二阶段破境护道金身：跨阶段当回合后续伤害减半，杜绝一回合无交互灌死二阶段
+  // Boss 二阶段破境护道金身：跨阶段当回合后续伤害降低 60%，且保底不低于 22% 气血，确保二阶段真身必有回合展现杀招！
   if (combat.enemy.phase2WardThisTurn) {
-    dmg = Math.max(1, Math.floor(dmg * 0.5));
+    dmg = Math.max(1, Math.floor(dmg * 0.4));
   }
 
   dmg = Math.max(1, dmg);
 
   const spaceBonusPierce =
-    isDirectHit && run.supremeLaw === 'supreme-space' ? Math.max(2, Math.round(dmg * 0.35)) : 0;
+    isDirectHit && run.supremeLaw === 'supreme-space' ? Math.max(2, Math.round(dmg * 0.28)) : 0;
 
   if (!pierce && combat.enemy.block > 0) {
     const absorbed = Math.min(combat.enemy.block, dmg);
@@ -490,11 +499,15 @@ function dealDamageToEnemy(
   const foe = combat.enemy;
   const def = ENEMIES[foe.defId];
   const gateHp = Math.ceil(foe.maxHp * 0.5);
+  const wardFloorHp = Math.ceil(foe.maxHp * 0.22);
 
   // 二阶段破境锁血（Phase Gate）：首次打穿 50% 血线时强制锁在 50% 并唤醒二阶段真身！
   if (def?.phase2 && !foe.phase2Triggered && foe.hp > gateHp && foe.hp - totalHpDealt <= gateHp) {
     totalHpDealt = foe.hp - gateHp;
     foe.hp = gateHp;
+  } else if (foe.phase2WardThisTurn && foe.hp > wardFloorHp && foe.hp - totalHpDealt < wardFloorHp) {
+    totalHpDealt = foe.hp - wardFloorHp;
+    foe.hp = wardFloorHp;
   } else {
     foe.hp = Math.max(0, foe.hp - totalHpDealt);
   }
@@ -517,7 +530,7 @@ function dealDamageToEnemy(
 function addBlockToPlayer(run: RunState, combat: CombatState, amount: number, applyWorldScale = true): void {
   if (amount <= 0) return;
   const worldMult = applyWorldScale ? getWorldPowerMultiplier(run.act) : 1;
-  const arrayBonus = run.lineage === 'array' ? combat.arrays.length * 2 : 0;
+  const arrayBonus = run.lineage === 'array' ? combat.arrays.length : 0;
   combat.block += Math.round(amount * worldMult) + arrayBonus;
 }
 
@@ -534,9 +547,9 @@ function tryAutoRevivePlayer(run: RunState, combat: CombatState): boolean {
   if (run.hp > 0) return false;
   if (run.supremeLaw === 'supreme-samsara' && !combat.samsaraReviveUsed) {
     combat.samsaraReviveUsed = true;
-    run.hp = Math.max(1, Math.round(run.maxHp * 0.5));
+    run.hp = Math.max(1, Math.round(run.maxHp * 0.45));
     combat.block += 28;
-    combat.combatLog.unshift('☯ 【轮回法则 · 六道逆转】勘破生死，恢复 50% 气血并凝结 28 点仙罡！');
+    combat.combatLog.unshift('☯ 【轮回法则 · 六道逆转】勘破生死，恢复 45% 气血并凝结 28 点仙罡！');
     return true;
   }
   const dollIdx = run.consumables.indexOf('con-revive-doll');
@@ -568,9 +581,12 @@ function applyEffectBundle(
     if (run.lineage === 'demon') addBlockToPlayer(run, combat, 4);
     triggerPhoenixBloodlineIfReady(run, combat);
     if (run.supremeLaw === 'supreme-samsara') {
-      combat.qi += 1;
-      addBlockToPlayer(run, combat, 8);
-      run.hp = Math.min(run.maxHp, run.hp + Math.round(6 * worldMult));
+      if ((combat.samsaraQiTriggerCount ?? 0) < 2) {
+        combat.samsaraQiTriggerCount = (combat.samsaraQiTriggerCount ?? 0) + 1;
+        combat.qi += 1;
+      }
+      addBlockToPlayer(run, combat, 7);
+      run.hp = Math.min(run.maxHp, run.hp + Math.round(5 * worldMult));
     }
     if (hasSecondaryMethod(run, 'method-blood-blade')) {
       combat.swordIntent += 2;
@@ -654,9 +670,12 @@ function applyEffectBundle(
       }
 
       if (run.trueSpirit === 'spirit-peacock' && combat.enemy.hp > 0) {
-        combat.qi += 1;
-        dealDamageToEnemy(run, combat, Math.round(16 * worldMult), true);
-        combat.combatLog.unshift('🦚【五色孔雀法相】响应共鸣：元气 +1，轰出五色神光！');
+        if ((combat.peacockQiTriggerCount ?? 0) < 1) {
+          combat.peacockQiTriggerCount = (combat.peacockQiTriggerCount ?? 0) + 1;
+          combat.qi += 1;
+        }
+        dealDamageToEnemy(run, combat, Math.round(14 * worldMult), true);
+        combat.combatLog.unshift('🦚【五色孔雀法相】响应共鸣：轰出五色神光！');
       }
 
       if (root.mixedFiveBonus) drawCards(run, combat, 1, rng);
@@ -820,8 +839,10 @@ function applyEffectBundle(
       run.hp = Math.min(run.maxHp, run.hp + 2);
     }
     if (run.lineage === 'demon') {
-      run.maxHp += 1;
-      run.hp = Math.min(run.maxHp, run.hp + 5);
+      if (combat.enemy.tier !== 'normal') {
+        run.maxHp += 2;
+      }
+      run.hp = Math.min(run.maxHp, run.hp + 4);
     }
     const beads = hasRelicHook(run, 'maxhp-leech-kill');
     if (beads > 0) {
@@ -894,6 +915,7 @@ export function playCard(run: RunState, cardUid: string): RunState {
 
   if (
     nextRun.supremeLaw === 'supreme-time' &&
+    combat.turn % 2 === 1 &&
     !combat.firstNonExhaustEchoDone &&
     !def.exhaust &&
     def.type !== 'array' &&
@@ -915,8 +937,9 @@ export function playCard(run: RunState, cardUid: string): RunState {
     combat.swordCardsPlayedThisTurn += 1;
     if (combat.swordCardsPlayedThisTurn % 3 === 0) {
       combat.swordIntent += 1;
+      addBlockToPlayer(nextRun, combat, 5);
       drawCards(nextRun, combat, 1, rng);
-      combat.combatLog.unshift('《青元剑诀》感应：剑意 +1，抽 1 牌！');
+      combat.combatLog.unshift('《青元剑诀》感应：剑意 +1、罡气护体，抽 1 牌！');
     }
   }
 
@@ -1124,11 +1147,19 @@ export function endPlayerTurn(run: RunState): RunState {
   if (intent) {
     if (intent.block) combat.enemy.block += intent.block;
     if (intent.strengthGain) combat.enemy.strength += intent.strengthGain;
+    if (intent.shredBlockPct && combat.block > 0) {
+      const shredded = Math.floor(combat.block * (intent.shredBlockPct / 100));
+      if (shredded > 0) {
+        combat.block = Math.max(0, combat.block - shredded);
+        combat.combatLog.unshift(`⚡「${intent.label}」法则破罡，震散了 ${shredded} 点护体罡气！`);
+      }
+    }
     if (intent.damage) {
       const hits = intent.hits ?? 1;
       let totalTaken = 0;
+      const ascDmgBonus = Math.ceil(nextRun.ascension * 1.4 * worldMult);
       for (let h = 0; h < hits; h++) {
-        let incoming = intent.damage + combat.enemy.strength + Math.floor(nextRun.ascension / 2);
+        let incoming = intent.damage + combat.enemy.strength + ascDmgBonus;
         if (combat.enemy.weak > 0) incoming = Math.floor(incoming * 0.75);
         if (combat.enemyDmgWeakenPct > 0) {
           incoming = Math.floor(incoming * (1 - combat.enemyDmgWeakenPct / 100));
@@ -1213,6 +1244,8 @@ export function endPlayerTurn(run: RunState): RunState {
   combat.attacksPlayedThisTurn = 0;
   combat.swordCardsPlayedThisTurn = 0;
   combat.phoenixTriggeredThisTurn = false;
+  combat.peacockQiTriggerCount = 0;
+  combat.samsaraQiTriggerCount = 0;
   combat.firstNonExhaustEchoDone = false;
   combat.damageBoostPct = 0;
   combat.enemyDmgWeakenPct = 0;
@@ -1223,19 +1256,28 @@ export function endPlayerTurn(run: RunState): RunState {
   combat.enemy.vulnerable = Math.max(0, combat.enemy.vulnerable - 1);
   combat.enemy.weak = Math.max(0, combat.enemy.weak - 1);
 
+  // 强敌久战道威渐盛：第 4 回合起每逢双数回合，精英/首领杀意稳步攀升，防止纯叠甲无限拖回合
+  if (combat.turn >= 4 && combat.turn % 2 === 0 && combat.enemy.tier !== 'normal') {
+    const enrage = Math.max(2, Math.round(2.2 * worldMult));
+    combat.enemy.strength += enrage;
+    combat.combatLog.unshift(`🔥 久战道威攀升：【${combat.enemy.name}】杀意永久 +${enrage}！`);
+  }
+
   if (!combat.retainBlockThisTurn) {
     const retainHalf = hasRelicHook(nextRun, 'block-retain-half');
     if (retainHalf > 0) {
-      combat.block = Math.floor(combat.block * 0.5);
+      combat.block = Math.min(Math.round(35 * worldMult), Math.floor(combat.block * 0.5));
     } else if (nextRun.lineage === 'array') {
-      combat.block = Math.min(Math.round(12 * worldMult), combat.block);
+      combat.block = Math.min(Math.round(8 * worldMult), combat.block);
     } else {
       combat.block = 0;
     }
+  } else {
+    combat.block = Math.min(Math.round(65 * worldMult), combat.block);
   }
   combat.retainBlockThisTurn = false;
 
-  const perTurnBlk = hasRelicHook(nextRun, 'turn-start-block');
+  const perTurnBlk = Math.min(16, hasRelicHook(nextRun, 'turn-start-block'));
   if (perTurnBlk > 0) addBlockToPlayer(nextRun, combat, perTurnBlk);
 
   if (combat.turn % 2 === 0) {
@@ -1252,8 +1294,9 @@ export function endPlayerTurn(run: RunState): RunState {
           combat.treasureCharges[tid] = Math.min(cap, (combat.treasureCharges[tid] ?? 0) + 1);
         }
       }
-      combat.enemy.block += Math.round(14 * worldMult);
-      combat.combatLog.unshift('🌌【灵界元气潮汐】涌动：我方元气 +1、法宝充能 +1，敌方凝结灵障！');
+      combat.enemy.block += Math.round(22 * worldMult);
+      combat.enemy.strength += 2;
+      combat.combatLog.unshift('🌌【灵界元气潮汐】涌动：我方元气 +1、法宝充能 +1，敌方凝结灵障且杀意 +2！');
     }
   }
 
@@ -1277,7 +1320,7 @@ export function endPlayerTurn(run: RunState): RunState {
     combat.block += 6;
   }
 
-  const turnDraw = 5 + (nextRun.supremeLaw === 'supreme-space' ? 2 : 0);
+  const turnDraw = 5 + (nextRun.supremeLaw === 'supreme-space' ? 1 : 0);
   drawCards(nextRun, combat, turnDraw, rng);
   combat.combatLog = combat.combatLog.slice(0, 14);
   nextRun.rngState = rng.state;

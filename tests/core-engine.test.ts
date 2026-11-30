@@ -256,17 +256,23 @@ describe('破界飞升灵界/仙界、跨界起点解锁与第九卷斩时间道
     run.daoTokens = 5;
     run = initCombat(run, ENEMIES['e9-boss-guhuojin'], 'boss');
     expect(run.combat!.enemy.name).toContain('混沌终极');
-    // 验证实时动态卡面数值在仙界（1.68x + 雷鹏1.25x）下自动放大并标记 boosted
+    // 验证实时动态卡面数值在仙界（1.68x + 雷鹏1.2x）下自动放大并标记 boosted
     const dyn = getDynamicCardDescription({ uid: 'd1', defId: 'sw-slash', upgraded: true }, undefined, run);
     expect(dyn.boosted).toBe(true);
-    expect(dyn.text).not.toContain('造成 9 点');
+    expect(dyn.text).not.toContain('造成 10 点');
 
-    // 验证 Boss 二阶段破境锁血护道（单次超高伤害不会跳过 50% 二阶段）
-    run.combat!.hand.push({ uid: 'nuke', defId: 'dm-xuantian-slash', upgraded: true });
-    run.combat!.damageBoostPct = 5000;
-    run = playCard(run, 'nuke');
+    // 验证 Boss 二阶段破境锁血护道（单次超高伤害不会跳过 50% 二阶段，且破境当回合追加伤害保底不低于 22% 气血）
+    run.combat!.hand.push(
+      { uid: 'nuke1', defId: 'dm-xuantian-slash', upgraded: true },
+      { uid: 'nuke2', defId: 'dm-xuantian-slash', upgraded: true },
+    );
+    run.combat!.qi = 4;
+    run.combat!.damageBoostPct = 15000;
+    run = playCard(run, 'nuke1');
     expect(run.combat!.enemy.phase2Triggered).toBe(true);
-    expect(run.combat!.enemy.hp).toBeGreaterThan(0);
+    expect(run.combat!.enemy.hp).toBe(Math.ceil(run.combat!.enemy.maxHp * 0.5));
+    run = playCard(run, 'nuke2');
+    expect(run.combat!.enemy.hp).toBeGreaterThanOrEqual(Math.ceil(run.combat!.enemy.maxHp * 0.22));
 
     run.combat!.enemy.hp = 0;
     run.combat!.outcome = 'victory';

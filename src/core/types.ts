@@ -215,6 +215,7 @@ export interface EnemyIntent {
   label: string;
   damage?: number;
   hits?: number;
+  shredBlockPct?: number;
   block?: number;
   poison?: number;
   vulnerable?: number;
@@ -348,6 +349,8 @@ export interface CombatState {
   swordCardsPlayedThisTurn: number;
   hpSacrificedInCombat: number;
   phoenixTriggeredThisTurn?: boolean;
+  peacockQiTriggerCount?: number;
+  samsaraQiTriggerCount?: number;
   firstNonExhaustEchoDone?: boolean;
   samsaraReviveUsed?: boolean;
   lastResonance: ResonanceEvent | null;

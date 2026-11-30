@@ -163,19 +163,19 @@ export const TRUE_SPIRITS: Record<TrueSpiritId, TrueSpiritDef> = {
     id: 'spirit-phoenix',
     name: '真灵血脉 · 天凤真血',
     badge: '天凤',
-    description: '灵界真灵法相：每回合首次燃血或受击损血时，立即恢复 10 点气血并对敌方施加 5 层【丹毒】；每战胜利额外恢复 6 点气血。',
+    description: '灵界真灵法相：每回合首次燃血或受击损血时，立即恢复 9 点气血并对敌方施加 5 层【丹毒】；每战胜利额外恢复 5 点气血。',
   },
   'spirit-peacock': {
     id: 'spirit-peacock',
     name: '真灵血脉 · 五色孔雀法相',
     badge: '孔雀',
-    description: '灵界真灵法相：五行灵印槽上限突破至 4 格！每次触发灵印相生共鸣时，额外回复 1 点元气并轰出 16 点五色神光穿甲真伤！',
+    description: '灵界真灵法相：五行灵印槽上限突破至 4 格！每次触发灵印相生共鸣轰出 14 点五色神光穿甲真伤，且每回合首次共鸣额外回复 1 点元气！',
   },
   'spirit-roc': {
     id: 'spirit-roc',
     name: '真灵血脉 · 惊蛰雷鹏金身',
     badge: '雷鹏',
-    description: '灵界真灵法相：每场战斗开局自带 4 层【剑意】与 14 点【护体罡气】，且你的所有直接攻击伤害永久提高 25%！',
+    description: '灵界真灵法相：每场战斗开局自带 3 层【剑意】与 12 点【护体罡气】，且你的所有直接攻击伤害永久提高 20%！',
   },
 };
 
@@ -186,19 +186,19 @@ export const SUPREME_LAWS: Record<SupremeLawId, SupremeLawDef> = {
     id: 'supreme-time',
     name: '至尊法则 · 时间法则（大五行幻世诀）',
     badge: '时间法则',
-    description: '三大至尊法则之首：每回合你打出的第 1 张非消耗神通牌，会凝聚【光阴幻影】0 费自动再结算 1 次！且每逢第 3 回合令敌方陷入 2 层破绽与虚弱。',
+    description: '三大至尊法则之首：每逢单数回合（第1/3/5…回合）你打出的首张非消耗牌凝聚【光阴幻影】0 费再结算 1 次！每逢第 3 回合令敌方陷入 2 层破绽与虚弱。',
   },
   'supreme-space': {
     id: 'supreme-space',
     name: '至尊法则 · 空间法则（洞天镇界）',
     badge: '空间法则',
-    description: '三大至尊法则：空间撕裂无视敌方减伤玄甲！每回合初额外多抽 2 张牌，且每次直接攻击额外附带 35% 穿甲空间真伤！',
+    description: '三大至尊法则：空间撕裂无视敌方减伤玄甲！每回合初额外多抽 1 张牌，且每次直接攻击额外附带 28% 穿甲空间真伤！',
   },
   'supreme-samsara': {
     id: 'supreme-samsara',
     name: '至尊法则 · 轮回法则（六道轮回盘）',
     badge: '轮回法则',
-    description: '三大至尊法则：每次消耗卡牌或主动燃血，回复 1 点仙灵力、8 点罡气与 6 点气血；每场战斗首次致命伤必定逆转轮回（恢复 50% 气血并获 28 盾）！',
+    description: '三大至尊法则：每次消耗卡牌或主动燃血获得 7 点罡气与 5 点气血（每回合前 2 次额外回复 1 点仙灵力）；每战首次致命伤逆转轮回（回 45% 血并获 28 盾）！',
   },
 };
 
@@ -212,9 +212,9 @@ export const LINEAGES: Record<LineageId, LineageDef> = {
     title: '一剑破万法',
     description: '主修青竹蜂云金雷剑气。叠【剑意】驱动零费飞剑高频连斩，后期可布《大庚剑阵》与【剑罡反击】斩仙弑神。',
     primaryElements: ['metal', 'thunder'],
-    baseHp: 75,
+    baseHp: 78,
     starterMethodName: '《青元剑诀》',
-    starterMethodDesc: '每回合第 3 张金/雷系神通额外获得 1 层剑意并抽 1 牌。',
+    starterMethodDesc: '每回合第 3 张金/雷系神通额外获得 1 层剑意、5 点护体罡气并抽 1 牌。',
     starterTreasureId: 'tr-sword-box',
     starterDeck: [
       'sw-slash', 'sw-slash', 'sw-slash', 'sw-slash',
@@ -266,9 +266,9 @@ export const LINEAGES: Record<LineageId, LineageDef> = {
     title: '阵镇三千界',
     description: '主修土水奇阵与傀儡神光。铺设永续【阵盘】回合末自动攻防、护盾留存，亦可引爆全场古阵轰杀大罗。',
     primaryElements: ['earth', 'water'],
-    baseHp: 82,
+    baseHp: 80,
     starterMethodName: '《大衍九宫镇岳录》',
-    starterMethodDesc: '每回合结束时保留至多 12 点未消耗的护体罡气；场上每座阵盘令获盾量 +2。',
+    starterMethodDesc: '每回合结束时保留至多 9 点未消耗的护体罡气；场上每座阵盘令获盾量 +1。',
     starterTreasureId: 'tr-xuanhuang-tower',
     starterDeck: [
       'ar-stone-strike', 'ar-stone-strike', 'ar-stone-strike',

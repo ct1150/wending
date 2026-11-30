@@ -193,7 +193,7 @@ export function RewardView({
       {(rew.gold > 0 || rew.maxHpGained || rew.daoTokenGained) && (
         <p style={{ margin: 0, color: 'var(--muted)' }}>
           {rew.gold > 0 ? <>获得 <strong>{rew.gold} 灵石</strong></> : null}
-          {rew.maxHpGained ? ` · 气血上限 +${rew.maxHpGained}（已回满全部气血）` : ''}
+          {rew.maxHpGained ? ` · 气血上限 +${rew.maxHpGained}（破境甘霖已大幅调养道躯）` : ''}
           {rew.daoTokenGained ? ' · ✦ 斩获【掌天道果信物】×1！' : ''}
         </p>
       )}
@@ -526,7 +526,7 @@ export function AbodeView({
                 }}
               >
                 <strong>文火稳炼 · 固本培元丹（附赠战中奇丹！）</strong>
-                <span class="choice-reward">100% 成功：恢复 40% 最大气血，且若丹符袋未满额外凝出 1 枚战中奇丹</span>
+                <span class="choice-reward">100% 成功：恢复 35% 最大气血，且若丹符袋未满额外凝出 1 枚战中奇丹</span>
               </button>
               <button
                 type="button"
