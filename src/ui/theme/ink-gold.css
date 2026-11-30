@@ -662,15 +662,28 @@ html, body {
   margin: 2px 0 8px;
 }
 .bar-track {
+  position: relative;
   height: 12px;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.52);
   border-radius: 999px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 .bar-fill {
+  position: relative;
+  z-index: 2;
   height: 100%;
-  transition: width 0.25s ease;
+  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bar-fill.ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, #ffe8a3, #ffffff);
+  opacity: 0.88;
+  transition: width 0.52s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .bar-fill.hp { background: linear-gradient(90deg, #b83b3b, #e86f63); }
 .bar-fill.foundation { background: linear-gradient(90deg, #9d7533, #f3d289); }
@@ -2286,4 +2299,223 @@ button.status-tag {
 .world-select-card.locked {
   opacity: 0.52;
   cursor: not-allowed;
+}
+
+/* ==================== v11.0.0 3A 旗舰战斗粒子天象、顿帧暴击、金箔流光、Boss横幅与全息检视器 ==================== */
+.battle-particle-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+.one-screen-arena > .combatant,
+.one-screen-arena > .center-console {
+  z-index: 3;
+}
+.one-screen-arena.world-spirit {
+  background:
+    radial-gradient(circle at 22% 45%, rgba(143, 245, 226, 0.13), transparent 46%),
+    radial-gradient(circle at 78% 45%, rgba(182, 140, 255, 0.15), transparent 46%),
+    linear-gradient(180deg, rgba(11, 26, 36, 0.9), rgba(8, 17, 25, 0.97));
+}
+.one-screen-arena.world-immortal {
+  background:
+    radial-gradient(circle at 25% 42%, rgba(255, 224, 130, 0.15), transparent 48%),
+    radial-gradient(circle at 78% 46%, rgba(232, 93, 121, 0.16), transparent 48%),
+    linear-gradient(180deg, rgba(22, 20, 32, 0.92), rgba(10, 14, 22, 0.98));
+}
+
+/* 重击顿帧与立绘受击白闪 */
+.battle-one-screen.hit-stop {
+  filter: contrast(1.12) brightness(1.06);
+}
+.battle-one-screen.stage-shake {
+  animation: stageShake 0.26s ease;
+}
+.portrait-hit-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.82), rgba(255, 214, 153, 0.42) 70%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: flashOut 0.16s ease-out forwards;
+}
+@keyframes flashOut {
+  from { opacity: 0.95; }
+  to { opacity: 0; }
+}
+.portrait-art-frame.is-phase2 {
+  border-color: #ff9e6d;
+  box-shadow: 0 0 26px rgba(255, 124, 82, 0.65), 0 10px 26px rgba(0, 0, 0, 0.7);
+}
+.portrait-phase2-aura {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 26px rgba(255, 112, 77, 0.65);
+  background: radial-gradient(circle at 50% 85%, rgba(255, 168, 76, 0.28), transparent 65%);
+  pointer-events: none;
+  animation: pulseAura 1.4s ease-in-out infinite;
+}
+.portrait-art-frame.has-supreme {
+  border-color: #ffe599;
+  box-shadow: 0 0 24px rgba(255, 226, 138, 0.52), 0 10px 26px rgba(0, 0, 0, 0.65);
+}
+.portrait-law-halo {
+  position: absolute;
+  inset: 4px;
+  border-radius: 10px;
+  pointer-events: none;
+}
+.portrait-law-halo.spirit {
+  box-shadow: inset 0 0 18px rgba(143, 245, 226, 0.45);
+}
+.portrait-law-halo.supreme {
+  box-shadow: inset 0 0 22px rgba(255, 226, 138, 0.58);
+}
+
+/* 暴击大金字与破盾冰晶飘字 */
+.float-num.tone-crit {
+  font-size: 24px;
+  color: #fff3b0;
+  text-shadow:
+    0 0 12px rgba(255, 138, 68, 0.95),
+    0 2px 10px rgba(0, 0, 0, 0.98);
+  letter-spacing: 0.03em;
+}
+.float-num.tone-shield-break {
+  font-size: 20px;
+  color: #caf0ff;
+  text-shadow:
+    0 0 14px rgba(105, 184, 235, 0.95),
+    0 2px 8px rgba(0, 0, 0, 0.95);
+}
+
+/* 镇关首领水墨金印降临横幅（绝对定位、零交互阻挡） */
+.boss-intro-banner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 18;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 36px;
+  border-top: 1.5px solid var(--gold-bright);
+  border-bottom: 1.5px solid var(--gold-bright);
+  background: linear-gradient(90deg, transparent, rgba(10, 18, 24, 0.93) 18%, rgba(44, 24, 22, 0.94) 50%, rgba(10, 18, 24, 0.93) 82%, transparent);
+  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.75);
+  white-space: nowrap;
+  animation: bossBannerSweep 1.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.boss-intro-sub {
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: #ffb899;
+}
+.boss-intro-name {
+  font-family: 'WendingBrush', "STKaiti", "KaiTi", serif;
+  font-size: clamp(24px, 4vw, 34px);
+  color: var(--gold-bright);
+  letter-spacing: 0.14em;
+  text-shadow: 0 2px 16px rgba(255, 196, 107, 0.55);
+}
+.boss-intro-title {
+  font-size: 12px;
+  color: #e4dcd0;
+  letter-spacing: 0.08em;
+}
+@keyframes bossBannerSweep {
+  0% { opacity: 0; transform: translate(-50%, -50%) scaleX(0.72); }
+  18% { opacity: 1; transform: translate(-50%, -50%) scaleX(1.02); }
+  78% { opacity: 1; transform: translate(-50%, -50%) scaleX(1); }
+  100% { opacity: 0; transform: translate(-50%, -56%) scaleX(1.04); }
+}
+
+/* 传世暗金卡面全息流光金箔与 PC 数字热键角标 */
+.tcg-foil-sheen {
+  display: none;
+}
+.tcg-card.rarity-mythic .tcg-foil-sheen {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+  background: linear-gradient(
+    118deg,
+    transparent 24%,
+    rgba(255, 236, 170, 0.16) 44%,
+    rgba(255, 255, 255, 0.26) 50%,
+    rgba(255, 214, 112, 0.14) 56%,
+    transparent 76%
+  );
+  background-size: 240% 240%;
+  animation: foilSweep 4.2s ease-in-out infinite;
+}
+@keyframes foilSweep {
+  0%, 100% { background-position: 140% 0%; }
+  50% { background-position: -40% 100%; }
+}
+
+.tcg-hotkey-tag {
+  position: absolute;
+  top: -8px;
+  right: 8px;
+  z-index: 4;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(11, 23, 30, 0.94);
+  border: 1px solid rgba(223, 196, 149, 0.55);
+  color: var(--gold);
+  font-size: 10.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+@media (max-width: 860px), (hover: none) {
+  .tcg-hotkey-tag {
+    display: none;
+  }
+}
+
+/* 万法图鉴 · 神通全息升阶检视器对比台 */
+.inspector-cards-compare {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 10px 6px;
+  border-radius: 10px;
+  background: rgba(8, 17, 23, 0.68);
+  border: 1px solid var(--line);
+}
+.inspector-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.inspector-col-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.inspector-col-label.upgraded {
+  color: #9cf5be;
+}
+.inspector-arrow {
+  font-size: 22px;
+  color: var(--gold-bright);
 }

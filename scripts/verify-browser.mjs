@@ -28,10 +28,16 @@ async function verifyViewport(browser, name, viewport) {
   await page.goto(htmlUrl, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.title-main');
 
-  // 1. 验证万法图鉴四分页可正常打开并返回
+  // 1. 验证万法图鉴五分页 + 神通升阶音效检视器可正常打开并返回
   await page.click('button:has-text("万法图鉴")');
   await page.waitForSelector('h2:has-text("万法图鉴")');
   await page.click('button:has-text("名场面成就")');
+  await page.click('button:has-text("三界灵宝录")');
+  await page.click('button:has-text("万法神通录")');
+  await page.locator('.hand-grid .tcg-card').first().click();
+  await page.waitForSelector('.card-inspector-modal');
+  await page.click('.card-inspector-modal button:has-text("试听神通音效")');
+  await page.click('.card-inspector-modal button:has-text("关闭")');
   await page.click('button:has-text("三界强敌志")');
   await page.click('button:has-text("返回首页")');
 
@@ -56,9 +62,11 @@ async function verifyViewport(browser, name, viewport) {
   await page.waitForSelector('.glossary-grid');
   await page.click('.modal-box button:has-text("关闭")');
 
-  // 3. 进战并校验高清立绘 + 首次轻提示 + 严格一屏零滚动
+  // 3. 进战并校验高清立绘 + 60FPS粒子画布 + 残影缓降血条 + 严格一屏零滚动
   await page.locator('.map-node-btn.reachable').first().click();
   await page.waitForSelector('.battle-one-screen .portrait-img');
+  await page.waitForSelector('.battle-particle-canvas');
+  await page.waitForSelector('.bar-fill.ghost');
 
   const checkZeroScroll = async (stageLabel) => {
     const res = await page.evaluate(() => {

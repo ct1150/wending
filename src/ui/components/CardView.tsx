@@ -33,6 +33,7 @@ interface CardViewProps {
   instance?: CardInstance;
   def?: CardDef;
   run?: RunState | null;
+  hotkeyLabel?: string;
   disabled?: boolean;
   unplayable?: boolean;
   resonanceHint?: string | null;
@@ -46,6 +47,7 @@ export function CardView({
   instance,
   def: rawDef,
   run,
+  hotkeyLabel,
   disabled,
   unplayable,
   resonanceHint,
@@ -70,9 +72,11 @@ export function CardView({
       disabled={disabled}
       onClick={onClick}
     >
+      <span class="tcg-foil-sheen" aria-hidden="true" />
       <span class="tcg-cost-orb" title={isX ? '倾泻当前全部真元 X' : `消耗 ${cost} 点真元`}>
         {isX ? 'X' : cost}
       </span>
+      {hotkeyLabel && <span class="tcg-hotkey-tag">{hotkeyLabel}</span>}
 
       <div class="tcg-header">
         <span class="tcg-name">{name}</span>
@@ -84,7 +88,7 @@ export function CardView({
       </div>
 
       <div class="tcg-art-frame">
-        <CardArt type={def.type} element={def.element} />
+        <CardArt cardId={def.id} type={def.type} element={def.element} rarity={def.rarity} />
         {enchant && (
           <span class="tcg-enchant-badge" title={`${enchant.name}：${enchant.description}`}>
             {enchant.badge}

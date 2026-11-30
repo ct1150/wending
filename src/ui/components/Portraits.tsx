@@ -22,6 +22,12 @@ import e3AscensionImg from '../../../assets/portraits/e3-boss-ascension.jpg';
 
 import e4GuardImg from '../../../assets/portraits/e4-elite-guard.jpg';
 import e4DaoBossImg from '../../../assets/portraits/enemy-celestial.jpg';
+import e5NirvanaImg from '../../../assets/portraits/e5-boss-nirvana.jpg';
+import e6LocustImg from '../../../assets/portraits/e6-elite-locust.jpg';
+import e7XiaojinhanImg from '../../../assets/portraits/e7-boss-xiaojinhan.jpg';
+import e8TimeSoldierImg from '../../../assets/portraits/e8-time-soldier.jpg';
+import e8CorpseSelfImg from '../../../assets/portraits/e8-boss-corpse-self.jpg';
+import e9GuhuojinImg from '../../../assets/portraits/e9-boss-guhuojin.jpg';
 
 import type { EnemyDef, LineageId } from '../../core/types';
 
@@ -52,25 +58,25 @@ export const ENEMY_PORTRAITS_BY_ID: Record<string, string> = {
   'e4-horn-warrior': e2SwordDiscipleImg,
   'e4-thunder-beast': e1WolfImg,
   'e4-elite-guard': e4GuardImg,
-  'e4-boss-dao': e2DemonBossImg,
+  'e4-boss-dao': e4DaoBossImg,
   'e5-demon-lord': e1StewardImg,
   'e5-beetle-king': e1CentipedeImg,
   'e5-elite-baohua': e3PhoenixImg,
-  'e5-boss-nirvana': e2DemonBossImg,
+  'e5-boss-nirvana': e5NirvanaImg,
   'e6-thunder-dragon': e3DragonImg,
   'e6-corpse-emperor': e2CorpseImg,
-  'e6-elite-locust': e1GolemImg,
+  'e6-elite-locust': e6LocustImg,
   'e6-boss-immortal-tribulation': e3AscensionImg,
   // 仙界篇 (Acts 7~9)
   'e7-court-envoy': e3EnvoyImg,
   'e7-corpse-immortal': e2ElderImg,
   'e7-elite-zhulong': e1BanditImg,
-  'e7-boss-xiaojinhan': e3EnvoyImg,
+  'e7-boss-xiaojinhan': e7XiaojinhanImg,
   'e8-grey-lord': e1StewardImg,
-  'e8-time-soldier': e4GuardImg,
-  'e8-boss-corpse-self': e2DemonBossImg,
+  'e8-time-soldier': e8TimeSoldierImg,
+  'e8-boss-corpse-self': e8CorpseSelfImg,
   'e9-elite-jiuyuan': e4GuardImg,
-  'e9-boss-guhuojin': e4DaoBossImg,
+  'e9-boss-guhuojin': e9GuhuojinImg,
 };
 
 export const ENEMY_FALLBACK_PORTRAITS: Record<EnemyDef['artStyle'], string> = {
@@ -86,19 +92,31 @@ export function PlayerPortrait({
   hasBlock,
   swordIntent,
   arrayCount,
+  hasTrueSpirit,
+  hasSupremeLaw,
+  hitFlash,
 }: {
   lineage: LineageId;
   hasBlock: boolean;
   swordIntent: number;
   arrayCount: number;
+  hasTrueSpirit?: boolean;
+  hasSupremeLaw?: boolean;
+  hitFlash?: boolean;
 }) {
   return (
-    <div class={`portrait-art-frame player-float lineage-${lineage}${hasBlock ? ' has-block' : ''}`}>
+    <div
+      class={`portrait-art-frame player-float lineage-${lineage}${hasBlock ? ' has-block' : ''}${hasSupremeLaw ? ' has-supreme' : ''}`}
+    >
       <img src={PLAYER_PORTRAITS[lineage]} alt="我方修士立绘" class="portrait-img" draggable={false} />
       <div class="portrait-vignette" />
+      {(hasSupremeLaw || hasTrueSpirit) && (
+        <div class={`portrait-law-halo${hasSupremeLaw ? ' supreme' : ' spirit'}`} />
+      )}
       {arrayCount > 0 && <div class="portrait-ring-array" title="场上阵盘运转中" />}
       {swordIntent > 0 && <div class="portrait-aura-sword" title={`剑意 ${swordIntent} 层`} />}
       {hasBlock && <div class="portrait-shield-dome" />}
+      {hitFlash && <div class="portrait-hit-flash" />}
     </div>
   );
 }
@@ -109,20 +127,28 @@ export function EnemyPortrait({
   artStyle,
   hasBlock,
   isPoisoned,
+  isPhase2,
+  hitFlash,
 }: {
   enemyDefId: string;
   enemyName: string;
   artStyle: EnemyDef['artStyle'];
   hasBlock: boolean;
   isPoisoned: boolean;
+  isPhase2?: boolean;
+  hitFlash?: boolean;
 }) {
   const src = ENEMY_PORTRAITS_BY_ID[enemyDefId] ?? ENEMY_FALLBACK_PORTRAITS[artStyle];
   return (
-    <div class={`portrait-art-frame enemy-float foe-${artStyle}${hasBlock ? ' has-block' : ''}`}>
+    <div
+      class={`portrait-art-frame enemy-float foe-${artStyle}${hasBlock ? ' has-block' : ''}${isPhase2 ? ' is-phase2' : ''}`}
+    >
       <img src={src} alt={`${enemyName}立绘`} class="portrait-img" draggable={false} />
       <div class="portrait-vignette" />
+      {isPhase2 && <div class="portrait-phase2-aura" />}
       {isPoisoned && <div class="portrait-poison-mist" />}
       {hasBlock && <div class="portrait-shield-dome" />}
+      {hitFlash && <div class="portrait-hit-flash" />}
     </div>
   );
 }

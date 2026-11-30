@@ -18,6 +18,10 @@ import {
   SEAL_LABELS,
 } from '../../core/combat-engine';
 import type { ElementTag, RunState } from '../../core/types';
+import {
+  BattleParticleCanvas,
+  type ParticleBurstSignal,
+} from '../components/BattleParticleCanvas';
 import { CardView, ELEMENT_COLORS } from '../components/CardView';
 import { EnemyPortrait, PlayerPortrait } from '../components/Portraits';
 import { sfx } from '../sfx';
@@ -28,7 +32,7 @@ interface FloatText {
   id: number;
   side: 'player' | 'enemy';
   text: string;
-  tone: 'dmg' | 'shield' | 'heal' | 'poison' | 'life';
+  tone: 'dmg' | 'crit' | 'shield' | 'shield-break' | 'heal' | 'poison' | 'life';
 }
 
 interface ActiveVfx {
@@ -61,9 +65,27 @@ export function BattleArena({
   onClaimVictory,
   onAcceptDefeat,
 }: BattleArenaProps) {
+  const combat = run.combat!;
+  const enemy = combat.enemy;
+  const root = getRootById(run.rootId);
+  const lineage = LINEAGES[run.lineage];
+  const worldId = getWorldByAct(run.act);
+  const worldEnergyName = WORLD_INFO[worldId].energyName;
+  const intent = getEnemyCurrentIntent(enemy.defId, enemy.intentIdx, enemy.phase2Triggered);
+
+  const playerHpPct = Math.max(0, Math.min(100, Math.round((run.hp / run.maxHp) * 100)));
+  const enemyHpPct = Math.max(0, Math.min(100, Math.round((enemy.hp / enemy.maxHp) * 100)));
+
   const [playerAnim, setPlayerAnim] = useState<'idle' | 'lunge' | 'hurt' | 'shield'>('idle');
   const [enemyAnim, setEnemyAnim] = useState<'idle' | 'hit' | 'lunge'>('idle');
   const [stageShake, setStageShake] = useState(false);
+  const [hitStop, setHitStop] = useState(false);
+  const [playerHitFlash, setPlayerHitFlash] = useState(false);
+  const [enemyHitFlash, setEnemyHitFlash] = useState(false);
+  const [playerGhostPct, setPlayerGhostPct] = useState(playerHpPct);
+  const [enemyGhostPct, setEnemyGhostPct] = useState(enemyHpPct);
+  const [particleBurst, setParticleBurst] = useState<ParticleBurstSignal | null>(null);
+  const [bossIntroVisible, setBossIntroVisible] = useState(false);
   const [vfx, setVfx] = useState<ActiveVfx | null>(null);
   const [resonanceBanner, setResonanceBanner] = useState<string | null>(null);
   const [floats, setFloats] = useState<FloatText[]>([]);
@@ -79,13 +101,32 @@ export function BattleArena({
     }
   });
   const vfxIdRef = useRef(1);
+  const seenBossIntroRef = useRef<string | null>(null);
+  const prevStatsRef = useRef({
+    enemyId: enemy.defId,
+    turn: combat.turn,
+    pHp: run.hp,
+    pBlock: combat.block,
+    eHp: enemy.hp,
+    eBlock: enemy.block,
+    ePoison: enemy.poison,
+  });
 
-  const combat = run.combat!;
-  const enemy = combat.enemy;
-  const root = getRootById(run.rootId);
-  const lineage = LINEAGES[run.lineage];
-  const worldEnergyName = WORLD_INFO[getWorldByAct(run.act)].energyName;
-  const intent = getEnemyCurrentIntent(enemy.defId, enemy.intentIdx, enemy.phase2Triggered);
+  const pushFloat = (side: 'player' | 'enemy', text: string, tone: FloatText['tone']) => {
+    const id = ++vfxIdRef.current;
+    setFloats((prev) => [...prev.slice(-7), { id, side, text, tone }]);
+    setTimeout(() => {
+      setFloats((prev) => prev.filter((f) => f.id !== id));
+    }, 980);
+  };
+
+  const emitBurst = (
+    side: ParticleBurstSignal['side'],
+    element: ParticleBurstSignal['element'],
+    intensity = 1,
+  ) => {
+    setParticleBurst({ id: ++vfxIdRef.current, side, element, intensity });
+  };
 
   useEffect(() => {
     if (combat.outcome !== 'ongoing') {
@@ -93,6 +134,114 @@ export function BattleArena({
       setActiveTip(null);
     }
   }, [combat.outcome]);
+
+  // 镇关首领 / 狂暴护道强敌 水墨金印登场横幅（不阻挡点击交互）
+  useEffect(() => {
+    const key = `${run.act}-${enemy.defId}-${combat.nodeType}`;
+    const isBossOrFury = combat.nodeType === 'boss' || combat.nodeType === 'fury-elite';
+    if (
+      isBossOrFury &&
+      combat.turn === 1 &&
+      combat.cardsPlayedThisTurn === 0 &&
+      seenBossIntroRef.current !== key
+    ) {
+      seenBossIntroRef.current = key;
+      setBossIntroVisible(true);
+      emitBurst('enemy', 'gold-surge', 1.25);
+      const t = setTimeout(() => setBossIntroVisible(false), 1400);
+      return () => clearTimeout(t);
+    }
+  }, [run.act, enemy.defId, combat.nodeType, combat.turn, combat.cardsPlayedThisTurn]);
+
+  // 3A 残影缓降血条（我方）
+  useEffect(() => {
+    if (playerHpPct >= playerGhostPct) {
+      setPlayerGhostPct(playerHpPct);
+      return;
+    }
+    const t = setTimeout(() => setPlayerGhostPct(playerHpPct), 185);
+    return () => clearTimeout(t);
+  }, [playerHpPct]);
+
+  // 3A 残影缓降血条（敌方）
+  useEffect(() => {
+    if (enemyHpPct >= enemyGhostPct) {
+      setEnemyGhostPct(enemyHpPct);
+      return;
+    }
+    const t = setTimeout(() => setEnemyGhostPct(enemyHpPct), 185);
+    return () => clearTimeout(t);
+  }, [enemyHpPct, enemy.defId]);
+
+  // 实时精准数值差值飘字 + 破盾迸射 + 重击顿帧白闪
+  useEffect(() => {
+    const prev = prevStatsRef.current;
+    prevStatsRef.current = {
+      enemyId: enemy.defId,
+      turn: combat.turn,
+      pHp: run.hp,
+      pBlock: combat.block,
+      eHp: enemy.hp,
+      eBlock: enemy.block,
+      ePoison: enemy.poison,
+    };
+    if (prev.enemyId !== enemy.defId) {
+      setEnemyGhostPct(enemyHpPct);
+      return;
+    }
+
+    // 敌方血盾毒结算飘字
+    const eHpDrop = prev.eHp - enemy.hp;
+    const eBlkDrop = prev.eBlock - enemy.block;
+    const shieldBroken = prev.eBlock > 0 && enemy.block === 0 && (eBlkDrop > 0 || eHpDrop > 0) && prev.turn === combat.turn;
+    if (shieldBroken) {
+      pushFloat('enemy', '💎 破盾！', 'shield-break');
+      emitBurst('enemy', 'shield-break', 1.35);
+    }
+    if (eHpDrop > 0) {
+      const isCrit = eHpDrop >= 30;
+      pushFloat('enemy', isCrit ? `💥 -${eHpDrop}!` : `-${eHpDrop}`, isCrit ? 'crit' : 'dmg');
+      setEnemyHitFlash(true);
+      setTimeout(() => setEnemyHitFlash(false), isCrit ? 165 : 115);
+      if (isCrit) {
+        setHitStop(true);
+        setStageShake(true);
+        setTimeout(() => setHitStop(false), 68);
+        setTimeout(() => setStageShake(false), 260);
+      }
+    } else if (eBlkDrop > 0 && !shieldBroken && prev.turn === combat.turn) {
+      pushFloat('enemy', `🛡 -${eBlkDrop}`, 'shield');
+    }
+    if (enemy.block > prev.eBlock) {
+      pushFloat('enemy', `🛡 +${enemy.block - prev.eBlock}`, 'shield');
+    }
+    if (enemy.poison > prev.ePoison) {
+      pushFloat('enemy', `☠ +${enemy.poison - prev.ePoison}毒`, 'poison');
+    }
+    if (enemy.hp > prev.eHp) {
+      pushFloat('enemy', `💚 +${enemy.hp - prev.eHp}`, 'heal');
+    }
+
+    // 我方血盾结算飘字
+    const pHpDrop = prev.pHp - run.hp;
+    const pBlkDrop = prev.pBlock - combat.block;
+    if (pHpDrop > 0) {
+      const heavy = pHpDrop >= 24;
+      pushFloat('player', heavy ? `💥 -${pHpDrop}!` : `-${pHpDrop}`, heavy ? 'crit' : 'dmg');
+      setPlayerHitFlash(true);
+      setTimeout(() => setPlayerHitFlash(false), 145);
+      emitBurst('player', 'sha', heavy ? 1.25 : 0.9);
+    } else if (pBlkDrop > 0 && prev.turn !== combat.turn && intent?.damage) {
+      pushFloat('player', `🛡 格挡 -${pBlkDrop}`, 'shield');
+      emitBurst('player', 'water', 0.9);
+    }
+    if (run.hp > prev.pHp) {
+      pushFloat('player', `💚 +${run.hp - prev.pHp}`, 'heal');
+    }
+    if (combat.block > prev.pBlock) {
+      pushFloat('player', `🛡 +${combat.block - prev.pBlock}`, 'shield');
+    }
+  }, [enemy.defId, run.hp, combat.block, enemy.hp, enemy.block, enemy.poison, combat.turn]);
 
   useEffect(() => {
     if (combat.turn > 1 && combat.outcome === 'ongoing') {
@@ -103,10 +252,11 @@ export function BattleArena({
   useEffect(() => {
     if (combat.phase2Banner) {
       sfx.phase2Roar();
+      emitBurst('enemy', 'gold-surge', 1.6);
       setResonanceBanner(combat.phase2Banner);
       setStageShake(true);
-      const t1 = setTimeout(() => setStageShake(false), 360);
-      const t2 = setTimeout(() => setResonanceBanner(null), 1500);
+      const t1 = setTimeout(() => setStageShake(false), 380);
+      const t2 = setTimeout(() => setResonanceBanner(null), 1550);
       return () => {
         clearTimeout(t1);
         clearTimeout(t2);
@@ -127,8 +277,6 @@ export function BattleArena({
     setActiveTip(tip);
   };
 
-  const playerHpPct = Math.max(0, Math.min(100, Math.round((run.hp / run.maxHp) * 100)));
-  const enemyHpPct = Math.max(0, Math.min(100, Math.round((enemy.hp / enemy.maxHp) * 100)));
   const intentDamage = intent?.damage
     ? Math.max(
         1,
@@ -140,14 +288,6 @@ export function BattleArena({
         ),
       )
     : 0;
-
-  const pushFloat = (side: 'player' | 'enemy', text: string, tone: FloatText['tone']) => {
-    const id = ++vfxIdRef.current;
-    setFloats((prev) => [...prev, { id, side, text, tone }]);
-    setTimeout(() => {
-      setFloats((prev) => prev.filter((f) => f.id !== id));
-    }, 950);
-  };
 
   const triggerVfx = (kind: ActiveVfx['kind']) => {
     const id = ++vfxIdRef.current;
@@ -171,6 +311,7 @@ export function BattleArena({
     }
     if (resName) {
       sfx.resonance();
+      emitBurst('center', 'gold-surge', 1.4);
       setResonanceBanner(resName);
       setStageShake(true);
       setTimeout(() => setStageShake(false), 300);
@@ -182,6 +323,7 @@ export function BattleArena({
     if (isAttack || isPoison) {
       setPlayerAnim('lunge');
       setEnemyAnim('hit');
+      emitBurst('enemy', isPoison && element === 'none' ? 'wood' : element, resName ? 1.35 : 1.05);
       setTimeout(() => setPlayerAnim('idle'), 260);
       setTimeout(() => setEnemyAnim('idle'), 300);
       if (element === 'thunder') {
@@ -203,16 +345,15 @@ export function BattleArena({
       } else {
         triggerVfx('slash');
       }
-      if (isAttack) pushFloat('enemy', '⚔️ 斩击', 'dmg');
-      if (isPoison) pushFloat('enemy', '☠ 丹毒', 'poison');
     } else if (isDefense) {
       setPlayerAnim('shield');
       triggerVfx('shield');
-      pushFloat('player', '🛡 罡气', 'shield');
+      emitBurst('player', element === 'none' ? 'water' : element, 0.95);
       setTimeout(() => setPlayerAnim('idle'), 320);
     } else {
       setPlayerAnim('shield');
-      pushFloat('player', '✦ 运功', 'heal');
+      emitBurst('player', element === 'none' ? 'gold-surge' : element, 0.85);
+      pushFloat('player', '✦ 运转', 'heal');
       setTimeout(() => setPlayerAnim('idle'), 240);
     }
   };
@@ -323,11 +464,9 @@ export function BattleArena({
       setStageShake(true);
       const totalIn = intentDamage * hits;
       const fullyBlocked = combat.block >= totalIn;
-      pushFloat(
-        'player',
-        fullyBlocked ? `🛡 格挡 ${totalIn}` : `💥 -${totalIn - combat.block}`,
-        fullyBlocked ? 'shield' : 'dmg',
-      );
+      if (fullyBlocked && totalIn > 0) {
+        pushFloat('player', `🛡 完封 ${totalIn}`, 'shield');
+      }
       if (enemy.artStyle === 'thunder') sfx.thunder();
       // 多段敌方攻击依次迸发金铁格挡或受击重锤声效！
       const soundHits = Math.min(4, hits);
@@ -351,6 +490,87 @@ export function BattleArena({
     }, 340);
   };
 
+  // PC 端全键盘战斗热键：1~9/0 选出牌，E 结束回合，Q/W 祭出法宝，Esc 关闭浮窗
+  const kbRef = useRef({
+    handleCardTap,
+    handleEndTurnClick,
+    handleTreasureClick,
+    combat,
+    run,
+    logOpen,
+    activeTip,
+    selectedCardUid,
+  });
+  kbRef.current = {
+    handleCardTap,
+    handleEndTurnClick,
+    handleTreasureClick,
+    combat,
+    run,
+    logOpen,
+    activeTip,
+    selectedCardUid,
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const cur = kbRef.current;
+
+      if (e.key === 'Escape') {
+        if (cur.logOpen) {
+          setLogOpen(false);
+          return;
+        }
+        if (cur.activeTip) {
+          setActiveTip(null);
+          return;
+        }
+        if (cur.selectedCardUid) {
+          setSelectedCardUid(null);
+          return;
+        }
+      }
+
+      // 若有全局弹窗（词条表/牌库/战报）开启则不响应出牌热键
+      if (document.querySelector('.modal-backdrop')) return;
+      if (cur.combat.outcome !== 'ongoing') return;
+
+      if (e.code.startsWith('Digit')) {
+        const digit = Number(e.code.slice(5));
+        const idx = digit === 0 ? 9 : digit - 1;
+        if (idx >= 0 && idx < cur.combat.hand.length) {
+          e.preventDefault();
+          cur.handleCardTap(cur.combat.hand[idx].uid);
+        }
+        return;
+      }
+
+      if (e.code === 'KeyE') {
+        e.preventDefault();
+        cur.handleEndTurnClick();
+        return;
+      }
+
+      if (e.code === 'KeyQ' || e.code === 'KeyW') {
+        const tIdx = e.code === 'KeyQ' ? 0 : 1;
+        const tid = cur.run.treasures[tIdx];
+        if (!tid) return;
+        const tDef = TREASURES[tid];
+        if (!tDef) return;
+        const maxChg = getTreasureEffectiveMaxCharge(cur.run, tDef);
+        const charge = cur.combat.treasureCharges[tid] ?? 0;
+        const ready = charge >= maxChg && cur.combat.outcome === 'ongoing';
+        e.preventDefault();
+        cur.handleTreasureClick(tid, ready, charge, maxChg);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const handLen = combat.hand.length;
   const selectedInst = selectedCardUid ? combat.hand.find((c) => c.uid === selectedCardUid) ?? null : null;
   const selectedDef = selectedInst ? getCardDef(selectedInst.defId) : null;
@@ -363,12 +583,26 @@ export function BattleArena({
   const selectedEnchant = selectedInst?.enchant ? ENCHANTS[selectedInst.enchant] : null;
 
   return (
-    <main class={`battle-one-screen${stageShake ? ' stage-shake' : ''}`}>
-      <section class="panel duel-arena one-screen-arena">
+    <main class={`battle-one-screen${stageShake ? ' stage-shake' : ''}${hitStop ? ' hit-stop' : ''}`}>
+      <section class={`panel duel-arena one-screen-arena world-${worldId}`}>
+        {/* 60FPS 三界环境灵尘与元素迸射粒子画布（零布局占用） */}
+        <BattleParticleCanvas world={worldId} burst={particleBurst} />
+
+        {/* 镇关大修 / 首领 水墨金印降临横幅 */}
+        {bossIntroVisible && combat.outcome === 'ongoing' && (
+          <div class="boss-intro-banner" aria-hidden="true">
+            <span class="boss-intro-sub">
+              — {combat.nodeType === 'boss' ? '镇卷首领 · 法相降临' : '狂暴护道 · 凶威滔天'} —
+            </span>
+            <strong class="boss-intro-name">{enemy.name}</strong>
+            <span class="boss-intro-title">{enemy.title}</span>
+          </div>
+        )}
+
         {/* 首次进战一句话轻提示 */}
         {showOnboardTip && combat.outcome === 'ongoing' && (
           <div class="onboard-banner">
-            <span>💡 轻触手牌可预览白话词条，再点一次打出；点任意图标可看说明</span>
+            <span>💡 轻触手牌（或按数字键 1~9）预览白话词条，再点一次打出；E 键结束回合</span>
             <button type="button" class="btn btn-sm" onClick={dismissOnboardTip}>
               明白
             </button>
@@ -518,6 +752,9 @@ export function BattleArena({
               hasBlock={combat.block > 0}
               swordIntent={combat.swordIntent}
               arrayCount={combat.arrays.length}
+              hasTrueSpirit={Boolean(run.trueSpirit)}
+              hasSupremeLaw={Boolean(run.supremeLaw)}
+              hitFlash={playerHitFlash}
             />
           </div>
 
@@ -527,6 +764,7 @@ export function BattleArena({
               <small>{lineage.sect}</small>
             </div>
             <div class="bar-track">
+              <div class="bar-fill ghost" style={{ width: `${playerGhostPct}%` }} />
               <div class="bar-fill hp" style={{ width: `${playerHpPct}%` }} />
             </div>
             <div class="fighter-hp-line">
@@ -757,6 +995,8 @@ export function BattleArena({
               artStyle={enemy.artStyle}
               hasBlock={enemy.block > 0}
               isPoisoned={enemy.poison > 0}
+              isPhase2={Boolean(enemy.phase2Triggered)}
+              hitFlash={enemyHitFlash}
             />
           </div>
 
@@ -777,6 +1017,7 @@ export function BattleArena({
               )}
             </div>
             <div class="bar-track">
+              <div class="bar-fill ghost" style={{ width: `${enemyGhostPct}%` }} />
               <div class="bar-fill hp" style={{ width: `${enemyHpPct}%` }} />
             </div>
             <div class="fighter-hp-line">
@@ -860,6 +1101,7 @@ export function BattleArena({
                   key={inst.uid}
                   instance={inst}
                   run={run}
+                  hotkeyLabel={i < 9 ? String(i + 1) : i === 9 ? '0' : undefined}
                   unplayable={!playable}
                   selected={selectedCardUid === inst.uid}
                   resonanceHint={res ? res.name : null}
@@ -877,17 +1119,19 @@ export function BattleArena({
             <span>弃{combat.discardPile.length}</span>
             <span>耗{combat.exhaustPile.length}</span>
           </div>
-          {run.treasures.map((tid) => {
+          {run.treasures.map((tid, tIdx) => {
             const tDef = TREASURES[tid];
             if (!tDef) return null;
             const maxChg = getTreasureEffectiveMaxCharge(run, tDef);
             const charge = combat.treasureCharges[tid] ?? 0;
             const ready = charge >= maxChg && combat.outcome === 'ongoing' && !enemyTurnBusy;
+            const keyHint = tIdx === 0 ? 'Q' : tIdx === 1 ? 'W' : '';
             return (
               <button
                 key={tid}
                 type="button"
                 class={`treasure-btn compact-treasure${ready ? ' ready' : ' is-charging'}`}
+                title={keyHint ? `快捷键 [${keyHint}]` : undefined}
                 onClick={() => handleTreasureClick(tid, ready, charge, maxChg)}
               >
                 <div>
@@ -901,6 +1145,7 @@ export function BattleArena({
           <button
             type="button"
             class="btn btn-primary end-turn-btn"
+            title="快捷键 [E]"
             disabled={combat.outcome !== 'ongoing' || enemyTurnBusy}
             onClick={handleEndTurnClick}
           >

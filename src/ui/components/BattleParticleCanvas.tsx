@@ -1,0 +1,226 @@
+import { useEffect, useRef } from 'preact/hooks';
+import type { ElementTag, WorldId } from '../../core/types';
+
+export interface ParticleBurstSignal {
+  id: number;
+  side: 'player' | 'enemy' | 'center';
+  element: ElementTag | 'shield-break' | 'gold-surge';
+  intensity?: number;
+}
+
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  alpha: number;
+  decay: number;
+  gravity: number;
+  color: string;
+  shape: 'spark' | 'shard' | 'orb' | 'leaf';
+  rot: number;
+  vrot: number;
+}
+
+interface AmbientMote {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  phase: number;
+  color: string;
+}
+
+const BURST_PALETTES: Record<ParticleBurstSignal['element'], string[]> = {
+  metal: ['#fff6d6', '#fae0ae', '#ebd08c', '#ffffff'],
+  thunder: ['#f3e8ff', '#c9a6ff', '#9c6bff', '#ffffff'],
+  fire: ['#fff0b8', '#ff9b54', '#ef5b38', '#ffd166'],
+  water: ['#e3f6ff', '#8fd2ff', '#4ea8de', '#ffffff'],
+  earth: ['#f3dfb8', '#caa36b', '#8c6b3f', '#ffe8b3'],
+  wood: ['#d8ffe6', '#7ee8a5', '#42b874', '#b8f5cc'],
+  sha: ['#ffc2d1', '#e85d79', '#9e1938', '#ff4d6d'],
+  none: ['#efe9dc', '#dfc495', '#a6b6b5'],
+  'shield-break': ['#ffffff', '#aee4ff', '#69b8eb', '#3a86ff'],
+  'gold-surge': ['#fff9db', '#ffe066', '#f59f00', '#ffffff'],
+};
+
+export function BattleParticleCanvas({
+  world,
+  burst,
+}: {
+  world: WorldId;
+  burst: ParticleBurstSignal | null;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const particlesRef = useRef<Particle[]>([]);
+  const motesRef = useRef<AmbientMote[]>([]);
+
+  // 初始化三界专属环境天象微粒（人界青竹灵尘 / 灵界星芒元气 / 仙界光阴金砂）
+  useEffect(() => {
+    const palette =
+      world === 'immortal'
+        ? ['rgba(255, 228, 148, 0.55)', 'rgba(212, 180, 255, 0.45)', 'rgba(255, 246, 210, 0.6)']
+        : world === 'spirit'
+          ? ['rgba(143, 245, 226, 0.48)', 'rgba(130, 196, 255, 0.45)', 'rgba(223, 196, 149, 0.4)']
+          : ['rgba(148, 218, 172, 0.42)', 'rgba(223, 196, 149, 0.36)', 'rgba(255, 255, 255, 0.25)'];
+
+    const motes: AmbientMote[] = [];
+    for (let i = 0; i < 26; i++) {
+      motes.push({
+        x: Math.random(),
+        y: Math.random(),
+        vx: world === 'mortal' ? 0.00035 + Math.random() * 0.0004 : (Math.random() - 0.5) * 0.0003,
+        vy: world === 'mortal' ? 0.00025 + Math.random() * 0.0003 : -(0.00025 + Math.random() * 0.00045),
+        size: 1.4 + Math.random() * 2.2,
+        phase: Math.random() * Math.PI * 2,
+        color: palette[i % palette.length],
+      });
+    }
+    motesRef.current = motes;
+  }, [world]);
+
+  // 响应技能命中与破盾迸射粒子
+  useEffect(() => {
+    if (!burst || !canvasRef.current) return;
+    const canvas = canvasRef.current;
+    const w = canvas.width || 800;
+    const h = canvas.height || 360;
+    const cx = burst.side === 'player' ? w * 0.22 : burst.side === 'enemy' ? w * 0.78 : w * 0.5;
+    const cy = h * 0.46;
+
+    const colors = BURST_PALETTES[burst.element] ?? BURST_PALETTES.metal;
+    const count = Math.min(48, Math.round(24 * (burst.intensity ?? 1)));
+    const shape: Particle['shape'] =
+      burst.element === 'water' || burst.element === 'shield-break' || burst.element === 'earth'
+        ? 'shard'
+        : burst.element === 'wood'
+          ? 'leaf'
+          : burst.element === 'fire' || burst.element === 'sha'
+            ? 'orb'
+            : 'spark';
+
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = (2.2 + Math.random() * 6.4) * (burst.intensity ?? 1);
+      particlesRef.current.push({
+        x: cx + (Math.random() - 0.5) * 28,
+        y: cy + (Math.random() - 0.5) * 34,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - (burst.element === 'fire' ? 2.2 : 0.8),
+        size: 2.2 + Math.random() * 4.2,
+        alpha: 1,
+        decay: 0.022 + Math.random() * 0.024,
+        gravity: burst.element === 'fire' || burst.element === 'sha' ? -0.06 : 0.14,
+        color: colors[i % colors.length],
+        shape,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.24,
+      });
+    }
+  }, [burst?.id]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const syncSize = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const rect = parent.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        canvas.width = Math.round(rect.width);
+        canvas.height = Math.round(rect.height);
+      }
+    };
+    syncSize();
+    window.addEventListener('resize', syncSize);
+
+    let rafId = 0;
+    let tick = 0;
+    const render = () => {
+      tick += 0.03;
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. 绘制三界常驻灵韵微尘
+      for (const m of motesRef.current) {
+        m.x += m.vx + Math.sin(tick + m.phase) * 0.0002;
+        m.y += m.vy;
+        if (m.x > 1.02) m.x = -0.02;
+        if (m.x < -0.02) m.x = 1.02;
+        if (m.y > 1.02) m.y = -0.02;
+        if (m.y < -0.02) m.y = 1.02;
+
+        const twinkle = 0.45 + 0.55 * Math.sin(tick * 1.8 + m.phase);
+        ctx.globalAlpha = twinkle;
+        ctx.fillStyle = m.color;
+        ctx.beginPath();
+        ctx.arc(m.x * w, m.y * h, m.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. 绘制战斗打击火花/冰晶/烈焰粒子
+      const list = particlesRef.current;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const p = list[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.vx *= 0.96;
+        p.rot += p.vrot;
+        p.alpha -= p.decay;
+        if (p.alpha <= 0.02) {
+          list.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.strokeStyle = p.color;
+
+        if (p.shape === 'spark') {
+          ctx.lineWidth = Math.max(1.4, p.size * 0.52);
+          ctx.beginPath();
+          ctx.moveTo(-p.size * 1.9, 0);
+          ctx.lineTo(p.size * 1.9, 0);
+          ctx.stroke();
+        } else if (p.shape === 'shard') {
+          ctx.beginPath();
+          ctx.moveTo(0, -p.size * 1.4);
+          ctx.lineTo(p.size * 0.9, 0);
+          ctx.lineTo(0, p.size * 1.4);
+          ctx.lineTo(-p.size * 0.9, 0);
+          ctx.closePath();
+          ctx.fill();
+        } else if (p.shape === 'leaf') {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size * 1.4, p.size * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      rafId = requestAnimationFrame(render);
+    };
+    rafId = requestAnimationFrame(render);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', syncSize);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} class="battle-particle-canvas" aria-hidden="true" />;
+}

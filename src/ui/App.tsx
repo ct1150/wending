@@ -121,6 +121,25 @@ export function App() {
     syncAudioScene(scene, world, lowHp);
   }, [screen, selectedWorld, run?.phase, run?.act, run?.combat?.nodeType, run?.combat?.outcome, run?.hp, run?.maxHp]);
 
+  // 全局快捷按键：局内按 D 键随时开关神通牌库总览，Esc 关闭牌库弹窗
+  useEffect(() => {
+    if (screen !== 'run' || !run) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'KeyD') {
+        e.preventDefault();
+        sfx.click();
+        setDeckOpen((v) => !v);
+      } else if (e.key === 'Escape') {
+        setDeckOpen((v) => (v ? false : v));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [screen, Boolean(run)]);
+
   const toggleMute = () => {
     const next = !muted;
     setMuted(next);

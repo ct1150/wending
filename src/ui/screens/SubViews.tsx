@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { CARDS } from '../../content/cards';
 import { CONSUMABLES } from '../../content/consumables';
 import { ENEMIES } from '../../content/enemies';
+import { extractCardGlossary } from '../../content/glossary';
 import { getWorldByAct, LINEAGE_LIST, LINEAGES, REALM_NAMES, WORLD_INFO } from '../../content/lineages';
 import { ACHIEVEMENTS } from '../../content/methods';
 import { ENCHANTS, RELICS, TREASURES } from '../../content/treasures';
@@ -874,7 +875,7 @@ export function SettlementView({
   );
 }
 
-// ==================== 轮回天书 · 名场面成就 · 万法图鉴总览 ====================
+// ==================== 轮回天书 · 名场面成就 · 五栏全息万法图鉴总览 ====================
 export function CodexScreen({
   meta,
   onUnlockLineage,
@@ -886,12 +887,23 @@ export function CodexScreen({
   onBuyReroll: () => void;
   onBack: () => void;
 }) {
-  const [tab, setTab] = useState<'unlock' | 'achievements' | 'cards' | 'foes'>('unlock');
+  const [tab, setTab] = useState<'unlock' | 'achievements' | 'cards' | 'relics' | 'foes'>('unlock');
+  const [cardFilter, setCardFilter] = useState<'all' | LineageId | 'neutral'>('all');
+  const [inspectCardId, setInspectCardId] = useState<string | null>(null);
+
   const allCards = Object.values(CARDS).filter((c) => !c.tokenOnly && c.type !== 'curse');
+  const filteredCards =
+    cardFilter === 'all' ? allCards : allCards.filter((c) => c.lineage === cardFilter);
+  const allRelics = Object.values(RELICS);
+  const allTreasures = Object.values(TREASURES);
   const allEnemies = Object.values(ENEMIES);
+  const inspectDef = inspectCardId ? CARDS[inspectCardId] ?? null : null;
+  const inspectGlossary = inspectDef
+    ? extractCardGlossary({ uid: 'codex-upg', defId: inspectDef.id, upgraded: true })
+    : null;
 
   return (
-    <main class="panel sub-stage" style={{ maxWidth: '960px' }}>
+    <main class="panel sub-stage" style={{ maxWidth: '980px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
         <h2>📖 轮回天书 · 万法图鉴</h2>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -909,6 +921,9 @@ export function CodexScreen({
         </button>
         <button type="button" class={`btn btn-sm${tab === 'cards' ? ' btn-primary' : ''}`} onClick={() => setTab('cards')}>
           🃏 万法神通录 ({allCards.length})
+        </button>
+        <button type="button" class={`btn btn-sm${tab === 'relics' ? ' btn-primary' : ''}`} onClick={() => setTab('relics')}>
+          ◈ 三界灵宝录 ({allRelics.length + allTreasures.length})
         </button>
         <button type="button" class={`btn btn-sm${tab === 'foes' ? ' btn-primary' : ''}`} onClick={() => setTab('foes')}>
           👹 三界强敌志 ({allEnemies.length})
@@ -996,15 +1011,124 @@ export function CodexScreen({
 
       {tab === 'cards' && (
         <>
-          <div style={{ fontSize: '13px', color: 'var(--muted)' }}>
-            包含四大道统、五行通池及暗金禁术；另有 {Object.keys(RELICS).length} 件古宝法则与 {Object.keys(CONSUMABLES).length} 种乾坤丹符。
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+            <div style={{ fontSize: '13px', color: 'var(--muted)' }}>
+              💡 点击任意神通玉简，可对比【初始凡品 vs 洞府升阶(+)】数值并试听物理建模神通音效！
+            </div>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              {(
+                [
+                  ['all', '全部'],
+                  ['sword', '剑修'],
+                  ['demon', '魔修'],
+                  ['alchemy', '丹修'],
+                  ['array', '阵修'],
+                  ['neutral', '五行通池'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  class={`btn btn-sm${cardFilter === key ? ' btn-primary' : ''}`}
+                  onClick={() => setCardFilter(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
           <div class="hand-grid">
-            {allCards.map((def) => (
-              <CardView key={def.id} def={def} />
+            {filteredCards.map((def) => (
+              <CardView
+                key={def.id}
+                def={def}
+                onClick={() => {
+                  sfx.cardSelect();
+                  setInspectCardId(def.id);
+                }}
+              />
             ))}
           </div>
         </>
+      )}
+
+      {tab === 'relics' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div>
+            <h3 style={{ margin: '0 0 8px', color: 'var(--gold-bright)' }}>
+              🏺 本命与通天法宝（{allTreasures.length} 件 · 战中充能主动祭出）
+            </h3>
+            <div class="glossary-grid">
+              {allTreasures.map((tr) => (
+                <div key={tr.id} class="panel" style={{ padding: '10px 12px', borderColor: 'rgba(250, 224, 174, 0.42)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                    <strong style={{ color: 'var(--gold-bright)', fontSize: '14px' }}>🏺 {tr.name}</strong>
+                    <span style={{ fontSize: '11px', color: '#8fd2ff' }}>充能 {tr.maxCharge} 牌</span>
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: 'var(--muted)', lineHeight: 1.5 }}>{tr.description}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <h3 style={{ margin: '0 0 8px', color: 'var(--gold-bright)' }}>
+              ◈ 三界古宝与天道破境法则（{allRelics.length} 件 · 已收录 {meta.discoveredRelics.length}）
+            </h3>
+            <div class="glossary-grid">
+              {allRelics.map((rel) => {
+                const seen = meta.discoveredRelics.includes(rel.id);
+                const isLaw = rel.rarity === 'law';
+                const minW =
+                  (rel.minAct ?? 1) >= 7
+                    ? '仙界玄宝'
+                    : (rel.minAct ?? 1) >= 4
+                      ? '灵界通宝'
+                      : isLaw
+                        ? '天道法则'
+                        : '三界古宝';
+                return (
+                  <div
+                    key={rel.id}
+                    class="panel"
+                    style={{
+                      padding: '10px 12px',
+                      borderColor: isLaw ? '#ffd875' : seen ? 'var(--line-bright)' : 'var(--line)',
+                      opacity: seen || isLaw ? 1 : 0.84,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                      <strong style={{ color: isLaw ? '#ffe599' : 'var(--gold-bright)', fontSize: '13.5px' }}>
+                        {isLaw ? '★ ' : '◈ '}
+                        {rel.name}
+                      </strong>
+                      <span style={{ fontSize: '11px', color: seen ? 'var(--green)' : 'var(--muted)' }}>
+                        {minW}{seen ? ' · 已收录' : ''}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '12px', color: 'var(--muted)', lineHeight: 1.48 }}>{rel.description}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <h3 style={{ margin: '0 0 8px', color: 'var(--gold)' }}>
+              💊 乾坤丹符录（{Object.keys(CONSUMABLES).length} 种 · 战中 0 真元瞬发）
+            </h3>
+            <div class="glossary-grid">
+              {Object.values(CONSUMABLES).map((con) => (
+                <div key={con.id} class="panel" style={{ padding: '9px 12px' }}>
+                  <strong style={{ color: 'var(--gold-bright)', fontSize: '13px' }}>
+                    {con.icon} {con.name}
+                  </strong>
+                  <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: '3px' }}>{con.description}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       )}
 
       {tab === 'foes' && (
@@ -1034,6 +1158,80 @@ export function CodexScreen({
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {/* 神通玉简全息升阶检视器 + 音效试听台 */}
+      {inspectDef && inspectGlossary && (
+        <div class="modal-backdrop" onClick={() => setInspectCardId(null)}>
+          <div
+            class="panel modal-box card-inspector-modal"
+            style={{ maxWidth: '640px' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+              <div>
+                <h3 style={{ margin: 0, color: 'var(--gold-bright)' }}>
+                  🔍 神通检视 · {inspectDef.name}
+                </h3>
+                <small style={{ color: 'var(--muted)' }}>
+                  所属：
+                  {inspectDef.lineage === 'neutral' || inspectDef.lineage === 'curse'
+                    ? '五行通池神通'
+                    : LINEAGES[inspectDef.lineage].name}
+                </small>
+              </div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  onClick={() =>
+                    sfx.playCardSignature({
+                      element: inspectDef.element,
+                      type: inspectDef.type,
+                      hits: inspectDef.effect.hits ?? 1,
+                      comboCount: 2,
+                      isHeavy: inspectDef.rarity === 'mythic' || inspectDef.cost >= 2,
+                      selfHpBurn: Boolean(inspectDef.effect.selfHpCost || inspectDef.effect.maxHpCost),
+                    })
+                  }
+                >
+                  🔊 试听神通音效
+                </button>
+                <button type="button" class="btn btn-sm" onClick={() => setInspectCardId(null)}>
+                  关闭
+                </button>
+              </div>
+            </div>
+
+            <div class="inspector-cards-compare">
+              <div class="inspector-col">
+                <span class="inspector-col-label">初始凡品</span>
+                <CardView instance={{ uid: 'codex-base', defId: inspectDef.id, upgraded: false }} />
+              </div>
+              <div class="inspector-arrow">➔</div>
+              <div class="inspector-col">
+                <span class="inspector-col-label upgraded">✨ 洞府参悟升阶 (+)</span>
+                <CardView instance={{ uid: 'codex-upg', defId: inspectDef.id, upgraded: true }} />
+              </div>
+            </div>
+
+            {(inspectGlossary.entries.length > 0 || inspectGlossary.comboTip) && (
+              <div class="preview-glossary-box" style={{ marginTop: '12px' }}>
+                {inspectGlossary.entries.map((g) => (
+                  <div key={g.plainTitle} class="preview-glossary-line">
+                    <strong>{g.plainTitle}：</strong>
+                    <span>{g.desc}</span>
+                  </div>
+                ))}
+                {inspectGlossary.comboTip && (
+                  <div class="preview-glossary-line combo">
+                    <span>{inspectGlossary.comboTip}</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </main>
