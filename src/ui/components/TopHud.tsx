@@ -332,8 +332,10 @@ export function TopHud({
                   class="btn btn-sm btn-primary confirm-pouch-btn"
                   onClick={() => {
                     const idx = selectedPouchIdx;
+                    const kind = selectedPouchDef.kind;
                     setSelectedPouchIdx(null);
-                    sfx.heal();
+                    if (kind === 'pill') sfx.pill();
+                    else sfx.talisman();
                     onUseConsumable(idx);
                   }}
                 >

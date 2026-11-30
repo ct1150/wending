@@ -10,6 +10,7 @@ import {
   getCardCost,
   getCardDef,
   getCardDisplayName,
+  getCardEffect,
   getDynamicCardDescription,
   getEnemyCurrentIntent,
   getTreasureEffectiveMaxCharge,
@@ -32,7 +33,7 @@ interface FloatText {
 
 interface ActiveVfx {
   id: number;
-  kind: 'slash' | 'thunder' | 'fire' | 'poison' | 'shield' | 'sha' | 'enemy-hit';
+  kind: 'slash' | 'thunder' | 'fire' | 'water' | 'earth' | 'poison' | 'shield' | 'sha' | 'enemy-hit';
 }
 
 interface ActiveTip {
@@ -94,8 +95,14 @@ export function BattleArena({
   }, [combat.outcome]);
 
   useEffect(() => {
+    if (combat.turn > 1 && combat.outcome === 'ongoing') {
+      sfx.cardDraw(4);
+    }
+  }, [combat.turn]);
+
+  useEffect(() => {
     if (combat.phase2Banner) {
-      sfx.breakthrough();
+      sfx.phase2Roar();
       setResonanceBanner(combat.phase2Banner);
       setStageShake(true);
       const t1 = setTimeout(() => setStageShake(false), 360);
@@ -157,8 +164,11 @@ export function BattleArena({
     isPoison: boolean,
     resName: string | null,
     hpBurnText?: string,
+    skipBaseSfx = false,
   ) => {
-    sfx.playElemental(element, isAttack, isDefense, isPoison);
+    if (!skipBaseSfx) {
+      sfx.playElemental(element, isAttack, isDefense, isPoison);
+    }
     if (resName) {
       sfx.resonance();
       setResonanceBanner(resName);
@@ -184,6 +194,12 @@ export function BattleArena({
         triggerVfx('poison');
       } else if (element === 'fire') {
         triggerVfx('fire');
+      } else if (element === 'water') {
+        triggerVfx('water');
+      } else if (element === 'earth') {
+        triggerVfx('earth');
+        setStageShake(true);
+        setTimeout(() => setStageShake(false), 200);
       } else {
         triggerVfx('slash');
       }
@@ -216,22 +232,38 @@ export function BattleArena({
     const inst = combat.hand.find((c) => c.uid === uid);
     if (!inst) return;
     const def = getCardDef(inst.defId);
+    const eff = getCardEffect(inst);
     const res = previewResonance(combat.seals, def.element, Boolean(root.mixedFiveBonus));
-    const burnText = def.effect.maxHpCost
-      ? `🩸 -${def.effect.maxHpCost}上限`
-      : def.effect.selfHpCost
-        ? `🩸 -${def.effect.selfHpCost}气血`
+    const burnText = eff.maxHpCost
+      ? `🩸 -${eff.maxHpCost}上限`
+      : eff.selfHpCost
+        ? `🩸 -${eff.selfHpCost}气血`
         : undefined;
+
+    const hits =
+      eff.xCost && eff.xHitsBase !== undefined
+        ? combat.qi + eff.xHitsBase
+        : (eff.hits ?? (eff.damage || eff.damagePerBlock || eff.detonateAllArrays ? 1 : 0));
+
+    sfx.playCardSignature({
+      element: def.element,
+      type: def.type,
+      hits,
+      comboCount: combat.cardsPlayedThisTurn + 1,
+      isHeavy: def.rarity === 'mythic' || getCardCost(inst) >= 2,
+      selfHpBurn: Boolean(eff.selfHpCost || eff.maxHpCost),
+    });
 
     setSelectedCardUid(null);
     setActiveTip(null);
     triggerEffectVisuals(
       def.element,
-      def.type === 'attack' || def.type === 'forbidden' || Boolean(def.effect.damage || def.effect.detonateAllArrays),
-      def.type === 'defense' || Boolean(def.effect.block),
-      Boolean(def.effect.poison || def.effect.detonatePoison || def.effect.xPoisonDetonate),
+      def.type === 'attack' || def.type === 'forbidden' || Boolean(eff.damage || eff.damagePerBlock || eff.detonateAllArrays),
+      def.type === 'defense' || Boolean(eff.block),
+      Boolean(eff.poison || eff.detonatePoison || eff.xPoisonDetonate),
       res ? res.name : null,
       burnText,
+      true,
     );
     onPlayCard(uid);
   };
@@ -249,7 +281,7 @@ export function BattleArena({
       }
       return;
     }
-    sfx.click();
+    sfx.cardSelect();
     setSelectedCardUid(uid);
   };
 
@@ -281,14 +313,15 @@ export function BattleArena({
     if (enemyTurnBusy || combat.outcome !== 'ongoing') return;
     setSelectedCardUid(null);
     setActiveTip(null);
-    sfx.click();
+    sfx.endTurnStamp();
     setEnemyTurnBusy(true);
     setEnemyAnim('lunge');
     if (intent?.damage) {
+      const hits = intent.hits ?? 1;
       triggerVfx(enemy.artStyle === 'thunder' ? 'thunder' : 'enemy-hit');
       setPlayerAnim('hurt');
       setStageShake(true);
-      const totalIn = intentDamage * (intent.hits ?? 1);
+      const totalIn = intentDamage * hits;
       const fullyBlocked = combat.block >= totalIn;
       pushFloat(
         'player',
@@ -296,8 +329,14 @@ export function BattleArena({
         fullyBlocked ? 'shield' : 'dmg',
       );
       if (enemy.artStyle === 'thunder') sfx.thunder();
-      if (fullyBlocked) sfx.blockHit();
-      else sfx.hurt();
+      // 多段敌方攻击依次迸发金铁格挡或受击重锤声效！
+      const soundHits = Math.min(4, hits);
+      for (let h = 0; h < soundHits; h++) {
+        setTimeout(() => {
+          if (fullyBlocked) sfx.blockHit();
+          else sfx.hurt();
+        }, h * 80);
+      }
     } else {
       sfx.shield();
       pushFloat('enemy', `✦ ${intent?.label ?? '蓄势'}`, 'shield');
@@ -421,7 +460,7 @@ export function BattleArena({
                 <path d="M180 0 L140 72 L186 72 L134 190" fill="none" stroke="#b68cff" stroke-width="4" stroke-linejoin="round" />
               </svg>
             )}
-            {(vfx.kind === 'poison' || vfx.kind === 'fire' || vfx.kind === 'sha') && (
+            {(vfx.kind === 'poison' || vfx.kind === 'fire' || vfx.kind === 'sha' || vfx.kind === 'water' || vfx.kind === 'earth') && (
               <div class={`vfx-burst burst-${vfx.kind}`} />
             )}
             {vfx.kind === 'shield' && <div class="vfx-shield-ring" />}

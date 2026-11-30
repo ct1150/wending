@@ -1,5 +1,5 @@
-import { useState } from 'preact/hooks';
-import { getRootById, LINEAGE_LIST, REALM_NAMES, WORLD_INFO } from '../content/lineages';
+import { useEffect, useState } from 'preact/hooks';
+import { getRootById, getWorldByAct, LINEAGE_LIST, REALM_NAMES, WORLD_INFO } from '../content/lineages';
 import { activateTreasure, endPlayerTurn, playCard, useConsumable } from '../core/combat-engine';
 import {
   buyRerollUpgradeInMeta,
@@ -63,7 +63,15 @@ import {
   SettlementView,
   ShopView,
 } from './screens/SubViews';
-import { isBgmEnabled, isSfxMuted, setBgmEnabled, setSfxMuted, sfx } from './sfx';
+import {
+  type AudioScene,
+  isBgmEnabled,
+  isSfxMuted,
+  setBgmEnabled,
+  setSfxMuted,
+  sfx,
+  syncAudioScene,
+} from './sfx';
 
 type Screen = 'title' | 'setup' | 'run' | 'codex';
 
@@ -96,6 +104,22 @@ export function App() {
   const daily = getDailyChallengeConfig();
   const todayBest = meta.dailyBestScores[daily.dateKey] ?? 0;
   const unlockedWorlds = getUnlockedStartWorlds(meta);
+
+  // 实时同步 3A 自适应配乐状态机（人/灵/仙三界调式 × 寻仙/普通斗法/Boss大劫/濒死心跳）
+  useEffect(() => {
+    if (screen !== 'run' || !run) {
+      syncAudioScene('title', selectedWorld, false);
+      return;
+    }
+    const world = getWorldByAct(run.act);
+    const lowHp = run.hp <= run.maxHp * 0.3;
+    let scene: AudioScene = 'explore';
+    if (run.phase === 'combat' && run.combat?.outcome === 'ongoing') {
+      const nt = run.combat.nodeType;
+      scene = nt === 'boss' || nt === 'fury-elite' ? 'boss' : 'combat';
+    }
+    syncAudioScene(scene, world, lowHp);
+  }, [screen, selectedWorld, run?.phase, run?.act, run?.combat?.nodeType, run?.combat?.outcome, run?.hp, run?.maxHp]);
 
   const toggleMute = () => {
     const next = !muted;
@@ -467,6 +491,7 @@ export function App() {
                 onSelectNode={(nodeId) => {
                   sfx.mapStep();
                   const next = enterMapNode(run, nodeId, meta.achievements);
+                  if (next.phase === 'combat') sfx.cardDraw(5);
                   if (next.phase === 'gameover') finalizeRun(next);
                   else setRun(next);
                 }}

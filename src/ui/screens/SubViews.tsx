@@ -504,7 +504,8 @@ export function AbodeView({
                       key={inst.uid}
                       instance={inst}
                       onClick={() => {
-                        sfx.resonance();
+                        if (selectedMat) sfx.forge();
+                        else sfx.resonance();
                         onUpgradeEnchant(inst.uid, selectedMat);
                       }}
                     />
@@ -519,7 +520,7 @@ export function AbodeView({
                 type="button"
                 class="btn choice-btn"
                 onClick={() => {
-                  sfx.heal();
+                  sfx.pill();
                   setBrewMsg(onBrew('steady'));
                 }}
               >
@@ -686,7 +687,7 @@ export function ShopView({
           type="button"
           class="btn"
           disabled={shop.treasureForged || tTier >= 3 || run.gold < shop.treasureForgePrice}
-          onClick={() => { sfx.treasure(); onForgeTreasure(); }}
+          onClick={() => { sfx.forge(); onForgeTreasure(); }}
         >
           🔨 百造山淬炼法宝（{shop.treasureForgePrice} 灵石：威能+35%{tTier === 1 ? '且充能-1' : ''} · 当前+{tTier}/3）
           {tTier >= 3 ? ' [满阶]' : shop.treasureForged ? ' [本坊已炼]' : ''}
