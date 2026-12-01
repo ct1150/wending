@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "version": "12.0.0",
-  "sourceCommit": "a2cf4f7ecf8ac67b266c50c5ca83c1e9b773d443",
-  "artifactCommit": "d3699c035cd994dea48f2cb303972609f4fc9eea",
-  "htmlSha256": "16bdcb0d291acad46a3b9768c5e68f75578d55d56533ab2d142c5d7b0a5b3dba",
-  "htmlBytes": 2726797,
-  "artifactPath": "releases/16bdcb0d291acad46a3b9768c5e68f75578d55d56533ab2d142c5d7b0a5b3dba.html"
+  "version": "12.1.0",
+  "sourceCommit": "71d32c3664723937bda7e88af22b104547717b96",
+  "artifactCommit": "9f8c54b92f57dd2993502c5f81dfaf60cbeb0788",
+  "htmlSha256": "1422e32727158bca92451aa18938c83970bfa253c0c614e208e7ce66616d41e8",
+  "htmlBytes": 2744103,
+  "artifactPath": "releases/1422e32727158bca92451aa18938c83970bfa253c0c614e208e7ce66616d41e8.html"
 }
