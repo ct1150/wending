@@ -70,6 +70,7 @@ export interface CardEffect {
   damage?: number;
   hits?: number;
   pierce?: boolean;
+  aoe?: boolean;
   block?: number;
   draw?: number;
   gainQi?: number;
@@ -424,8 +425,27 @@ export interface ResonanceEvent {
   seals: SealType[];
 }
 
+export interface MinionState {
+  id: string;
+  name: string;
+  title: string;
+  hp: number;
+  maxHp: number;
+  block: number;
+  damage: number;
+  healBoss?: number;
+  shieldBoss?: number;
+  buffBossStr?: number;
+  applyVuln?: number;
+}
+
 export interface CombatState {
   enemy: EnemyInstance;
+  minion?: MinionState | null;
+  targetMode?: 'boss' | 'minion';
+  turnDamageDealt?: number;
+  bestTurnDamage?: number;
+  isSandbox?: boolean;
   nodeType: MapNodeType;
   nodeAnomaly?: NodeAnomalyId;
   turn: number;

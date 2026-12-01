@@ -4,6 +4,34 @@ export type AudioScene = 'title' | 'explore' | 'combat' | 'boss';
 
 const BGM_PREF_KEY = 'baishi-wending-bgm-v2';
 const MUTE_PREF_KEY = 'baishi-wending-mute-v2';
+const SFX_VOL_KEY = 'baishi-wending-sfx-vol';
+const BGM_VOL_KEY = 'baishi-wending-bgm-vol';
+const VISUAL_PREF_KEY = 'baishi-wending-visual-prefs';
+
+export interface VisualPrefs {
+  reducedShake: boolean;
+  lowPowerParticles: boolean;
+}
+
+export function getVisualPrefs(): VisualPrefs {
+  try {
+    const raw = localStorage.getItem(VISUAL_PREF_KEY);
+    if (!raw) return { reducedShake: false, lowPowerParticles: false };
+    const p = JSON.parse(raw) as Partial<VisualPrefs>;
+    return {
+      reducedShake: Boolean(p.reducedShake),
+      lowPowerParticles: Boolean(p.lowPowerParticles),
+    };
+  } catch {
+    return { reducedShake: false, lowPowerParticles: false };
+  }
+}
+
+export function setVisualPrefs(next: VisualPrefs): void {
+  try {
+    localStorage.setItem(VISUAL_PREF_KEY, JSON.stringify(next));
+  } catch {}
+}
 
 // 三界五声调式音高表（Hz）：人界 D 宫清幽调、灵界 B 羽苍茫调、仙界 F# 徵/仙乐恢弘调
 const SCALES: Record<WorldId, number[]> = {
@@ -42,6 +70,49 @@ class AAAXianxiaAudioEngine {
       return true;
     }
   })();
+
+  private sfxVol: number = (() => {
+    try {
+      const v = Number(localStorage.getItem(SFX_VOL_KEY));
+      return Number.isFinite(v) && v >= 0 && v <= 1 ? v : 0.9;
+    } catch {
+      return 0.9;
+    }
+  })();
+
+  private bgmVol: number = (() => {
+    try {
+      const v = Number(localStorage.getItem(BGM_VOL_KEY));
+      return Number.isFinite(v) && v >= 0 && v <= 1 ? v : 0.72;
+    } catch {
+      return 0.72;
+    }
+  })();
+
+  public getVolumes(): { sfx: number; bgm: number } {
+    return { sfx: this.sfxVol, bgm: this.bgmVol };
+  }
+
+  public setSfxVolume(vol: number): void {
+    this.sfxVol = Math.max(0, Math.min(1, vol));
+    try {
+      localStorage.setItem(SFX_VOL_KEY, String(this.sfxVol));
+    } catch {}
+    if (this.sfxDryBus && this.ctx) {
+      this.sfxDryBus.gain.setTargetAtTime(Math.max(0.0001, this.sfxVol * 0.95), this.ctx.currentTime, 0.03);
+    }
+  }
+
+  public setBgmVolume(vol: number): void {
+    this.bgmVol = Math.max(0, Math.min(1, vol));
+    try {
+      localStorage.setItem(BGM_VOL_KEY, String(this.bgmVol));
+    } catch {}
+    if (this.bgmMasterBus && this.ctx) {
+      const target = this.bgmEnabled && !this.sfxMuted ? Math.max(0.0001, this.bgmVol * 0.45) : 0.0001;
+      this.bgmMasterBus.gain.setTargetAtTime(target, this.ctx.currentTime, 0.06);
+    }
+  }
 
   private scene: AudioScene = 'title';
   private world: WorldId = 'mortal';
@@ -1336,6 +1407,9 @@ export const setSfxMuted = (v: boolean) => audio.setMuted(v);
 export const isSfxMuted = () => audio.isMuted();
 export const setBgmEnabled = (v: boolean) => audio.setBgmEnabled(v);
 export const isBgmEnabled = () => audio.isBgmEnabled();
+export const getAudioVolumes = () => audio.getVolumes();
+export const setSfxVolume = (v: number) => audio.setSfxVolume(v);
+export const setBgmVolume = (v: number) => audio.setBgmVolume(v);
 export const syncAudioScene = (scene: AudioScene, world: WorldId, lowHpDanger = false) =>
   audio.setScene(scene, world, lowHpDanger);
 

@@ -60,8 +60,8 @@ export const CARDS: Record<string, CardDef> = {
   'sw-myriad-return': {
     id: 'sw-myriad-return', name: '万剑归宗', lineage: 'sword', type: 'attack', rarity: 'mythic', element: 'metal', cost: 2,
     description: '释放全部【剑意】，造成 12 + 每层剑意×6 点穿甲伤害。',
-    effect: { damage: 12, pierce: true, consumeSwordIntent: true, damagePerSwordIntent: 6 },
-    upgradeName: '万剑归宗+', upgradeDescription: '释放全部【剑意】，造成 16 + 每层剑意×8 点穿甲伤害。', upgradeEffect: { damage: 16, pierce: true, consumeSwordIntent: true, damagePerSwordIntent: 8 },
+    effect: { aoe: true, damage: 12, pierce: true, consumeSwordIntent: true, damagePerSwordIntent: 6 },
+    upgradeName: '万剑归宗+', upgradeDescription: '释放全部【剑意】，造成 16 + 每层剑意×8 点穿甲伤害。', upgradeEffect: { aoe: true, damage: 16, pierce: true, consumeSwordIntent: true, damagePerSwordIntent: 8 },
   },
   'sw-heaven-cleave': {
     id: 'sw-heaven-cleave', name: '斩天拔剑术', lineage: 'sword', type: 'forbidden', rarity: 'mythic', element: 'thunder', cost: 1,
@@ -92,8 +92,8 @@ export const CARDS: Record<string, CardDef> = {
     id: 'sw-x-zhuxian', name: '太白诛仙剑', lineage: 'sword', type: 'attack', rarity: 'supreme', element: 'thunder', cost: 0,
     exhaust: true,
     description: 'X费（倾泻全部真元）：连斩 X+1 剑，每剑 9 点穿甲雷伤并获 2 层【剑意】。消耗。',
-    effect: { xCost: true, xHitsBase: 1, damage: 9, pierce: true, swordIntent: 2 },
-    upgradeName: '太白诛仙剑+', upgradeDescription: 'X费：连斩 X+2 剑，每剑 11 点穿甲雷伤并获 3 层【剑意】。消耗。', upgradeEffect: { xCost: true, xHitsBase: 2, damage: 11, pierce: true, swordIntent: 3 },
+    effect: { aoe: true, xCost: true, xHitsBase: 1, damage: 9, pierce: true, swordIntent: 2 },
+    upgradeName: '太白诛仙剑+', upgradeDescription: 'X费：连斩 X+2 剑，每剑 11 点穿甲雷伤并获 3 层【剑意】。消耗。', upgradeEffect: { aoe: true, xCost: true, xHitsBase: 2, damage: 11, pierce: true, swordIntent: 3 },
   },
   'sw-flash-draw': {
     id: 'sw-flash-draw', name: '一线天拔剑', lineage: 'sword', type: 'attack', rarity: 'common', element: 'metal', cost: 0,
@@ -187,8 +187,8 @@ export const CARDS: Record<string, CardDef> = {
   'dm-myriad-demons': {
     id: 'dm-myriad-demons', name: '万魔朝宗', lineage: 'demon', type: 'attack', rarity: 'mythic', element: 'sha', cost: 2,
     description: '造成 14 点穿甲伤；本场消耗堆中每有 1 张牌，伤害额外 +8！',
-    effect: { damage: 14, damagePerExhausted: 8, pierce: true },
-    upgradeName: '万魔朝宗+', upgradeDescription: '造成 18 点穿甲伤；每有 1 张已消耗牌伤害额外 +11！', upgradeEffect: { damage: 18, damagePerExhausted: 11, pierce: true },
+    effect: { aoe: true, damage: 14, damagePerExhausted: 8, pierce: true },
+    upgradeName: '万魔朝宗+', upgradeDescription: '造成 18 点穿甲伤；每有 1 张已消耗牌伤害额外 +11！', upgradeEffect: { aoe: true, damage: 18, damagePerExhausted: 11, pierce: true },
   },
   'dm-life-pact': {
     id: 'dm-life-pact', name: '逆天燃血咒', lineage: 'demon', type: 'forbidden', rarity: 'rare', element: 'sha', cost: 0,
@@ -354,8 +354,8 @@ export const CARDS: Record<string, CardDef> = {
   'ar-detonate-arrays': {
     id: 'ar-detonate-arrays', name: '乾坤万阵爆', lineage: 'array', type: 'attack', rarity: 'mythic', element: 'fire', cost: 1,
     description: '引爆场上所有【阵盘】：基础 10 伤，每引爆 1 座额外轰出 26 点穿甲伤并回 1 真元！',
-    effect: { damage: 10, pierce: true, detonateAllArrays: 26 },
-    upgradeName: '乾坤万阵爆+', upgradeDescription: '基础 14 伤，每引爆 1 座额外轰出 34 点穿甲伤并回 1 真元！', upgradeEffect: { damage: 14, pierce: true, detonateAllArrays: 34 },
+    effect: { aoe: true, damage: 10, pierce: true, detonateAllArrays: 26 },
+    upgradeName: '乾坤万阵爆+', upgradeDescription: '基础 14 伤，每引爆 1 座额外轰出 34 点穿甲伤并回 1 真元！', upgradeEffect: { aoe: true, damage: 14, pierce: true, detonateAllArrays: 34 },
   },
   'ar-x-fortress': {
     id: 'ar-x-fortress', name: '太岳金城汤池', lineage: 'array', type: 'defense', rarity: 'rare', element: 'earth', cost: 0,
@@ -432,12 +432,12 @@ export const CARDS: Record<string, CardDef> = {
     id: 'nu-four-swords-formation', name: '太古诛仙四剑阵', lineage: 'neutral', type: 'forbidden', rarity: 'supreme', element: 'thunder', cost: 2,
     exhaust: true, unlockAchievement: 'ach-one-strike-80',
     description: '【成就暗金卡】燃血 8 点：连斩 4 剑各 14 点穿甲伤，并布下诛仙剑阵！消耗。',
-    effect: {
+    effect: { aoe: true,
       selfHpCost: 8, damage: 14, hits: 4, pierce: true,
       arrayPower: { id: 'arr-zhuxian-four', name: '诛仙四剑阵', damagePerTurn: 14, blockPerTurn: 8 },
     },
     upgradeName: '太古诛仙四剑阵+', upgradeDescription: '燃血 5 点：连斩 4 剑各 18 点穿甲伤并布诛仙剑阵！消耗。',
-    upgradeEffect: {
+    upgradeEffect: { aoe: true,
       selfHpCost: 5, damage: 18, hits: 4, pierce: true,
       arrayPower: { id: 'arr-zhuxian-four', name: '诛仙四剑阵+', damagePerTurn: 18, blockPerTurn: 10 },
     },
@@ -447,13 +447,13 @@ export const CARDS: Record<string, CardDef> = {
   'sw-dageng-sword-array': {
     id: 'sw-dageng-sword-array', name: '青元 · 大庚剑阵', lineage: 'sword', type: 'array', rarity: 'supreme', element: 'metal', cost: 2,
     description: '获 3 层【剑意】，连斩 3 道 9 点庚金剑芒，并布下永续【大庚剑阵】（每回合 12 伤 + 6 盾）。',
-    effect: {
+    effect: { aoe: true,
       swordIntent: 3, damage: 9, hits: 3,
       arrayPower: { id: 'arr-dageng-sword', name: '大庚剑阵', damagePerTurn: 12, blockPerTurn: 6 },
     },
     upgradeName: '青元 · 大庚剑阵+',
     upgradeDescription: '获 4 层【剑意】，连斩 3 道 12 点庚金剑芒，并布下【大庚剑阵+】（每回合 16 伤 + 8 盾）。',
-    upgradeEffect: {
+    upgradeEffect: { aoe: true,
       swordIntent: 4, damage: 12, hits: 3,
       arrayPower: { id: 'arr-dageng-sword', name: '大庚剑阵+', damagePerTurn: 16, blockPerTurn: 8 },
     },
@@ -462,18 +462,18 @@ export const CARDS: Record<string, CardDef> = {
     id: 'al-gold-devour-swarm', name: '噬金虫海催熟', lineage: 'alchemy', type: 'skill', rarity: 'supreme', element: 'wood', cost: 2,
     exhaust: true,
     description: '放出成熟体噬金虫群：造成 2 次 11 点穿甲噬咬，施加 10 层【丹毒】并获 14 点护体罡气。消耗。',
-    effect: { damage: 11, hits: 2, pierce: true, poison: 10, block: 14 },
+    effect: { aoe: true, damage: 11, hits: 2, pierce: true, poison: 10, block: 14 },
     upgradeName: '噬金虫王催熟+',
     upgradeDescription: '造成 2 次 14 点穿甲噬咬，施加 14 层【丹毒】并获 18 点护体罡气。消耗。',
-    upgradeEffect: { damage: 14, hits: 2, pierce: true, poison: 14, block: 18 },
+    upgradeEffect: { aoe: true, damage: 14, hits: 2, pierce: true, poison: 14, block: 18 },
   },
   'ar-five-color-light': {
     id: 'ar-five-color-light', name: '五色灭绝神光', lineage: 'array', type: 'attack', rarity: 'supreme', element: 'water', cost: 2,
     description: '获得 18 点【护体罡气】（本回合不清空），并轰出等同当前护体罡气 100% 的穿甲五色神光！',
-    effect: { block: 18, retainBlock: true, damagePerBlock: 1, pierce: true },
+    effect: { aoe: true, block: 18, retainBlock: true, damagePerBlock: 1, pierce: true },
     upgradeName: '大五行灭绝神光+',
     upgradeDescription: '获得 24 点【护体罡气】（本回合不清空），并轰出等同当前罡气 120% 的穿甲神光！',
-    upgradeEffect: { block: 24, retainBlock: true, damagePerBlock: 1.2, pierce: true },
+    upgradeEffect: { aoe: true, block: 24, retainBlock: true, damagePerBlock: 1.2, pierce: true },
   },
   'dm-xuantian-slash': {
     id: 'dm-xuantian-slash', name: '玄天斩灵血剑', lineage: 'demon', type: 'forbidden', rarity: 'supreme', element: 'sha', cost: 1,
@@ -735,8 +735,8 @@ export const CARDS: Record<string, CardDef> = {
   'bd-six-arms': {
     id: 'bd-six-arms', name: '三头六臂乱打', lineage: 'body', type: 'attack', rarity: 'mythic', element: 'thunder', cost: 2,
     description: '幻化三头六臂狂轰 6 段 4 点伤害，并获得 6 层【反震金身】！',
-    effect: { damage: 4, hits: 6, counterAura: 6 },
-    upgradeName: '三头六臂乱打+', upgradeDescription: '幻化三头六臂狂轰 6 段 6 点伤害，并获得 9 层【反震金身】！', upgradeEffect: { damage: 6, hits: 6, counterAura: 9 },
+    effect: { aoe: true, damage: 4, hits: 6, counterAura: 6 },
+    upgradeName: '三头六臂乱打+', upgradeDescription: '幻化三头六臂狂轰 6 段 6 点伤害，并获得 9 层【反震金身】！', upgradeEffect: { aoe: true, damage: 6, hits: 6, counterAura: 9 },
   },
   'bd-vansheng-form': {
     id: 'bd-vansheng-form', name: '玄天 · 梵圣真魔变', lineage: 'body', type: 'defense', rarity: 'supreme', element: 'earth', cost: 2,
@@ -750,10 +750,10 @@ export const CARDS: Record<string, CardDef> = {
   'bd-pangu-fist': {
     id: 'bd-pangu-fist', name: '玄天 · 盘古开天拳', lineage: 'body', type: 'forbidden', rarity: 'supreme', element: 'metal', cost: 2,
     description: '肉身极境一击：【无视护盾】造成 16 点基础伤 + 当前全部【护体罡气】125% 的开天巨伤！',
-    effect: { damage: 16, damagePerBlock: 1.25, pierce: true },
+    effect: { aoe: true, damage: 16, damagePerBlock: 1.25, pierce: true },
     upgradeName: '玄天·盘古开天拳+',
     upgradeDescription: '【无视护盾】造成 22 点基础伤 + 当前全部【护体罡气】150% 的开天巨伤！',
-    upgradeEffect: { damage: 22, damagePerBlock: 1.5, pierce: true },
+    upgradeEffect: { aoe: true, damage: 22, damagePerBlock: 1.5, pierce: true },
   },
 
   // ==================== 心魔与道伤 ====================

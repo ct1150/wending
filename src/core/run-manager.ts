@@ -35,6 +35,7 @@ import type {
   BreakthroughGrade,
   CardDef,
   CardInstance,
+  CardRarity,
   EnchantId,
   EncounterEffect,
   HeavenKeyId,
@@ -1437,6 +1438,62 @@ export function abodeBrewElixir(run: RunState, mode: 'steady' | 'bold'): { nextR
 }
 
 /** 洞府凝练【🌿 青木秘钥】（消耗当次洞府常规整备机会，用于开启隐藏第四幕！） */
+export function abodeFuseCards(
+  run: RunState,
+  uidA: string,
+  uidB: string,
+  achievements: string[] = [],
+): { nextRun: RunState; message: string } {
+  if (run.phase !== 'abode' || run.abodeUsed || uidA === uidB || run.deck.length < 6) {
+    return { nextRun: run, message: '' };
+  }
+  const cA = run.deck.find((c) => c.uid === uidA);
+  const cB = run.deck.find((c) => c.uid === uidB);
+  if (!cA || !cB) return { nextRun: run, message: '' };
+  const defA = CARDS[cA.defId];
+  const defB = CARDS[cB.defId];
+  if (!defA || !defB || defA.type === 'curse' || defB.type === 'curse') {
+    return { nextRun: run, message: '' };
+  }
+
+  const nextRun: RunState = structuredClone(run);
+  const rng = new SeededRng(nextRun.rngState);
+  const rank: Record<string, number> = { starter: 0, common: 1, rare: 2, mythic: 3, supreme: 4 };
+  const maxRank = Math.max(rank[defA.rarity] ?? 0, rank[defB.rarity] ?? 0);
+
+  let targetRarity: CardRarity = 'rare';
+  const roll = rng.next();
+  if (maxRank <= 0) {
+    targetRarity = roll < 0.35 ? 'rare' : 'common';
+  } else if (maxRank === 1) {
+    targetRarity = roll < 0.35 ? 'mythic' : 'rare';
+  } else {
+    targetRarity = roll < 0.35 ? 'supreme' : 'mythic';
+  }
+
+  nextRun.deck = nextRun.deck.filter((c) => c.uid !== uidA && c.uid !== uidB);
+  const rolled = rollCardChoices(nextRun, rng, 1, targetRarity, achievements)[0] ?? rollCardChoices(nextRun, rng, 1, undefined, achievements)[0];
+  if (rolled) {
+    nextRun.uidCounter += 1;
+    nextRun.deck.push({ uid: `fuse-${nextRun.uidCounter}`, defId: rolled.id, upgraded: true });
+  }
+  nextRun.abodeUsed = true;
+  nextRun.rngState = rng.state;
+  saveActiveRun(nextRun);
+  const rarityLabel =
+    rolled?.rarity === 'supreme'
+      ? '❖玄天钻晶'
+      : rolled?.rarity === 'mythic'
+        ? '✦仙品鎏金'
+        : rolled?.rarity === 'rare'
+          ? '◈宝品玄蓝'
+          : '◆灵品翠玉';
+  return {
+    nextRun,
+    message: `🔥 炉火冲霄！以《${defA.name}》+《${defB.name}》熔炼出【${rarityLabel}】神通《${rolled?.name ?? '奇术'}+》！`,
+  };
+}
+
 export function abodeForgeVerdantKey(run: RunState): { nextRun: RunState; message: string } {
   if (run.phase !== 'abode' || run.abodeUsed || run.heavenKeys?.includes('verdant')) {
     return { nextRun: run, message: '' };

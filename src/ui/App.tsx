@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { ACT_TITLES, getRootById, getWorldByAct, LINEAGE_LIST, REALM_NAMES } from '../content/lineages';
 import { ASCENSION_TIERS, DAILY_MUTATORS } from '../content/methods';
-import { activateTreasure, endPlayerTurn, playCard, rewindCombatTurn, useConsumable } from '../core/combat-engine';
+import { activateTreasure, endPlayerTurn, playCard, rewindCombatTurn, switchCombatTarget, useConsumable } from '../core/combat-engine';
 import {
   buyMetaTalent,
   buyRerollUpgradeInMeta,
@@ -14,6 +14,7 @@ import {
   abodeBrewElixir,
   abodeCleanseSha,
   abodeForgeVerdantKey,
+  abodeFuseCards,
   abodePurgeCard,
   abodeSpendDaoToken,
   abodeUpgradeOrEnchant,
@@ -54,6 +55,7 @@ import { CardView } from './components/CardView';
 import { PLAYER_PORTRAITS } from './components/Portraits';
 import { TopHud } from './components/TopHud';
 import { BattleArena } from './screens/BattleArena';
+import { SandboxView } from './screens/SandboxView';
 import { StarMapView } from './screens/StarMapView';
 import {
   AbodeView,
@@ -76,7 +78,7 @@ import {
   syncAudioScene,
 } from './sfx';
 
-type Screen = 'title' | 'setup' | 'run' | 'codex';
+type Screen = 'title' | 'setup' | 'run' | 'codex' | 'sandbox';
 
 export function App() {
   const [meta, setMeta] = useState<MetaSave>(() => loadMetaSave());
@@ -266,6 +268,11 @@ export function App() {
 
   const handleAbandon = () => {
     if (!run) return;
+    if (run.combat?.isSandbox) {
+      setRun(loadActiveRun());
+      setScreen('sandbox');
+      return;
+    }
     const dead: RunState = { ...run, phase: 'gameover', deathCause: '主动兵解重修' };
     finalizeRun(dead);
   };
@@ -313,6 +320,16 @@ export function App() {
                 }}
               >
                 📖 轮回天书 & 万法图鉴（道果 {meta.karmaPoints}）
+              </button>
+              <button
+                type="button"
+                class="btn"
+                onClick={() => {
+                  sfx.click();
+                  setScreen('sandbox');
+                }}
+              >
+                🪵 藏经阁木桩沙盒
               </button>
             </div>
             <div class="title-stats">
@@ -615,6 +632,16 @@ export function App() {
           />
         )}
 
+        {screen === 'sandbox' && (
+          <SandboxView
+            onLaunch={(sbRun) => {
+              setRun(sbRun);
+              setScreen('run');
+            }}
+            onBack={() => setScreen('title')}
+          />
+        )}
+
         {/* ==================== 单局游戏主舞台 ==================== */}
         {screen === 'run' && run && (
           <>
@@ -665,7 +692,13 @@ export function App() {
                 onActivateTreasure={(tid) => setRun((prev) => (prev ? activateTreasure(prev, tid) : prev))}
                 onEndTurn={() => setRun((prev) => (prev ? endPlayerTurn(prev) : prev))}
                 onRewindTurn={() => setRun((prev) => (prev ? rewindCombatTurn(prev) : prev))}
+                onSwitchTarget={(t) => setRun((prev) => (prev ? switchCombatTarget(prev, t) : prev))}
                 onClaimVictory={() => {
+                  if (run.combat?.isSandbox) {
+                    setRun(loadActiveRun());
+                    setScreen('sandbox');
+                    return;
+                  }
                   const next = resolveCombatVictory(run, meta.achievements);
                   if (next.phase === 'victory') finalizeRun(next);
                   else setRun(next);
@@ -714,6 +747,11 @@ export function App() {
                 }}
                 onForgeVerdantKey={() => {
                   const res = abodeForgeVerdantKey(run);
+                  setRun(res.nextRun);
+                  return res.message;
+                }}
+                onFuseCards={(uidA, uidB) => {
+                  const res = abodeFuseCards(run, uidA, uidB, meta.achievements);
                   setRun(res.nextRun);
                   return res.message;
                 }}

@@ -393,6 +393,7 @@ export function AbodeView({
   onPurge,
   onCleanseSha,
   onForgeVerdantKey,
+  onFuseCards,
   onSpendDaoToken,
   onLeave,
 }: {
@@ -402,11 +403,13 @@ export function AbodeView({
   onPurge: (cardUid: string) => void;
   onCleanseSha: () => string;
   onForgeVerdantKey: () => string;
+  onFuseCards: (uidA: string, uidB: string) => string;
   onSpendDaoToken: (mode: 'empower-three' | 'second-method') => string;
   onLeave: () => void;
 }) {
-  const [tab, setTab] = useState<'enchant' | 'brew' | 'purge' | 'sha'>('enchant');
+  const [tab, setTab] = useState<'enchant' | 'brew' | 'purge' | 'fuse' | 'sha'>('enchant');
   const [selectedMat, setSelectedMat] = useState<EnchantId | undefined>(run.materials[0]);
+  const [fusePick, setFusePick] = useState<string[]>([]);
   const [brewMsg, setBrewMsg] = useState('');
   const [tokenMsg, setTokenMsg] = useState('');
   const purgeLocked = run.relics.includes('rel-fifth-pouch');
@@ -472,6 +475,9 @@ export function AbodeView({
             </button>
             <button type="button" class={`btn${tab === 'purge' ? ' btn-primary' : ''}`} onClick={() => setTab('purge')}>
               ✂️ 斩三尸（删废牌/心魔）
+            </button>
+            <button type="button" class={`btn${tab === 'fuse' ? ' btn-primary' : ''}`} onClick={() => setTab('fuse')}>
+              🔥 神通熔炉（二合一炼高阶卡）
             </button>
             {!run.heavenKeys?.includes('verdant') && (
               <button
@@ -583,6 +589,53 @@ export function AbodeView({
                 <span class="choice-reward">68% 绝世成丹：最大气血永久 +12、恢复 22 点气血</span>
                 <span class="choice-cost">32% 炸炉反噬：扣 10 气血并塞入 1 张【心魔低语】</span>
               </button>
+            </div>
+          )}
+
+          {tab === 'fuse' && (
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+                <span style={{ fontSize: '13px', color: 'var(--muted)' }}>
+                  择 2 张非心魔神通投入熔炉，必定炼成更高品阶升阶神通+（宝品二合一有 35% 概率爆出❖玄天钻晶！已选 {fusePick.length}/2）
+                </span>
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  disabled={fusePick.length !== 2 || run.deck.length < 6}
+                  onClick={() => {
+                    sfx.breakthrough();
+                    setBrewMsg(onFuseCards(fusePick[0], fusePick[1]));
+                    setFusePick([]);
+                  }}
+                >
+                  🔥 投入熔炉淬炼
+                </button>
+              </div>
+              <div class="hand-grid">
+                {run.deck
+                  .filter((c) => getCardDef(c.defId).type !== 'curse')
+                  .map((inst) => {
+                    const isPicked = fusePick.includes(inst.uid);
+                    return (
+                      <CardView
+                        key={inst.uid}
+                        instance={inst}
+                        selected={isPicked}
+                        disabled={run.deck.length < 6}
+                        onClick={() => {
+                          sfx.click();
+                          setFusePick((prev) =>
+                            isPicked
+                              ? prev.filter((x) => x !== inst.uid)
+                              : prev.length >= 2
+                                ? [prev[1], inst.uid]
+                                : [...prev, inst.uid],
+                          );
+                        }}
+                      />
+                    );
+                  })}
+              </div>
             </div>
           )}
 

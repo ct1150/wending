@@ -159,9 +159,9 @@ export function CardView({
           lineage={def.lineage}
           upgraded={isUpgraded}
         />
-        {(def.exhaust || def.ethereal) && (
+        {(def.exhaust || def.ethereal || def.effect.aoe) && (
           <span class="tcg-trait-chip">
-            {def.ethereal ? '虚无' : '消耗'}
+            {def.effect.aoe ? '群攻' : def.ethereal ? '虚无' : '消耗'}
           </span>
         )}
         {enchant && (

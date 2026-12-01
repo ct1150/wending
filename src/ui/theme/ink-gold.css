@@ -3045,3 +3045,86 @@ button.status-tag {
   border-color: rgba(236, 186, 102, 0.72);
   box-shadow: 0 0 22px rgba(232, 168, 72, 0.28);
 }
+
+/* ==================== v14.0 护法随从玉牌 / 上滑搓牌 / 木桩实时统计 ==================== */
+.hand-card-swipe-wrap {
+  display: contents;
+}
+.minion-card {
+  position: absolute;
+  left: -12px;
+  top: 44px;
+  z-index: 8;
+  width: 146px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(255, 168, 128, 0.65);
+  background: rgba(24, 14, 22, 0.94);
+  color: #ffe2d4;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+  transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+}
+.minion-card:hover {
+  transform: translateY(-2px);
+}
+.minion-card.is-targeted {
+  border-color: #ffe384;
+  box-shadow: 0 0 18px rgba(255, 224, 122, 0.65);
+}
+.minion-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+.minion-hp-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  margin-bottom: 3px;
+}
+.minion-hp-bar > div {
+  height: 100%;
+  background: linear-gradient(90deg, #ff6b6b, #ffa94d);
+}
+.minion-meta {
+  font-size: 10.5px;
+  color: #f3c6b8;
+}
+.portrait-wrap.boss-targeted {
+  filter: drop-shadow(0 0 10px rgba(255, 220, 120, 0.45));
+}
+@media (max-width: 860px) {
+  .minion-card {
+    left: -4px;
+    top: 26px;
+    width: 118px;
+    padding: 4px 6px;
+  }
+}
+
+.sandbox-dps-bar {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(159, 243, 230, 0.55);
+  background: rgba(12, 24, 32, 0.92);
+  color: #dffcf6;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sandbox-dps-bar strong {
+  color: #ffe599;
+}

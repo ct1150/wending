@@ -14,6 +14,7 @@ import type {
   EnemyDef,
   EnemyIntent,
   MapNodeType,
+  MinionState,
   NodeAnomalyId,
   RunState,
   SealType,
@@ -473,6 +474,38 @@ function onCardsExhausted(run: RunState, combat: CombatState, count: number, rng
   }
 }
 
+function createBossMinion(enemyDefId: string, worldMult: number): MinionState | null {
+  if (enemyDefId === 'e2-boss-demon') {
+    const hp = Math.round(62 * worldMult);
+    return { id: 'min-blood-shadow', name: '血煞魔影', title: '护法魔影', hp, maxHp: hp, block: 10, damage: Math.round(9 * worldMult), healBoss: Math.round(14 * worldMult) };
+  }
+  if (enemyDefId === 'e5-boss-nirvana') {
+    const hp = Math.round(128 * worldMult);
+    return { id: 'min-nirvana-flame', name: '涅槃魔焰', title: '护法圣火', hp, maxHp: hp, block: 18, damage: Math.round(12 * worldMult), shieldBoss: Math.round(22 * worldMult) };
+  }
+  if (enemyDefId === 'e7-boss-xiaojinhan') {
+    const hp = Math.round(156 * worldMult);
+    return { id: 'min-frost-puppet', name: '玄冰剑傀', title: '护法仙傀', hp, maxHp: hp, block: 24, damage: Math.round(13 * worldMult), applyVuln: 1 };
+  }
+  if (enemyDefId === 'e9-boss-guhuojin') {
+    const hp = Math.round(190 * worldMult);
+    return { id: 'min-time-guard', name: '岁月道兵', title: '护法道兵', hp, maxHp: hp, block: 28, damage: Math.round(15 * worldMult), buffBossStr: 2 };
+  }
+  return null;
+}
+
+export function switchCombatTarget(run: RunState, target: 'boss' | 'minion'): RunState {
+  if (!run.combat || run.combat.outcome !== 'ongoing') return run;
+  if (target === 'minion' && (!run.combat.minion || run.combat.minion.hp <= 0)) return run;
+  return {
+    ...run,
+    combat: {
+      ...run.combat,
+      targetMode: target,
+    },
+  };
+}
+
 export function initCombat(
   run: RunState,
   enemyDef: EnemyDef,
@@ -643,6 +676,13 @@ export function initCombat(
     },
     nodeType,
     nodeAnomaly: anomaly,
+    minion:
+      enemyDef.id === 'e2-boss-demon' || enemyDef.id === 'e9-boss-guhuojin'
+        ? createBossMinion(enemyDef.id, worldMult)
+        : null,
+    targetMode: 'boss',
+    turnDamageDealt: 0,
+    bestTurnDamage: 0,
     turn: 1,
     qi: startQi,
     maxQi,
@@ -794,7 +834,40 @@ function checkEnemySurvivalAndPhase2(combat: CombatState, act: ActNumber): void 
     foe.intentIdx = 0;
     combat.phase2Banner = def.phase2.announcement;
     combat.combatLog.unshift(def.phase2.announcement);
+    if (!combat.minion) {
+      const summoned = createBossMinion(foe.defId, getWorldPowerMultiplier(act));
+      if (summoned) {
+        combat.minion = summoned;
+        combat.combatLog.unshift(`👹【护法现世】${foe.name}召唤护法随从【${summoned.name}】助阵！`);
+      }
+    }
   }
+}
+
+function recordTurnDamage(combat: CombatState, dealt: number): void {
+  if (dealt <= 0) return;
+  combat.turnDamageDealt = (combat.turnDamageDealt ?? 0) + dealt;
+  combat.bestTurnDamage = Math.max(combat.bestTurnDamage ?? 0, combat.turnDamageDealt);
+}
+
+function damageMinion(combat: CombatState, rawDmg: number, pierce = false): number {
+  const m = combat.minion;
+  if (!m || m.hp <= 0) return 0;
+  let dmg = Math.max(1, rawDmg);
+  if (!pierce && m.block > 0) {
+    const abs = Math.min(m.block, dmg);
+    m.block -= abs;
+    dmg -= abs;
+  }
+  const actual = Math.min(m.hp, dmg);
+  m.hp = Math.max(0, m.hp - actual);
+  recordTurnDamage(combat, actual);
+  if (m.hp <= 0) {
+    combat.combatLog.unshift(`⚔️ 斩灭护法随从【${m.name}】！锁定自动切回主敌！`);
+    combat.minion = null;
+    combat.targetMode = 'boss';
+  }
+  return actual;
 }
 
 function dealDamageToEnemy(
@@ -803,6 +876,7 @@ function dealDamageToEnemy(
   rawDamage: number,
   pierce = false,
   isDirectHit = false,
+  isAoe = false,
 ): number {
   let dmg = rawDamage;
   const { atkPct } = getLoneSwordAndWealthBonusPct(run);
@@ -826,6 +900,17 @@ function dealDamageToEnemy(
     dmg = Math.round(dmg * (1 + totalBoost / 100));
   }
   if (combat.weak > 0) dmg = Math.floor(dmg * 0.75);
+
+  // 群攻 AOE：先同步轰击护法随从，再继续轰击主敌！
+  let minionDealt = 0;
+  if (isAoe && combat.minion && combat.minion.hp > 0) {
+    minionDealt = damageMinion(combat, dmg, pierce);
+  }
+  // 单体直击且锁定护法随从时，直接集火随从！
+  if (!isAoe && isDirectHit && combat.targetMode === 'minion' && combat.minion && combat.minion.hp > 0) {
+    return damageMinion(combat, dmg, pierce);
+  }
+
   if (combat.enemy.vulnerable > 0) dmg = Math.floor(dmg * 1.5);
 
   const foeTraitId = combat.enemy.trait?.id;
@@ -909,6 +994,7 @@ function dealDamageToEnemy(
   } else {
     foe.hp = Math.max(0, foe.hp - totalHpDealt);
   }
+  recordTurnDamage(combat, totalHpDealt);
 
   if (totalHpDealt > 0 && foe.hp > 0 && foeTraitId === 'undying-marrow' && !foe.hpLostThisTurn) {
     foe.hpLostThisTurn = true;
@@ -925,7 +1011,7 @@ function dealDamageToEnemy(
   }
 
   checkEnemySurvivalAndPhase2(combat, run.act);
-  return totalHpDealt;
+  return totalHpDealt + minionDealt;
 }
 
 function addBlockToPlayer(run: RunState, combat: CombatState, amount: number, applyWorldScale = true): void {
@@ -1197,13 +1283,13 @@ function applyEffectBundle(
     let totalDealt = 0;
     for (let h = 0; h < hits; h++) {
       if (combat.enemy.hp <= 0) break;
-      totalDealt += dealDamageToEnemy(run, combat, scaled, Boolean(effect.pierce), true);
+      totalDealt += dealDamageToEnemy(run, combat, scaled, Boolean(effect.pierce), true, Boolean(effect.aoe));
       if (hasSecondaryMethod(run, 'method-venom-sword') && (sourceElement === 'metal' || sourceElement === 'thunder')) {
         addPoisonToEnemy(run, combat, 2);
       }
     }
     if (opts.enchant === 'double-cast' && combat.enemy.hp > 0) {
-      totalDealt += dealDamageToEnemy(run, combat, Math.max(2, Math.round(scaled * 0.6)), Boolean(effect.pierce), true);
+      totalDealt += dealDamageToEnemy(run, combat, Math.max(2, Math.round(scaled * 0.6)), Boolean(effect.pierce), true, Boolean(effect.aoe));
     }
     run.stats.maxSingleHit = Math.max(run.stats.maxSingleHit ?? 0, totalDealt);
     combat.combatLog.unshift(`【${opts.sourceName}】造成 ${totalDealt} 点伤害。`);
@@ -1912,6 +1998,38 @@ export function endPlayerTurn(run: RunState): RunState {
     }
   }
 
+  // 护法随从回合行动（若存活则协同攻击并为主敌施加增益！）
+  if (combat.minion && combat.minion.hp > 0 && combat.enemy.hp > 0 && !combat.isSandbox) {
+    const m = combat.minion;
+    if (m.damage > 0) {
+      let md = m.damage;
+      if (combat.vulnerable > 0) md = Math.floor(md * 1.5);
+      if (combat.block >= md) {
+        combat.block -= md;
+      } else {
+        const rem = md - combat.block;
+        combat.block = 0;
+        nextRun.hp = Math.max(0, nextRun.hp - rem);
+      }
+      if (combat.counterAura > 0) {
+        damageMinion(combat, combat.counterAura, true);
+      }
+    }
+    if (m.healBoss && combat.enemy.hp > 0) {
+      combat.enemy.hp = Math.min(combat.enemy.maxHp, combat.enemy.hp + m.healBoss);
+    }
+    if (m.shieldBoss && combat.enemy.hp > 0) {
+      combat.enemy.block += m.shieldBoss;
+    }
+    if (m.buffBossStr && combat.enemy.hp > 0) {
+      combat.enemy.strength += m.buffBossStr;
+    }
+    if (m.applyVuln) {
+      combat.vulnerable += m.applyVuln;
+    }
+    combat.combatLog.unshift(`👹【护法·${m.name}】协同出手造成 ${m.damage} 伤${m.healBoss ? `并为主敌回血 ${m.healBoss}` : m.shieldBoss ? `并为主敌叠盾 ${m.shieldBoss}` : m.buffBossStr ? `并为主敌+${m.buffBossStr}杀意` : ''}！`);
+  }
+
   if (combat.enemy.hp <= 0) {
     combat.outcome = 'victory';
     combat.combatLog.unshift(`剑罡反震斩杀【${combat.enemy.name}】！`);
@@ -1949,6 +2067,7 @@ export function endPlayerTurn(run: RunState): RunState {
   combat.hand = [];
 
   combat.turn += 1;
+  combat.turnDamageDealt = 0;
   combat.cardsPlayedThisTurn = 0;
   combat.attacksPlayedThisTurn = 0;
   combat.swordCardsPlayedThisTurn = 0;

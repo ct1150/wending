@@ -13,7 +13,15 @@ import { SECONDARY_METHODS } from '../../content/methods';
 import { ENCHANTS, RELICS } from '../../content/treasures';
 import { HEAVEN_KEY_LABELS } from '../../core/run-manager';
 import type { HeavenKeyId, RunState } from '../../core/types';
-import { sfx } from '../sfx';
+import {
+  getAudioVolumes,
+  getVisualPrefs,
+  setBgmVolume,
+  setSfxVolume,
+  setVisualPrefs,
+  sfx,
+  type VisualPrefs,
+} from '../sfx';
 
 interface TopHudProps {
   run: RunState;
@@ -46,6 +54,9 @@ export function TopHud({
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [selectedPouchIdx, setSelectedPouchIdx] = useState<number | null>(null);
   const [seedCopied, setSeedCopied] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [vols, setVols] = useState(() => getAudioVolumes());
+  const [visPrefs, setVisPrefs] = useState<VisualPrefs>(() => getVisualPrefs());
   const [hudTip, setHudTip] = useState<{ title: string; body: string } | null>(null);
 
   const lowHp = run.hp <= run.maxHp * 0.3;
@@ -316,6 +327,17 @@ export function TopHud({
           <button type="button" class="btn btn-sm" onClick={onToggleMute} aria-label="切换音效">
             {muted ? '🔇' : '🔊'}
           </button>
+          <button
+            type="button"
+            class="btn btn-sm"
+            title="音量与护眼/省电设置"
+            onClick={() => {
+              sfx.click();
+              setSettingsOpen(true);
+            }}
+          >
+            ⚙
+          </button>
           <button type="button" class="btn btn-sm btn-danger" onClick={onAbandon}>
             兵解
           </button>
@@ -416,6 +438,71 @@ export function TopHud({
               <button type="button" class="btn btn-sm btn-primary" onClick={() => setHudTip(null)}>
                 知道了
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {settingsOpen && (
+        <div class="modal-backdrop" onClick={() => setSettingsOpen(false)}>
+          <div class="panel modal-box" style={{ maxWidth: '420px' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h3 style={{ margin: 0, color: 'var(--gold-bright)' }}>⚙ 视听与手感设置</h3>
+              <button type="button" class="btn btn-sm" onClick={() => setSettingsOpen(false)}>关闭</button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13.5px' }}>
+              <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                <span>🔊 战斗音效音量 ({Math.round(vols.sfx * 100)}%)</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round(vols.sfx * 100)}
+                  onInput={(e) => {
+                    const v = Number((e.target as HTMLInputElement).value) / 100;
+                    setSfxVolume(v);
+                    setVols((cur) => ({ ...cur, sfx: v }));
+                  }}
+                />
+              </label>
+              <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                <span>🎵 仙乐配乐音量 ({Math.round(vols.bgm * 100)}%)</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round(vols.bgm * 100)}
+                  onInput={(e) => {
+                    const v = Number((e.target as HTMLInputElement).value) / 100;
+                    setBgmVolume(v);
+                    setVols((cur) => ({ ...cur, bgm: v }));
+                  }}
+                />
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={visPrefs.reducedShake}
+                  onChange={(e) => {
+                    const next = { ...visPrefs, reducedShake: (e.target as HTMLInputElement).checked };
+                    setVisPrefs(next);
+                    setVisualPrefs(next);
+                  }}
+                />
+                <span>👁 护眼模式（关闭重击屏幕震动与顿帧）</span>
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={visPrefs.lowPowerParticles}
+                  onChange={(e) => {
+                    const next = { ...visPrefs, lowPowerParticles: (e.target as HTMLInputElement).checked };
+                    setVisPrefs(next);
+                    setVisualPrefs(next);
+                  }}
+                />
+                <span>🔋 省电模式（关闭背景灵尘粒子特效）</span>
+              </label>
             </div>
           </div>
         </div>

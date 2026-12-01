@@ -26,7 +26,7 @@ import {
 } from '../components/BattleParticleCanvas';
 import { CardView, ELEMENT_COLORS } from '../components/CardView';
 import { EnemyPortrait, PlayerPortrait } from '../components/Portraits';
-import { sfx } from '../sfx';
+import { getVisualPrefs, sfx } from '../sfx';
 
 const TIP_SEEN_KEY = 'baishi-wending-tip-v92';
 
@@ -55,6 +55,7 @@ interface BattleArenaProps {
   onActivateTreasure: (treasureId: string) => void;
   onEndTurn: () => void;
   onRewindTurn?: () => void;
+  onSwitchTarget?: (target: 'boss' | 'minion') => void;
   onClaimVictory: () => void;
   onAcceptDefeat: () => void;
 }
@@ -66,6 +67,7 @@ export function BattleArena({
   onActivateTreasure,
   onEndTurn,
   onRewindTurn,
+  onSwitchTarget,
   onClaimVictory,
   onAcceptDefeat,
 }: BattleArenaProps) {
@@ -97,6 +99,8 @@ export function BattleArena({
   const [enemyTurnBusy, setEnemyTurnBusy] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [inspectPile, setInspectPile] = useState<'draw' | 'discard' | 'exhaust' | null>(null);
+  const swipeStartRef = useRef<{ uid: string; x: number; y: number } | null>(null);
+  const visualPrefs = getVisualPrefs();
   const [selectedCardUid, setSelectedCardUid] = useState<string | null>(null);
   const [activeTip, setActiveTip] = useState<ActiveTip | null>(null);
   const [showOnboardTip, setShowOnboardTip] = useState<boolean>(() => {
@@ -621,10 +625,19 @@ export function BattleArena({
   const selectedDmgPreview = selectedInst ? previewCardDamage(run, selectedInst) : null;
 
   return (
-    <main class={`battle-one-screen${stageShake ? ' stage-shake' : ''}${hitStop ? ' hit-stop' : ''}`}>
+    <main class={`battle-one-screen${!visualPrefs.reducedShake && stageShake ? ' stage-shake' : ''}${!visualPrefs.reducedShake && hitStop ? ' hit-stop' : ''}`}>
       <section class={`panel duel-arena one-screen-arena world-${worldId}`}>
-        {/* 60FPS 三界环境灵尘与元素迸射粒子画布（零布局占用） */}
-        <BattleParticleCanvas world={worldId} burst={particleBurst} />
+        {/* 60FPS 三界环境灵尘与元素迸射粒子画布（省电模式可关闭，零布局占用） */}
+        {!visualPrefs.lowPowerParticles && <BattleParticleCanvas world={worldId} burst={particleBurst} />}
+
+        {combat.isSandbox && (
+          <div class="sandbox-dps-bar">
+            <span>🪵 试炼木桩</span>
+            <span>本回合总伤 <strong>{combat.turnDamageDealt ?? 0}</strong></span>
+            <span>最高单回合 <strong>{combat.bestTurnDamage ?? 0}</strong></span>
+            <span>最高一击 <strong>{run.stats.maxSingleHit ?? 0}</strong></span>
+          </div>
+        )}
 
         {/* 镇关大修 / 首领 水墨金印降临横幅 */}
         {bossIntroVisible && combat.outcome === 'ongoing' && (
@@ -1053,7 +1066,40 @@ export function BattleArena({
             </button>
           )}
 
-          <div class="portrait-wrap">
+          {combat.minion && combat.minion.hp > 0 && combat.outcome === 'ongoing' && (
+            <button
+              type="button"
+              class={`minion-card${combat.targetMode === 'minion' ? ' is-targeted' : ''}`}
+              onClick={() => {
+                sfx.cardSelect();
+                onSwitchTarget?.(combat.targetMode === 'minion' ? 'boss' : 'minion');
+              }}
+              title="轻触切换锁定护法随从 / 主敌（群攻卡可同时轰击两者）"
+            >
+              <div class="minion-head">
+                <strong>👹 {combat.minion.name}</strong>
+                <span>{combat.targetMode === 'minion' ? '🎯锁定' : '护法'}</span>
+              </div>
+              <div class="minion-hp-bar">
+                <div style={{ width: `${Math.max(4, Math.round((combat.minion.hp / combat.minion.maxHp) * 100))}%` }} />
+              </div>
+              <div class="minion-meta">
+                ❤{combat.minion.hp}/{combat.minion.maxHp}
+                {combat.minion.block > 0 ? ` 🛡${combat.minion.block}` : ''}
+                {` · ⚔${combat.minion.damage}`}
+              </div>
+            </button>
+          )}
+
+          <div
+            class={`portrait-wrap${combat.minion && combat.targetMode !== 'minion' ? ' boss-targeted' : ''}`}
+            onClick={() => {
+              if (combat.minion && combat.targetMode === 'minion') {
+                sfx.cardSelect();
+                onSwitchTarget?.('boss');
+              }
+            }}
+          >
             <EnemyPortrait
               enemyDefId={enemy.defId}
               enemyName={enemy.name}
@@ -1162,17 +1208,36 @@ export function BattleArena({
               const deg = Math.max(-7, Math.min(7, offset * 2.1));
               const drop = Math.abs(offset) * 3;
               return (
-                <CardView
+                <div
                   key={inst.uid}
-                  instance={inst}
-                  run={run}
-                  hotkeyLabel={i < 9 ? String(i + 1) : i === 9 ? '0' : undefined}
-                  unplayable={!playable}
-                  selected={selectedCardUid === inst.uid}
-                  resonanceHint={res ? res.name : null}
-                  fanStyle={{ '--fan-rot': `${deg}deg`, '--fan-y': `${drop}px` }}
-                  onClick={() => handleCardTap(inst.uid)}
-                />
+                  class="hand-card-swipe-wrap"
+                  onTouchStart={(e) => {
+                    const t = e.touches[0];
+                    if (t) swipeStartRef.current = { uid: inst.uid, x: t.clientX, y: t.clientY };
+                  }}
+                  onTouchEnd={(e) => {
+                    const st = swipeStartRef.current;
+                    swipeStartRef.current = null;
+                    const t = e.changedTouches[0];
+                    if (!st || !t || st.uid !== inst.uid) return;
+                    const dy = st.y - t.clientY;
+                    const dx = Math.abs(st.x - t.clientX);
+                    if (dy >= 58 && dy > dx * 1.4 && playable) {
+                      executePlayCard(inst.uid);
+                    }
+                  }}
+                >
+                  <CardView
+                    instance={inst}
+                    run={run}
+                    hotkeyLabel={i < 9 ? String(i + 1) : i === 9 ? '0' : undefined}
+                    unplayable={!playable}
+                    selected={selectedCardUid === inst.uid}
+                    resonanceHint={res ? res.name : null}
+                    fanStyle={{ '--fan-rot': `${deg}deg`, '--fan-y': `${drop}px` }}
+                    onClick={() => handleCardTap(inst.uid)}
+                  />
+                </div>
               );
             })}
           </div>

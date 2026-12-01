@@ -576,4 +576,52 @@ describe('三幕飞升、掌天秘钥与隐藏第四幕斩时间道祖结局', (
     expect(br.reward?.trueSpiritChoices?.length).toBe(3);
     expect(br.reward?.supremeLawChoices?.length).toBe(3);
   });
+
+  it('护法随从双目标切换与群攻AOE、洞府神通熔炉及藏经阁木桩沙盒完整运作', async () => {
+    const { switchCombatTarget } = await import('../src/core/combat-engine');
+    const { abodeFuseCards } = await import('../src/core/run-manager');
+    const { buildSandboxRun } = await import('../src/ui/screens/SandboxView');
+
+    // 1. 沙盒木桩 99999 血 + 护法随从 + 群攻 AOE 同时轰击双目标
+    let sb = buildSandboxRun({
+      lineage: 'sword',
+      trueSpirit: 'spirit-roc',
+      supremeLaw: 'supreme-time',
+      cardIds: ['sw-myriad-return', 'sw-slash'],
+      relicIds: [],
+      withMinion: true,
+    });
+    expect(sb.combat!.isSandbox).toBe(true);
+    expect(sb.combat!.enemy.maxHp).toBe(99999);
+    expect(sb.combat!.minion).toBeTruthy();
+
+    const bossBefore = sb.combat!.enemy.hp;
+    const minBefore = sb.combat!.minion!.hp;
+    const aoeInst = sb.combat!.hand.find((c) => c.defId === 'sw-myriad-return')!;
+    sb = playCard(sb, aoeInst.uid);
+    expect(sb.combat!.enemy.hp).toBeLessThan(bossBefore);
+    expect(sb.combat!.minion!.hp).toBeLessThan(minBefore);
+    expect(sb.combat!.turnDamageDealt).toBeGreaterThan(0);
+
+    // 切换锁定护法随从，单体攻击只打随从不扣主敌血
+    sb = switchCombatTarget(sb, 'minion');
+    expect(sb.combat!.targetMode).toBe('minion');
+    const bossMid = sb.combat!.enemy.hp;
+    const minTotalMid = sb.combat!.minion!.hp + sb.combat!.minion!.block;
+    const singleInst = sb.combat!.hand.find((c) => c.defId === 'sw-slash')!;
+    sb = playCard(sb, singleInst.uid);
+    expect(sb.combat!.enemy.hp).toBe(bossMid);
+    expect(sb.combat!.minion!.hp + sb.combat!.minion!.block).toBeLessThan(minTotalMid);
+
+    // 2. 洞府神通熔炉：2 张神通二合一熔炼为 1 张更高品阶升阶卡+
+    const meta = defaultMetaSave();
+    const fuseRun = createNewRun({ name: '炼卡', lineage: 'sword', rootId: 'root-heaven-sword', seed: 404, ascension: 0, meta, skipBlessing: true });
+    fuseRun.phase = 'abode';
+    fuseRun.abodeUsed = false;
+    const lenBefore = fuseRun.deck.length;
+    const fused = abodeFuseCards(fuseRun, fuseRun.deck[0].uid, fuseRun.deck[1].uid);
+    expect(fused.nextRun.deck.length).toBe(lenBefore - 1);
+    expect(fused.nextRun.abodeUsed).toBe(true);
+    expect(fused.message).toContain('熔炼出');
+  });
 });
