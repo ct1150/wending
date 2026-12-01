@@ -502,6 +502,154 @@ export const CARDS: Record<string, CardDef> = {
     upgradeEffect: { block: 16, damage: 14, hits: 2, heal: 8 },
   },
 
+  // ==================== v12.0.0 四大道统子流派分化专属新神通（16张） ====================
+  // 剑修子流派：蓄剑翻倍核爆流 & 蜂云连珠流 & 剑罡反伤域
+  'sw-sheath-meditate': {
+    id: 'sw-sheath-meditate', name: '藏锋归鞘', lineage: 'sword', type: 'skill', rarity: 'rare', element: 'metal', cost: 1,
+    exhaust: true,
+    description: '先获 9 点护体罡气与 2 层【剑意】，随后令你当前【剑意】层数直接翻倍！消耗。',
+    effect: { block: 9, swordIntent: 2, doubleSwordIntent: true },
+    upgradeName: '藏锋归鞘+', upgradeDescription: '先获 12 点护体罡气与 3 层【剑意】，随后当前【剑意】直接翻倍！消耗。',
+    upgradeEffect: { block: 12, swordIntent: 3, doubleSwordIntent: true },
+  },
+  'sw-bamboo-swarm': {
+    id: 'sw-bamboo-swarm', name: '子母蜂云刺', lineage: 'sword', type: 'attack', rarity: 'common', element: 'metal', cost: 1,
+    description: '造成 6 点伤害；本回合每已打出 1 张牌，额外追加 4 点连珠飞剑伤！',
+    effect: { damage: 6, damagePerCardPlayed: 4 },
+    upgradeName: '子母蜂云刺+', upgradeDescription: '造成 8 点伤害；本回合每已打出 1 张牌，额外追加 6 点连珠飞剑伤！',
+    upgradeEffect: { damage: 8, damagePerCardPlayed: 6 },
+  },
+  'sw-heavy-colossus': {
+    id: 'sw-heavy-colossus', name: '玄铁重剑诀', lineage: 'sword', type: 'attack', rarity: 'rare', element: 'earth', cost: 2,
+    description: '造成 18 点伤害；不消耗【剑意】，但每层【剑意】对此剑额外提供 +5 点重击伤害！',
+    effect: { damage: 18, damagePerSwordIntent: 5 },
+    upgradeName: '玄铁重剑诀+', upgradeDescription: '造成 24 点伤害；每层【剑意】对此剑额外提供 +7 点重击伤害！',
+    upgradeEffect: { damage: 24, damagePerSwordIntent: 7 },
+  },
+  'sw-reflect-domain': {
+    id: 'sw-reflect-domain', name: '天罡反剑域', lineage: 'sword', type: 'array', rarity: 'mythic', element: 'water', cost: 2,
+    description: '立即获得 12 层【剑罡反击】与 10 点罡气，布下阵盘：每回合末获 8 点罡气与 2 层剑意。',
+    effect: {
+      block: 10, counterAura: 12,
+      arrayPower: { id: 'arr-reflect-domain', name: '天罡反剑域', blockPerTurn: 8, damagePerTurn: 6 },
+    },
+    upgradeName: '天罡反剑域+', upgradeDescription: '立即获 16 层【剑罡反击】与 14 点罡气，每回合末获 11 盾 + 8 伤。',
+    upgradeEffect: {
+      block: 14, counterAura: 16,
+      arrayPower: { id: 'arr-reflect-domain', name: '天罡反剑域+', blockPerTurn: 11, damagePerTurn: 8 },
+    },
+  },
+
+  // 魔修子流派：残血狂战流 & 养魔吞心流 & 双焚爆破流
+  'dm-desperate-slash': {
+    id: 'dm-desperate-slash', name: '残血狂魔斩', lineage: 'demon', type: 'attack', rarity: 'common', element: 'sha', cost: 1,
+    description: '燃血 4 点：造成 11 点伤害；若你当前气血 ≤ 50%，此击威力直接翻倍（200%）！',
+    effect: { selfHpCost: 4, damage: 11, lowHpBonusMult: 2 },
+    upgradeName: '残血狂魔斩+', upgradeDescription: '燃血 3 点：造成 15 点伤害；若当前气血 ≤ 50%，此击威力翻倍！',
+    upgradeEffect: { selfHpCost: 3, damage: 15, lowHpBonusMult: 2 },
+  },
+  'dm-raise-gu': {
+    id: 'dm-raise-gu', name: '养魔吞心诀', lineage: 'demon', type: 'skill', rarity: 'rare', element: 'sha', cost: 0,
+    description: '主动往手牌塞入 2 张【心魔低语】：立即获得 2 点真元、14 点护体罡气并抽 2 张牌！',
+    effect: { addCurseToHand: 'curse-whisper', gainQi: 2, block: 14, draw: 2 },
+    upgradeName: '养魔吞心诀+', upgradeDescription: '往手牌塞入 2 张【心魔低语】：立即获得 2 真元、19 罡气并抽 3 牌！',
+    upgradeEffect: { addCurseToHand: 'curse-whisper', gainQi: 2, block: 19, draw: 3 },
+  },
+  'dm-corpse-explosion': {
+    id: 'dm-corpse-explosion', name: '化骨焚尸爆', lineage: 'demon', type: 'forbidden', rarity: 'rare', element: 'fire', cost: 1,
+    description: '随机消耗手牌中 2 张牌，造成 26 点穿甲火伤并恢复 7 点气血！',
+    effect: { exhaustRandomHand: 2, damage: 26, pierce: true, heal: 7 },
+    upgradeName: '化骨焚尸爆+', upgradeDescription: '随机消耗手牌中 2 张牌，造成 34 点穿甲火伤并恢复 10 点气血！',
+    upgradeEffect: { exhaustRandomHand: 2, damage: 34, pierce: true, heal: 10 },
+  },
+  'dm-blood-throne': {
+    id: 'dm-blood-throne', name: '修罗血狱阵', lineage: 'demon', type: 'array', rarity: 'mythic', element: 'sha', cost: 2,
+    description: '燃血 6 点，获 16 点罡气，布下阵盘：每回合末造成 15 点伤害并附加 4 层丹毒。',
+    effect: {
+      selfHpCost: 6, block: 16,
+      arrayPower: { id: 'arr-asura-blood', name: '修罗血狱阵', damagePerTurn: 15, poisonPerTurn: 4 },
+    },
+    upgradeName: '修罗血狱阵+', upgradeDescription: '燃血 4 点，获 22 点罡气，每回合末造成 20 点伤害并附加 5 层丹毒。',
+    upgradeEffect: {
+      selfHpCost: 4, block: 22,
+      arrayPower: { id: 'arr-asura-blood', name: '修罗血狱阵+', damagePerTurn: 20, poisonPerTurn: 5 },
+    },
+  },
+
+  // 丹修子流派：万毒倍增流 & 搓丸机关枪 & 溢血药王流
+  'al-ferment-plague': {
+    id: 'al-ferment-plague', name: '百蛊催毒散', lineage: 'alchemy', type: 'skill', rarity: 'rare', element: 'wood', cost: 2,
+    exhaust: true,
+    description: '先施加 5 层【丹毒】，再令敌方当前【丹毒】总层数直接提高 50%（×1.5）！消耗。',
+    effect: { poison: 5, multiplyPoison: 1.5 },
+    upgradeName: '百蛊催毒散+', upgradeCost: 1, upgradeDescription: '1 费先施 6 层【丹毒】，再令敌方【丹毒】总层数直接 ×1.5！消耗。',
+    upgradeEffect: { poison: 6, multiplyPoison: 1.5 },
+  },
+  'al-rapid-mortar': {
+    id: 'al-rapid-mortar', name: '连珠急火丸', lineage: 'alchemy', type: 'attack', rarity: 'common', element: 'fire', cost: 1,
+    description: '造成 6 点火伤，置入 1 枚 0 费【赤炎爆丸】；本回合每已打 1 牌伤害额外 +4！',
+    effect: { damage: 6, addCardsToHand: ['al-fire-pellet'], damagePerCardPlayed: 4 },
+    upgradeName: '连珠急火丸+', upgradeDescription: '造成 8 点火伤，置入 1 枚【赤炎爆丸】；每已打 1 牌伤害 +6！',
+    upgradeEffect: { damage: 8, addCardsToHand: ['al-fire-pellet'], damagePerCardPlayed: 6 },
+  },
+  'al-spring-nectar': {
+    id: 'al-spring-nectar', name: '回春化毒膏', lineage: 'alchemy', type: 'skill', rarity: 'common', element: 'water', cost: 1,
+    description: '恢复 8 点气血，获得 8 点护体罡气，并对敌施加 4 层【丹毒】。',
+    effect: { heal: 8, block: 8, poison: 4 },
+    upgradeName: '回春化毒膏+', upgradeDescription: '恢复 11 点气血，获得 11 点护体罡气，并对敌施加 6 层【丹毒】。',
+    upgradeEffect: { heal: 11, block: 11, poison: 6 },
+  },
+  'al-immortal-cauldron': {
+    id: 'al-immortal-cauldron', name: '九转药王鼎', lineage: 'alchemy', type: 'array', rarity: 'mythic', element: 'wood', cost: 2,
+    description: '立即炼出 0 费【青木毒丸】与【赤炎爆丸】各 1 枚，布下阵盘：每回合末获 8 盾 + 6 毒。',
+    effect: {
+      addCardsToHand: ['al-wood-pellet', 'al-fire-pellet'],
+      arrayPower: { id: 'arr-medicine-king', name: '九转药王鼎', blockPerTurn: 8, poisonPerTurn: 6 },
+    },
+    upgradeName: '九转药王鼎+', upgradeCost: 1, upgradeDescription: '1 费炼出双灵丸，布下阵盘：每回合末获 10 盾 + 8 毒。',
+    upgradeEffect: {
+      addCardsToHand: ['al-wood-pellet', 'al-fire-pellet'],
+      arrayPower: { id: 'arr-medicine-king', name: '九转药王鼎+', blockPerTurn: 10, poisonPerTurn: 8 },
+    },
+  },
+
+  // 阵修子流派：护盾翻倍一击流 & 0费飞旗速拆流 & 星枢回元流
+  'ar-double-bastion': {
+    id: 'ar-double-bastion', name: '乾坤叠嶂诀', lineage: 'array', type: 'defense', rarity: 'rare', element: 'earth', cost: 1,
+    exhaust: true,
+    description: '先获得 7 点护体罡气，随后令你当前的【护体罡气】直接翻倍！消耗。',
+    effect: { block: 7, doubleBlock: true },
+    upgradeName: '乾坤叠嶂诀+', upgradeDescription: '先获得 11 点护体罡气，随后令你当前的【护体罡气】直接翻倍！消耗。',
+    upgradeEffect: { block: 11, doubleBlock: true },
+  },
+  'ar-quick-flags': {
+    id: 'ar-quick-flags', name: '飞星布阵旗', lineage: 'array', type: 'array', rarity: 'common', element: 'metal', cost: 0,
+    description: '0 费速铺阵盘（每回合末 4 伤 + 3 盾），并立即抽 1 张牌！',
+    effect: {
+      draw: 1,
+      arrayPower: { id: 'arr-star-flag', name: '飞星阵旗', damagePerTurn: 4, blockPerTurn: 3 },
+    },
+    upgradeName: '飞星布阵旗+', upgradeDescription: '0 费速铺阵盘（每回合末 6 伤 + 5 盾），并立即抽 1 张牌！',
+    upgradeEffect: {
+      draw: 1,
+      arrayPower: { id: 'arr-star-flag', name: '飞星阵旗+', damagePerTurn: 6, blockPerTurn: 5 },
+    },
+  },
+  'ar-magnetic-crush': {
+    id: 'ar-magnetic-crush', name: '大五行元磁山', lineage: 'array', type: 'attack', rarity: 'rare', element: 'earth', cost: 2,
+    description: '先获得 12 点护体罡气，再轰出等同当前【护体罡气】100% 的伤害并施加 2 层【破绽】。',
+    effect: { block: 12, damagePerBlock: 1.0, vulnerable: 2 },
+    upgradeName: '大五行元磁神山+', upgradeDescription: '先获得 16 点护体罡气，再轰出当前罡气 115% 的伤害并施加 2 层破绽。',
+    upgradeEffect: { block: 16, damagePerBlock: 1.15, vulnerable: 2 },
+  },
+  'ar-astral-nexus': {
+    id: 'ar-astral-nexus', name: '周天星斗枢', lineage: 'array', type: 'skill', rarity: 'rare', element: 'water', cost: 1,
+    description: '获得 8 点罡气与 1 点真元，抽 2 张牌；若场上已有阵盘额外注入【土印】。',
+    effect: { block: 8, gainQi: 1, draw: 2, extraSeal: 'earth' },
+    upgradeName: '周天星斗枢+', upgradeCost: 0, upgradeDescription: '0 费获得 10 点罡气与 1 点真元，抽 2 张牌，注入【土印】！',
+    upgradeEffect: { block: 10, gainQi: 1, draw: 2, extraSeal: 'earth' },
+  },
+
   // ==================== 心魔与道伤 ====================
   'curse-whisper': {
     id: 'curse-whisper', name: '心魔低语', lineage: 'curse', type: 'curse', rarity: 'curse', element: 'none', cost: 1,

@@ -501,15 +501,129 @@ export const RELICS: Record<string, RelicDef> = {
     hook: 'counter-start',
     value: 12,
   },
+
+  // ==================== v12.0.0 改写底层规则型邪道古宝奇物（12件） ====================
+  'rel-corrupt-tome': {
+    id: 'rel-corrupt-tome',
+    name: '腐化血魔典',
+    rarity: 'mythic',
+    description: '【邪道质变】你手牌中所有【运转】类神通费用强制变为 0 费，但打出后强制【消耗】！',
+    hook: 'corrupt-skills',
+    value: 1,
+  },
+  'rel-dead-branch': {
+    id: 'rel-dead-branch',
+    name: '枯木逢春灵枝',
+    rarity: 'mythic',
+    description: '【邪道质变】战斗中你每【消耗】1 张牌（每回合至多触发 4 次），立即随机生成 1 张神通牌置入手牌！',
+    hook: 'dead-branch',
+    value: 4,
+  },
+  'rel-chaos-eye': {
+    id: 'rel-chaos-eye',
+    name: '大衍幻世魔瞳',
+    rarity: 'mythic',
+    description: '【邪道质变】每回合额外多抽 2 张牌！但每张抽上手的神通牌本回合费用在 0 ~ 2 点之间随机变化！',
+    hook: 'chaos-eye',
+    value: 2,
+  },
+  'rel-lone-sword': {
+    id: 'rel-lone-sword',
+    name: '孤鸿无尘剑佩',
+    rarity: 'rare',
+    description: '【极简质变】只要你的总牌库张数 ≤ 14 张，你造成的所有直接伤害与获得的护体罡气提高 50%！',
+    hook: 'lone-sword-13',
+    value: 50,
+  },
+  'rel-fifth-pouch': {
+    id: 'rel-fifth-pouch',
+    name: '万宝乾坤连环囊',
+    rarity: 'mythic',
+    description: '【连击质变】每个回合你打出的第 5 张牌回复 1 点真元并额外追加结算 1 次！但无法在洞府删牌。',
+    hook: 'fifth-card-echo',
+    value: 1,
+  },
+  'rel-corpse-pearl': {
+    id: 'rel-corpse-pearl',
+    name: '玄阴尸火舍利',
+    rarity: 'rare',
+    description: '【吞魔质变】抽到或塞入【心魔/道伤】负面牌时自动将其焚毁，立即对敌轰出 18 点穿甲火伤并补抽 1 张牌！',
+    hook: 'curse-incinerator',
+    value: 18,
+  },
+  'rel-overheal-cauldron': {
+    id: 'rel-overheal-cauldron',
+    name: '长生青木灵鼎',
+    rarity: 'rare',
+    description: '【医毒质变】战斗中满血溢出的回血量不再浪费：每 1 点溢出回血转化为 2 点护体罡气与 1 层【丹毒】！',
+    hook: 'overheal-shield',
+    value: 2,
+  },
+  'rel-conserve-pearl': {
+    id: 'rel-conserve-pearl',
+    name: '太乙蓄元宝珠',
+    rarity: 'mythic',
+    description: '【蓄元质变】回合结束时未用完的真元不再清空，最多可跨回合保留 3 点至下一回合！',
+    hook: 'conserve-qi',
+    value: 3,
+  },
+  'rel-tempest-drum': {
+    id: 'rel-tempest-drum',
+    name: '惊雷破阵战鼓',
+    rarity: 'rare',
+    description: '【速杀质变】每场战斗第 1 回合额外获得 2 点真元、2 张抽牌与 4 层【剑意】，第 4 回合起每回合 -1 抽牌。',
+    hook: 'opening-tempest',
+    value: 2,
+  },
+  'rel-wealth-tally': {
+    id: 'rel-wealth-tally',
+    name: '赫连黄金商令',
+    rarity: 'rare',
+    description: '【财神质变】身上每持有 60 灵石，你的所有直接攻击伤害提高 +6%（最高 +60%）！',
+    hook: 'blood-wealth',
+    value: 6,
+  },
+  'rel-array-overclock': {
+    id: 'rel-array-overclock',
+    name: '天星双旋超载盘',
+    rarity: 'mythic',
+    description: '【阵道质变】你的阵盘槽上限变为 2 座，但场上每座【阵盘】在回合结束时连续触发 2 次！',
+    hook: 'array-overclock',
+    value: 2,
+  },
+  'rel-venom-gu': {
+    id: 'rel-venom-gu',
+    name: '百足噬髓金蚕蛊',
+    rarity: 'rare',
+    description: '【蛊毒质变】敌方每次承受【丹毒】伤害时，为你吸回等同毒伤 20% 的气血（单次至多恢复 12 点）！',
+    hook: 'venom-siphon',
+    value: 20,
+  },
 };
 
 export const LAW_RELIC_LIST = Object.values(RELICS).filter((r) => r.rarity === 'law');
 
-export function getUnlockedRelicList(unlockedAchievements: string[] = [], currentAct = 9): RelicDef[] {
+export const WARPING_RELIC_LIST = [
+  'rel-corrupt-tome',
+  'rel-dead-branch',
+  'rel-chaos-eye',
+  'rel-lone-sword',
+  'rel-fifth-pouch',
+  'rel-corpse-pearl',
+  'rel-overheal-cauldron',
+  'rel-conserve-pearl',
+  'rel-tempest-drum',
+  'rel-wealth-tally',
+  'rel-array-overclock',
+  'rel-venom-gu',
+].map((id) => RELICS[id]);
+
+export function getUnlockedRelicList(unlockedAchievements: string[] = [], currentAct = 10): RelicDef[] {
+  const stageEquivalentAct = currentAct <= 3 ? 3 : currentAct <= 6 ? 6 : 10;
   return Object.values(RELICS).filter(
     (r) =>
       r.rarity !== 'law' &&
-      (r.minAct ?? 1) <= currentAct &&
+      (r.minAct ?? 1) <= stageEquivalentAct &&
       (!r.unlockAchievement || unlockedAchievements.includes(r.unlockAchievement)),
   );
 }

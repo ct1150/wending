@@ -304,4 +304,59 @@ export const ALCHEMY_CARD_SCENES: Record<string, CardSceneRenderer> = {
       <Sparkles color="#ffe899" points={[[110, 26, 3.2], [68, 64, 2.2], [152, 64, 2.2]]} />
     </g>
   ),
+
+  // 85. 百蛊催毒散：紫玉蛊瓮开启，万千荧光毒蛊呈几何裂变倍增扩散
+  'al-ferment-plague': ({ pal }) => (
+    <g>
+      <SacredWheel cx={110} cy={68} r={48} color={pal.main} glow="#c7a2ff" opacity={0.62} />
+      <path d="M86 78 H134 L142 112 H78 Z" fill="#1c122e" stroke="#c7a2ff" stroke-width="2" />
+      {[[110, 62, 10], [84, 42, 7], [136, 42, 7], [62, 26, 5], [110, 22, 5], [158, 26, 5]].map(([cx, cy, r], idx) => (
+        <circle key={idx} cx={cx} cy={cy} r={r} fill={idx % 2 === 0 ? '#5ee397' : '#c7a2ff'} opacity="0.82" stroke="#ffffff" stroke-width="1.2" />
+      ))}
+      <Sparkles color="#c8ffdf" points={[[110, 22, 3], [62, 26, 2.2], [158, 26, 2.2]]} />
+    </g>
+  ),
+
+  // 86. 连珠急火丸：五颗炽热赤炎灵丸拖曳长虹尾焰如流星连珠轰出
+  'al-rapid-mortar': ({ pal }) => (
+    <g>
+      <InkMountains pal={pal} variant={1} />
+      {[
+        [44, 96, 7],
+        [76, 80, 8.5],
+        [110, 64, 10],
+        [146, 46, 11.5],
+        [182, 28, 13],
+      ].map(([cx, cy, r], idx) => (
+        <g key={idx}>
+          <line x1={cx - 24} y1={cy + 12} x2={cx} y2={cy} stroke="#ff9e44" stroke-width={r * 0.6} stroke-linecap="round" opacity="0.55" />
+          <circle cx={cx} cy={cy} r={r} fill="#d9381e" stroke="#fff3b8" stroke-width="1.8" />
+        </g>
+      ))}
+      <Sparkles color="#ffffff" points={[[182, 28, 3.6], [146, 46, 2.6], [110, 64, 2.2]]} />
+    </g>
+  ),
+
+  // 87. 回春化毒膏：温润白玉药盒盛满碧蓝灵膏，生机莲瓣与翠毒藤丝交融
+  'al-spring-nectar': ({ pal }) => (
+    <g>
+      <InkMountains pal={pal} />
+      <ellipse cx="110" cy="86" rx="44" ry="18" fill="#dff6f2" stroke="#8ef5e2" stroke-width="2.2" />
+      <ellipse cx="110" cy="82" rx="34" ry="12" fill="#2ea88c" />
+      <path d="M92 80 C88 48 110 34 110 20 C110 34 132 48 128 80" fill="none" stroke="#8effbe" stroke-width="3.2" />
+      <Sparkles color="#ffffff" points={[[110, 24, 3.2], [82, 54, 2.2], [138, 54, 2.2]]} />
+    </g>
+  ),
+
+  // 88. 九转药王鼎：翡翠药王宝鼎悬浮八卦阵心，左吐青木丸、右吐赤炎丸
+  'al-immortal-cauldron': ({ pal }) => (
+    <g>
+      <SacredWheel cx={110} cy={72} r={50} color="#ffd875" glow={pal.glow} opacity={0.75} />
+      <path d="M78 58 H142 L134 98 H86 Z" fill="#144532" stroke="#ffd875" stroke-width="2.4" />
+      <polygon points="110,66 122,78 110,90 98,78" fill="#6ee09a" stroke="#ffffff" stroke-width="1.4" />
+      <circle cx="58" cy="44" r="11" fill="#1e7d50" stroke="#c8ffdf" stroke-width="1.8" />
+      <circle cx="162" cy="44" r="11" fill="#c93822" stroke="#ffe0a3" stroke-width="1.8" />
+      <Sparkles color="#fff6cc" points={[[110, 32, 3.4], [58, 44, 2.2], [162, 44, 2.2]]} />
+    </g>
+  ),
 };

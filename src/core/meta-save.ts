@@ -1,11 +1,11 @@
 import type { ActNumber, LineageId, MetaSave, PastLifeRemnant, RunState, WorldId } from './types';
 
 const META_KEY = 'baishi-wending-roguelike-meta-v1';
-const RUN_KEY = 'baishi-wending-roguelike-run-v3';
+const RUN_KEY = 'baishi-wending-roguelike-run-v4';
 
 export function defaultMetaSave(): MetaSave {
   return {
-    version: 2,
+    version: 3,
     totalLives: 0,
     karmaPoints: 0,
     unlockedLineages: ['sword', 'demon'],
@@ -18,6 +18,7 @@ export function defaultMetaSave(): MetaSave {
     dailyBestScores: {},
     maxAscensionUnlocked: 0,
     bestActReached: 1,
+    bestStageReached: 1,
     victories: 0,
     trueVictories: 0,
     rerollCharges: 2,
@@ -28,19 +29,19 @@ export function defaultMetaSave(): MetaSave {
 
 export function getUnlockedStartWorlds(meta: MetaSave): WorldId[] {
   const set = new Set<WorldId>(['mortal', ...(meta.unlockedStartWorlds ?? [])]);
-  if (meta.bestActReached >= 4) set.add('spirit');
-  if (meta.bestActReached >= 7) set.add('immortal');
+  if ((meta.bestStageReached ?? 1) >= 2 || meta.bestActReached >= 4) set.add('spirit');
+  if ((meta.bestStageReached ?? 1) >= 3 || meta.bestActReached >= 7) set.add('immortal');
   return Array.from(set);
 }
 
-export function recordActMilestoneInMeta(meta: MetaSave, act: ActNumber): MetaSave {
+export function recordActMilestoneInMeta(meta: MetaSave, act: ActNumber, stage = 1): MetaSave {
   const nextBest = Math.max(meta.bestActReached, act);
-  const worlds = new Set<WorldId>(getUnlockedStartWorlds(meta));
-  if (nextBest >= 4) worlds.add('spirit');
-  if (nextBest >= 7) worlds.add('immortal');
+  const nextStage = Math.max(meta.bestStageReached ?? 1, stage);
+  const worlds = new Set<WorldId>(getUnlockedStartWorlds({ ...meta, bestActReached: nextBest, bestStageReached: nextStage }));
   const next: MetaSave = {
     ...meta,
     bestActReached: nextBest,
+    bestStageReached: nextStage,
     unlockedStartWorlds: Array.from(worlds),
   };
   saveMetaSave(next);
@@ -71,8 +72,12 @@ export function loadActiveRun(): RunState | null {
     const raw = globalThis.localStorage?.getItem(RUN_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as RunState;
-    if (!parsed || parsed.version !== 3 || !Array.isArray(parsed.deck)) return null;
+    if (!parsed || parsed.version !== 4 || !Array.isArray(parsed.deck)) return null;
     parsed.consumables = parsed.consumables ?? [];
+    parsed.heavenKeys = parsed.heavenKeys ?? [];
+    parsed.karmaSeeds = parsed.karmaSeeds ?? [];
+    parsed.routeActs = parsed.routeActs ?? [parsed.act];
+    parsed.stage = parsed.stage ?? 1;
     parsed.secondaryMethod = parsed.secondaryMethod ?? null;
     parsed.secondSecondaryMethod = parsed.secondSecondaryMethod ?? null;
     parsed.trueSpirit = parsed.trueSpirit ?? null;
@@ -105,11 +110,13 @@ export function syncDiscoveriesToMeta(meta: MetaSave, run: RunState): MetaSave {
   if (run.combat) enemySet.add(run.combat.enemy.defId);
 
   const nextBest = Math.max(meta.bestActReached, run.act);
-  const worlds = new Set<WorldId>(getUnlockedStartWorlds({ ...meta, bestActReached: nextBest }));
+  const nextStage = Math.max(meta.bestStageReached ?? 1, run.stage ?? 1);
+  const worlds = new Set<WorldId>(getUnlockedStartWorlds({ ...meta, bestActReached: nextBest, bestStageReached: nextStage }));
 
   const next: MetaSave = {
     ...meta,
     bestActReached: nextBest,
+    bestStageReached: nextStage,
     unlockedStartWorlds: Array.from(worlds),
     discoveredCards: [...cardSet],
     discoveredRelics: [...relicSet],
@@ -145,8 +152,9 @@ export function checkNewAchievements(
 }
 
 export function calculateKarmaEarned(run: RunState, outcome: 'victory' | 'true-victory' | 'death'): number {
-  const base = run.act * 14 + run.stats.battlesWon * 3 + run.stats.elitesWon * 10 + run.stats.bossesWon * 18;
-  const bonus = outcome === 'true-victory' ? 160 : outcome === 'victory' ? 90 : 0;
+  const stagePts = (run.stage ?? 1) * 28;
+  const base = stagePts + run.stats.battlesWon * 4 + run.stats.elitesWon * 12 + run.stats.bossesWon * 24;
+  const bonus = outcome === 'true-victory' ? 160 : outcome === 'victory' ? 95 : 0;
   const ascBonus = Math.round((base + bonus) * (run.ascension * 0.12));
   return base + bonus + ascBonus;
 }
@@ -170,9 +178,10 @@ export function settleRunIntoMeta(
     generation: run.generation,
     name: run.name,
     lineage: run.lineage,
-    act: Math.min(8, run.act) as ActNumber,
+    stage: Math.min(3, run.stage ?? 1) as 1 | 2 | 3,
+    act: run.act,
     deathCause: run.deathCause ?? (outcome === 'death' ? '力战道消' : '飞升留蜕'),
-    leftCard: enchantedOrUpgraded ? { ...enchantedOrUpgraded } : undefined,
+    leftCard: enchantedOrUpgraded ? { ...enchantedOrUpgraded, chaosCost: undefined } : undefined,
     leftTreasureId: run.treasures[0],
   };
 
@@ -183,7 +192,8 @@ export function settleRunIntoMeta(
   }
 
   const nextBestAct = Math.max(synced.bestActReached, run.act);
-  const worlds = getUnlockedStartWorlds({ ...synced, bestActReached: nextBestAct });
+  const nextBestStage = Math.max(synced.bestStageReached ?? 1, run.stage ?? 1);
+  const worlds = getUnlockedStartWorlds({ ...synced, bestActReached: nextBestAct, bestStageReached: nextBestStage });
 
   const nextMeta: MetaSave = {
     ...synced,
@@ -192,6 +202,7 @@ export function settleRunIntoMeta(
     achievements: [...new Set([...synced.achievements, ...newAchievements])],
     dailyBestScores,
     bestActReached: nextBestAct,
+    bestStageReached: nextBestStage,
     unlockedStartWorlds: worlds,
     victories: synced.victories + (outcome === 'victory' || outcome === 'true-victory' ? 1 : 0),
     trueVictories: synced.trueVictories + (outcome === 'true-victory' ? 1 : 0),

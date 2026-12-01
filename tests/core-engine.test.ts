@@ -4,6 +4,7 @@ import { ENEMIES, pickEnemyForNode } from '../src/content/enemies';
 import { describeStatusTag, extractCardGlossary } from '../src/content/glossary';
 import {
   endPlayerTurn,
+  getCardCost,
   getDynamicCardDescription,
   initCombat,
   playCard,
@@ -11,7 +12,7 @@ import {
   useConsumable,
 } from '../src/core/combat-engine';
 import { generateActMap, getReachableNodeIds } from '../src/core/map-generator';
-import { defaultMetaSave, getUnlockedStartWorlds, settleRunIntoMeta } from '../src/core/meta-save';
+import { defaultMetaSave, settleRunIntoMeta } from '../src/core/meta-save';
 import { SeededRng } from '../src/core/rng';
 import {
   abodeBrewElixir,
@@ -29,26 +30,38 @@ import {
   getDailyChallengeConfig,
   resolveCombatVictory,
   rollCardChoices,
+  rollStartingBlessings,
 } from '../src/core/run-manager';
-import type { ActNumber } from '../src/core/types';
+import type { ActNumber, RunState } from '../src/core/types';
 
-describe('凡人三部曲 · 三界九卷地图与敌群完整性', () => {
-  it('第 1~9 卷均生成连通仙侠灵脉图且每卷拥有专属普通/精英/镇关强敌', () => {
+describe('凡人三部曲 · 三幕九卷平行天书 + 隐藏第四幕地图与敌群完整性', () => {
+  it('第 1~9 平行卷与第 10 卷凌霄天庭均生成连通灵脉图且每卷拥有专属精英/凶煞/镇关强敌', () => {
     const rng = new SeededRng(42);
     const remnant = {
       generation: 1,
       name: '韩立',
       lineage: 'sword' as const,
       act: 5 as const,
+      stage: 2 as const,
       deathCause: '圣岛力战',
       leftTreasureId: 'tr-sword-box',
     };
 
-    for (let a = 1; a <= 9; a++) {
+    for (let a = 1; a <= 10; a++) {
       const act = a as ActNumber;
       const map = generateActMap(act, rng, remnant);
       expect(map.some((n) => n.type === 'boss')).toBe(true);
-      if (act === 5) expect(map.some((n) => n.type === 'remnant')).toBe(true);
+      if (act <= 9) {
+        // 10 步动态灵脉：row 0~8 探索 + row 9 守关 Boss；最左起步节点恒为斗法；至少 2 处天机迷雾
+        expect(Math.max(...map.map((n) => n.row))).toBe(9);
+        const row0 = map.filter((n) => n.row === 0).sort((x, y) => x.col - y.col);
+        expect(row0[0].type).toBe('battle');
+        expect(map.filter((n) => n.type === 'mystery').length).toBeGreaterThanOrEqual(2);
+        expect(map.some((n) => n.type === 'fury-elite')).toBe(true);
+      } else {
+        expect(map.length).toBe(5);
+      }
+      if (act >= 4 && act <= 6) expect(map.some((n) => n.type === 'remnant')).toBe(true);
       for (const node of map) {
         if (node.type !== 'boss') expect(node.nextIds.length).toBeGreaterThan(0);
       }
@@ -63,9 +76,9 @@ describe('凡人三部曲 · 三界九卷地图与敌群完整性', () => {
       expect(fury.tier).toBe('fury');
     }
 
-    // 严格校验全游戏 45 位敌人：零重名、零克隆前缀、100% 拥有独一无二专属法则 ID！
+    // 严格校验全游戏 50 位敌人：零重名、零克隆前缀、100% 拥有独一无二专属法则 ID！
     const allEnemies = Object.values(ENEMIES);
-    expect(allEnemies.length).toBe(45);
+    expect(allEnemies.length).toBe(50);
     const names = new Set(allEnemies.map((e) => e.name));
     expect(names.size).toBe(allEnemies.length);
     expect(allEnemies.every((e) => !e.name.startsWith('🔥狂暴·'))).toBe(true);
@@ -74,27 +87,37 @@ describe('凡人三部曲 · 三界九卷地图与敌群完整性', () => {
     expect(traitIds.size).toBe(allEnemies.length);
   });
 
-  it('开局天命四选一支持重铸绝世神话法宝，且支持灵界篇/仙界篇直通开局', () => {
+  it('开局随机抽取人界三卷之一，天命赐福 1 稳 + 2 险 + 1 狂野，并支持狂野天道试炼模式', () => {
     const meta = defaultMetaSave();
+    const acts = new Set<number>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const r = createNewRun({ name: '韩立', lineage: 'sword', rootId: 'root-heaven-sword', seed, ascension: 0, meta });
+      expect(r.stage).toBe(1);
+      expect([1, 2, 3]).toContain(r.act);
+      expect(r.heavenKeys).toEqual([]);
+      acts.add(r.act);
+    }
+    // 三卷平行人界长卷均能被随机抽中
+    expect(acts.size).toBe(3);
+
+    const blessings = rollStartingBlessings(new SeededRng(77));
+    expect(blessings.length).toBe(4);
+    expect(new Set(blessings.map((b) => b.id)).size).toBe(4);
+
     let run = createNewRun({
-      name: '韩天尊',
+      name: '狂野韩立',
       lineage: 'sword',
       rootId: 'root-heaven-sword',
       seed: 101,
       ascension: 0,
       meta,
-      startWorld: 'immortal',
+      runMode: 'wild',
+      mutators: ['mut-chaos-snecko', 'mut-bounty-fiend'],
     });
-    expect(run.act).toBe(7);
-    expect(run.baseQi).toBe(5);
-    expect(run.trueSpirit).toBeTruthy();
-    run = chooseStartingBlessing(run, 'gold', meta);
-    expect(run.phase).toBe('breakthrough');
-    expect(run.reward?.supremeLawChoices?.length).toBe(3);
-    run = claimSupremeLaw(run, 'supreme-time');
-    run = finishRewardAndAdvance(run, meta);
+    expect(run.runMode).toBe('wild');
+    expect(run.mutators).toEqual(expect.arrayContaining(['mut-chaos-snecko', 'mut-bounty-fiend']));
+    run = chooseStartingBlessing(run, run.blessingOptions![0].id, meta);
     expect(run.phase).toBe('map');
-    expect(run.supremeLaw).toBe('supreme-time');
   });
 });
 
@@ -124,9 +147,11 @@ describe('单一气血、真灵血脉、三大至尊法则与白话词条解析'
       seed: 2027,
       ascension: 0,
       meta,
-      startWorld: 'immortal',
       skipBlessing: true,
     });
+    run.stage = 3;
+    run.act = 7;
+    run.baseQi = 5;
     run.trueSpirit = 'spirit-peacock';
     run.supremeLaw = 'supreme-time';
 
@@ -243,8 +268,8 @@ describe('单一气血、真灵血脉、三大至尊法则与白话词条解析'
   });
 });
 
-describe('破界飞升灵界/仙界、跨界起点解锁与第九卷斩时间道祖结局', () => {
-  it('第 3 卷破界飞升灵界自动升级基础牌并觉醒真灵，第 9 卷斩古或今达成超脱真结局', () => {
+describe('三幕飞升、掌天秘钥与隐藏第四幕斩时间道祖结局', () => {
+  it('第一幕破界飞升灵界随机抽卷；第三幕无秘钥证道大罗，集齐三钥破南天门进第四幕斩古或今', () => {
     let meta = defaultMetaSave();
     let run = createNewRun({
       name: '韩跑跑',
@@ -256,7 +281,8 @@ describe('破界飞升灵界/仙界、跨界起点解锁与第九卷斩时间道
       skipBlessing: true,
     });
 
-    // 模拟第 3 卷破开空间节点飞升灵界！
+    // 模拟第一幕（第 3 平行卷）破开空间节点飞升灵界！
+    run.stage = 1;
     run.act = 3;
     run.stats.maxSingleHit = 95;
     run = initCombat(run, ENEMIES['e3-boss-ascension'], 'boss');
@@ -278,12 +304,40 @@ describe('破界飞升灵界/仙界、跨界起点解锁与第九卷斩时间道
       run = claimBreakthroughLaw(run, run.reward.lawChoices[0].id);
     }
     run = finishRewardAndAdvance(run, meta);
-    expect(run.act).toBe(4);
-    expect(run.realm).toBe('void');
+    expect(run.stage).toBe(2);
+    expect([4, 5, 6]).toContain(run.act);
+    expect(run.map.some((n) => n.type === 'mystery')).toBe(true);
 
-    // 模拟推进至第 9 卷斩杀时间道祖【古或今】并持有 5 枚掌天道果唤醒混沌终极态！
-    run.act = 9;
-    run.daoTokens = 5;
+    // 第三幕关底：未集齐三钥 → 常规证道大罗通关
+    let noKey: RunState = structuredClone(run);
+    noKey.stage = 3;
+    noKey.act = 9;
+    noKey.heavenKeys = ['crimson'];
+    noKey = initCombat(noKey, ENEMIES['e9-boss-jiaosan'], 'boss');
+    noKey.combat!.enemy.hp = 0;
+    noKey.combat!.outcome = 'victory';
+    noKey = resolveCombatVictory(noKey, meta.achievements);
+    expect(noKey.phase).toBe('victory');
+    expect(noKey.realm).toBe('daluo');
+
+    // 第三幕关底：集齐赤血·青木·玄金三钥 → 轰开南天门进入隐藏第四幕
+    run.stage = 3;
+    run.act = 8;
+    run.heavenKeys = ['crimson', 'verdant', 'golden'];
+    run = initCombat(run, pickEnemyForNode(8, 'boss', () => 0.3), 'boss');
+    run.combat!.enemy.hp = 0;
+    run.combat!.outcome = 'victory';
+    run = resolveCombatVictory(run, meta.achievements);
+    expect(run.phase).toBe('breakthrough');
+    expect(run.reward?.worldAscensionTitle).toContain('南天门');
+    if (run.reward?.lawChoices?.length) run = claimBreakthroughLaw(run, run.reward.lawChoices[0].id);
+    if (run.reward?.supremeLawChoices?.length) run = claimSupremeLaw(run, run.reward.supremeLawChoices[0].id);
+    run = finishRewardAndAdvance(run, meta);
+    expect(run.stage).toBe(4);
+    expect(run.act).toBe(10);
+    expect(run.map.length).toBe(5);
+
+    // 三钥共鸣唤醒时间道祖【古或今】混沌终极态！
     run = initCombat(run, ENEMIES['e9-boss-guhuojin'], 'boss');
     expect(run.combat!.enemy.name).toContain('混沌终极');
     // 验证实时动态卡面数值在仙界（1.68x + 雷鹏1.2x）下自动放大并标记 boosted
@@ -312,7 +366,6 @@ describe('破界飞升灵界/仙界、跨界起点解锁与第九卷斩时间道
 
     const settled = settleRunIntoMeta(meta, run, 'true-victory');
     meta = settled.nextMeta;
-    expect(getUnlockedStartWorlds(meta)).toEqual(expect.arrayContaining(['mortal', 'spirit', 'immortal']));
     expect(settled.newAchievements).toContain('ach-true-ending');
     const poolAfter = getUnlockedRewardCardPool(meta.achievements);
     expect(poolAfter.some((c) => c.id === 'nu-four-swords-formation')).toBe(true);
@@ -363,16 +416,49 @@ describe('破界飞升灵界/仙界、跨界起点解锁与第九卷斩时间道
     expect(run.deck.length).toBe(lenBefore - 1);
   });
 
-  it('全卡组 76 张神通/衍生丸/心魔卡 100% 拥有一对一专属重绘插画，零兜底缺漏', async () => {
+  it('全卡组 92 张神通/衍生丸/心魔卡 100% 拥有一对一专属重绘插画，零兜底缺漏', async () => {
     const { CARDS } = await import('../src/content/cards');
     const { ALL_CARD_SCENES } = await import('../src/ui/components/CardArt');
     const allCardIds = Object.keys(CARDS);
-    expect(allCardIds.length).toBeGreaterThanOrEqual(76);
+    expect(allCardIds.length).toBeGreaterThanOrEqual(92);
     for (const cid of allCardIds) {
       expect(typeof ALL_CARD_SCENES[cid], `missing bespoke card art for ${cid}`).toBe('function');
     }
     // 校验每张插画函数源码不完全雷同（无直接共用同一函数引用）
     const uniqueFns = new Set(allCardIds.map((cid) => ALL_CARD_SCENES[cid]));
     expect(uniqueFns.size).toBe(allCardIds.length);
+  });
+
+  it('天机迷雾按种子确定性揭晓，且邪道质变古宝真正改写规则', () => {
+    const meta = defaultMetaSave();
+    const base = createNewRun({ name: '迷雾', lineage: 'sword', rootId: 'root-heaven-sword', seed: 4242, ascension: 0, meta, skipBlessing: true });
+    base.phase = 'map';
+    const target = base.map.find((n) => n.row === 0)!;
+    target.type = 'mystery';
+    const outcomes = new Set<string>();
+    for (let k = 0; k < 2; k++) {
+      const r = enterMapNode(structuredClone(base), target.id, []);
+      expect(['event', 'shop', 'combat']).toContain(r.phase);
+      outcomes.add(r.phase + '|' + (r.map.find((n) => n.id === target.id)!.revealedType ?? ''));
+    }
+    expect(outcomes.size).toBe(1);
+
+    // 腐化血魔典：运转类神通 0 费
+    const warped: RunState = structuredClone(base);
+    warped.relics.push('rel-corrupt-tome');
+    expect(getCardCost({ uid: 'f1', defId: 'sw-focus', upgraded: false }, warped)).toBe(0);
+    expect(getCardCost({ uid: 'f1', defId: 'sw-focus', upgraded: false }, base)).toBe(1);
+
+    // 大衍幻世魔瞳：多抽牌且费用 0~2 随机
+    const eye: RunState = structuredClone(base);
+    eye.relics.push('rel-chaos-eye');
+    const eyeCombat = initCombat(eye, pickEnemyForNode(eye.act, 'normal', () => 0.2), 'battle');
+    const plainCombat = initCombat(structuredClone(base), pickEnemyForNode(base.act, 'normal', () => 0.2), 'battle');
+    expect(eyeCombat.combat!.hand.length).toBeGreaterThan(plainCombat.combat!.hand.length);
+    for (const c of eyeCombat.combat!.hand) {
+      const cost = getCardCost(c, eyeCombat);
+      expect(cost).toBeGreaterThanOrEqual(0);
+      expect(cost).toBeLessThanOrEqual(3);
+    }
   });
 });

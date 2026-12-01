@@ -1,7 +1,16 @@
+import { ACT_TITLES } from '../content/lineages';
 import { SeededRng } from './rng';
-import type { ActNumber, MapNode, MapNodeType, PastLifeRemnant } from './types';
+import type { ActNumber, MapNode, MapNodeType, NodeAnomalyId, PastLifeRemnant } from './types';
 
-const SCENIC_NAMES_BY_ACT: Record<ActNumber, Record<Exclude<MapNodeType, 'remnant' | 'boss'>, string[]>> = {
+type ScenicNodeType = Exclude<MapNodeType, 'remnant' | 'boss'>;
+
+const MYSTERY_NAMES: Record<'mortal' | 'spirit' | 'immortal', string[]> = {
+  mortal: ['云雾迷谷', '无名古修洞', '荒山残碑', '鬼市暗巷', '断崖剑痕', '古井灵光'],
+  spirit: ['蛮荒空间缝', '失落古传送阵', '灰雾浮空岛', '太古残墟', '冥河迷渡', '万族秘窟'],
+  immortal: ['岁月残流眼', '无常黑市舟', '破碎仙人洞天', '大墟迷阵', '混沌陨星坑', '太古仙碑林'],
+};
+
+const SCENIC_NAMES_BY_ACT: Record<Exclude<ActNumber, 10>, Record<Exclude<ScenicNodeType, 'mystery'>, string[]>> = {
   1: {
     battle: ['七玄门后山', '太南谷林径', '血色禁地外围', '野狼帮荒岭', '燕翎堡古道', '百草园石阶'],
     elite: ['血禁中心祭坛', '千竹教傀儡窟', '合欢宗暗哨'],
@@ -75,90 +84,138 @@ const SCENIC_NAMES_BY_ACT: Record<ActNumber, Record<Exclude<MapNodeType, 'remnan
     auction: ['仙界金源仙宝大拍'],
   },
   9: {
-    battle: ['中土仙域南天阶'],
-    elite: ['中土天庭 · 镇狱天尊殿'],
-    'fury-elite': ['凌霄菩提宴 · 九阳道域'],
-    event: ['弥罗老祖遗泽'],
-    abode: ['九元观洞天 · 终战整备'],
-    shop: ['中土帝乡仙市'],
-    auction: ['凌霄万仙压轴拍场'],
+    battle: ['金源仙宫外阙', '百造山灵矿脉', '太乙仙墟石林', '星辰海古栈道', '万仙盟试剑崖', '九霄云海仙桥'],
+    elite: ['金源大罗镇殿', '百造山神兵窟', '轮回殿暗哨坛'],
+    'fury-elite': ['太岁仙府凶煞眼'],
+    event: ['轮回殿主密约', '百造山天工炉', '金源太乙论道', '无常盟悬赏阁'],
+    abode: ['百造山聚仙洞天', '金源灵脉丹室'],
+    shop: ['金源万宝仙楼', '轮回殿黑市铺'],
+    auction: ['金源太乙压轴拍场'],
   },
 };
 
-const ACT_BOSS_LABELS: Record<ActNumber, string> = {
-  1: '筑基天劫 · 血禁九霄雷',
-  2: '虚天夺鼎 · 极阴玄骨老魔',
-  3: '空间节点 · 破界飞升灵界劫',
-  4: '地渊血祭 · 血光圣祖化身',
-  5: '圣岛魔灾 · 涅槃圣祖真身',
-  6: '飞升仙界 · 九九紫霄灭仙雷劫',
-  7: '冥寒夺道 · 北寒宫主萧晋寒',
-  8: '斩三尸劫 · 大罗恶尸斩道魔君',
-  9: '终极问鼎 · 时间道祖古或今',
-};
+type LaneArchetype = 'slayer' | 'mystic' | 'steady';
 
 export function generateActMap(
   act: ActNumber,
   rng: SeededRng,
   remnant: PastLifeRemnant | null,
 ): MapNode[] {
-  // 第九卷：中土天庭终极决战（精炼 5 步登顶长卷）
-  if (act === 9) {
-    const n1: MapNode = { id: 'a9-r0-c1', act: 9, row: 0, col: 1, type: 'elite', label: '中土天庭 · 镇狱天尊殿', nextIds: ['a9-r1-c1'], visited: false };
-    const n2: MapNode = { id: 'a9-r1-c1', act: 9, row: 1, col: 1, type: 'abode', label: '九元观洞天 · 终战整备', nextIds: ['a9-r2-c0', 'a9-r2-c2'], visited: false };
-    const n3a: MapNode = { id: 'a9-r2-c0', act: 9, row: 2, col: 0, type: 'auction', label: '凌霄万仙压轴拍场', nextIds: ['a9-r3-c1'], visited: false };
-    const n3b: MapNode = { id: 'a9-r2-c2', act: 9, row: 2, col: 2, type: 'fury-elite', label: '菩提宴 · 狂暴护道道兵', nextIds: ['a9-r3-c1'], visited: false };
-    const boss: MapNode = { id: 'a9-r3-c1', act: 9, row: 3, col: 1, type: 'boss', label: ACT_BOSS_LABELS[9], nextIds: [], visited: false };
-    return [n1, n2, n3a, n3b, boss];
+  // 隐藏第四幕（act === 10）：凌霄天庭决战长阶（5 节点高潮决战）
+  if (act === 10) {
+    const n1: MapNode = { id: 'a10-r0-c1', act: 10, row: 0, col: 1, type: 'elite', label: '南天门 · 镇狱大罗天尊', nextIds: ['a10-r1-c0', 'a10-r1-c2'], visited: false };
+    const n2a: MapNode = { id: 'a10-r1-c0', act: 10, row: 1, col: 0, type: 'abode', label: '九元观洞天 · 终战整备', nextIds: ['a10-r2-c1'], visited: false };
+    const n2b: MapNode = { id: 'a10-r1-c2', act: 10, row: 1, col: 2, type: 'shop', label: '轮回殿战前秘市', nextIds: ['a10-r2-c1'], visited: false };
+    const n3: MapNode = { id: 'a10-r2-c1', act: 10, row: 2, col: 1, type: 'fury-elite', label: '凌霄菩提宴 · 九阳道祖赤融', nextIds: ['a10-r3-c1'], visited: false };
+    const boss: MapNode = { id: 'a10-r3-c1', act: 10, row: 3, col: 1, type: 'boss', label: ACT_TITLES[10].bossName, nextIds: [], visited: false };
+    return [n1, n2a, n2b, n3, boss];
   }
 
-  // 第 1~8 卷：每卷精炼为 7 步高密度仙途（6 层探索 row 0..5 + 第 7 层卷末大劫 row 6）
-  const totalRows = 6;
+  // 第 1~3 大幕（act 1~9）：10 步全动态非对称分岔灵脉图（row 0..8 探索 + row 9 守关大 Boss）
+  const totalRows = 9;
+  const world = ACT_TITLES[act].world;
   const rows: MapNode[][] = [];
   const usedNames = new Set<string>();
 
-  const pickScenicLabel = (type: Exclude<MapNodeType, 'remnant' | 'boss'>, row: number, col: number): string => {
-    const list = SCENIC_NAMES_BY_ACT[act][type];
+  // 每局随机打乱左/中/右三条主干灵脉性格（杀伐险道 / 天机诡道 / 稳健仙途），彻底杜绝左路永远精英、右路永远商店！
+  const laneRoles = rng.shuffle<LaneArchetype>(['slayer', 'mystic', 'steady']);
+
+  const pickScenicLabel = (type: ScenicNodeType): string => {
+    const list = type === 'mystery' ? MYSTERY_NAMES[world] : SCENIC_NAMES_BY_ACT[act][type];
     const unused = list.filter((n) => !usedNames.has(n));
-    const chosen = unused.length > 0 ? unused[(row * 3 + col) % unused.length] : list[(row + col) % list.length];
+    const chosen = unused.length > 0 ? rng.pick(unused) : rng.pick(list);
     usedNames.add(chosen);
     return chosen;
   };
 
+  const pickTypeForCell = (row: number, col: number): ScenicNodeType => {
+    const role = laneRoles[col] ?? 'steady';
+    if (row === 0) {
+      // 起步第一层：普通斗法为主，诡道概率出现天机迷雾（最左侧节点恒为斗法，保证必有战斗入口）
+      if (col === 0) return 'battle';
+      return role === 'mystic' && rng.next() < 0.45 ? 'mystery' : 'battle';
+    }
+    if (row === totalRows - 1) {
+      // Boss 前第 9 层：非一刀切全洞府！稳健/诡道给洞府，杀伐险道概率给精英或坊市冲刺
+      if (role === 'slayer' && rng.next() < 0.55) {
+        return rng.next() < 0.55 ? 'shop' : 'elite';
+      }
+      return 'abode';
+    }
+
+    if (role === 'slayer') {
+      return rng.weightedPick<ScenicNodeType>(
+        ['battle', 'elite', 'fury-elite', 'mystery', 'abode', 'shop'],
+        (t) =>
+          t === 'elite' && row >= 2
+            ? 32
+            : t === 'fury-elite' && row >= 4 && row <= 7
+              ? 18
+              : t === 'battle'
+                ? 24
+                : t === 'abode' && row >= 3
+                  ? 12
+                  : t === 'mystery'
+                    ? 9
+                    : 5,
+      );
+    }
+
+    if (role === 'mystic') {
+      return rng.weightedPick<ScenicNodeType>(
+        ['mystery', 'event', 'auction', 'shop', 'battle', 'elite'],
+        (t) =>
+          t === 'mystery'
+            ? 36
+            : t === 'event'
+              ? 20
+              : t === 'auction' && row >= 3 && row <= 7
+                ? 14
+                : t === 'shop' && row >= 2
+                  ? 12
+                  : t === 'battle'
+                    ? 12
+                    : 6,
+      );
+    }
+
+    // steady lane
+    return rng.weightedPick<ScenicNodeType>(
+      ['battle', 'abode', 'shop', 'event', 'mystery', 'elite'],
+      (t) =>
+        t === 'battle'
+          ? 34
+          : t === 'abode' && row >= 2
+            ? 18
+            : t === 'shop' && row >= 2
+              ? 16
+              : t === 'mystery'
+                ? 14
+                : t === 'event'
+                  ? 10
+                  : 8,
+    );
+  };
+
   for (let row = 0; row < totalRows; row++) {
-    const colCount = row === 0 ? 3 : row === totalRows - 1 ? 2 : rng.int(2, 3);
+    const colCount =
+      row === 0
+        ? rng.int(2, 3)
+        : row === totalRows - 1
+          ? rng.int(2, 3)
+          : rng.weightedPick([2, 3], (n) => (n === 3 ? 64 : 36));
     const cols = colCount === 3 ? [0, 1, 2] : rng.pick([[0, 2], [0, 1], [1, 2]]);
     const rowNodes: MapNode[] = [];
 
     for (const col of cols) {
-      let type: Exclude<MapNodeType, 'remnant' | 'boss'>;
-      if (row === 0) {
-        type = 'battle';
-      } else if (row === totalRows - 1) {
-        // 第 6 步（Boss 前）：固定双洞府闭关整备
-        type = 'abode';
-      } else if (row === 2) {
-        type = col === cols[0] ? 'elite' : rng.next() < 0.55 ? 'event' : 'abode';
-      } else if (row === 3) {
-        if (col === cols[0]) type = 'fury-elite';
-        else if (act >= 2 && col === cols[cols.length - 1]) type = 'auction';
-        else type = 'event';
-      } else if (row === 4) {
-        type = col === cols[cols.length - 1] ? 'shop' : rng.next() < 0.6 ? 'elite' : 'battle';
-      } else {
-        // row === 1
-        type = rng.weightedPick<Exclude<MapNodeType, 'remnant' | 'boss'>>(
-          ['battle', 'event', 'shop', 'abode'],
-          (t) => (t === 'battle' ? 44 : t === 'event' ? 34 : t === 'shop' ? 14 : 8),
-        );
-      }
+      const type = pickTypeForCell(row, col);
       rowNodes.push({
         id: `a${act}-r${row}-c${col}`,
         act,
         row,
         col,
         type,
-        label: pickScenicLabel(type, row, col),
+        label: pickScenicLabel(type),
         nextIds: [],
         visited: false,
       });
@@ -166,26 +223,44 @@ export function generateActMap(
     rows.push(rowNodes);
   }
 
-  if (remnant && remnant.act === act) {
-    const targetRow = 2;
-    const candidate =
-      rows[targetRow].find((n) => n.type !== 'auction' && n.type !== 'fury-elite') ?? rows[targetRow][0];
-    candidate.type = 'remnant';
-    candidate.label = `前世遗蜕 · ${remnant.name}`;
+  // 保底校验：确保 Boss 前一行至少有 1 座洞府（供回血升阶或凝练青木秘钥）
+  if (!rows[totalRows - 1].some((n) => n.type === 'abode')) {
+    const target = rng.pick(rows[totalRows - 1]);
+    target.type = 'abode';
+    target.label = pickScenicLabel('abode');
   }
 
-  const bossNode: MapNode = {
-    id: `a${act}-r${totalRows}-c1`,
-    act,
-    row: totalRows,
-    col: 1,
-    type: 'boss',
-    label: ACT_BOSS_LABELS[act],
-    nextIds: [],
-    visited: false,
+  // 保底校验：全图至少存在 1 处【秘境凶煞】（赤血秘钥主要获取途径）、1 处【仙城坊市】、1 处【拍卖会】和至少 2 处【天机迷雾】
+  const midNodes = rows.slice(2, totalRows - 1).flat();
+  const ensureOneOf = (neededType: ScenicNodeType, minRow = 2) => {
+    const all = rows.slice(minRow, totalRows - 1).flat();
+    if (!all.some((n) => n.type === neededType)) {
+      const protectedTypes: MapNodeType[] = ['fury-elite', 'shop', 'auction', 'remnant'];
+      const candidates = all.filter((n) => n.type === 'battle' || n.type === 'event');
+      const fallback = all.filter((n) => !protectedTypes.includes(n.type));
+      const pick = candidates.length > 0 ? rng.pick(candidates) : fallback.length > 0 ? rng.pick(fallback) : undefined;
+      if (pick) {
+        pick.type = neededType;
+        pick.label = pickScenicLabel(neededType);
+      }
+    }
   };
-  rows.push([bossNode]);
+  ensureOneOf('fury-elite', 4);
+  ensureOneOf('shop', 2);
+  ensureOneOf('auction', 3);
+  if (midNodes.filter((n) => n.type === 'mystery').length < 2) {
+    ensureOneOf('mystery', 1);
+    ensureOneOf('mystery', 4);
+  }
 
+  // 防止全图凶煞过多（控制在 1~2 处，保持稀缺压迫感）
+  const furyNodes = rows.flat().filter((n) => n.type === 'fury-elite');
+  for (const extra of furyNodes.slice(2)) {
+    extra.type = 'elite';
+    extra.label = pickScenicLabel('elite');
+  }
+
+  // 连接上下层灵脉，消除同列连续两个商店/连续两个洞府的乏味情况
   for (let r = 0; r < rows.length - 1; r++) {
     const curr = rows[r];
     const next = rows[r + 1];
@@ -196,7 +271,7 @@ export function generateActMap(
       const primary = sorted[0];
       node.nextIds.push(primary.id);
       incoming.add(primary.id);
-      if (sorted.length > 1 && Math.abs(sorted[1].col - node.col) <= 1 && rng.next() < 0.6) {
+      if (sorted.length > 1 && Math.abs(sorted[1].col - node.col) <= 1 && rng.next() < 0.62) {
         node.nextIds.push(sorted[1].id);
         incoming.add(sorted[1].id);
       }
@@ -211,6 +286,61 @@ export function generateActMap(
       }
     }
   }
+
+  // 去重相邻非战斗同质节点（洞府连洞府 / 坊市连坊市）
+  const byId = new Map(rows.flat().map((n) => [n.id, n]));
+  for (let r = 1; r < totalRows - 1; r++) {
+    for (const nd of rows[r]) {
+      if (nd.type === 'shop' || nd.type === 'abode' || nd.type === 'auction') {
+        const hasSameChild = nd.nextIds.some((cid) => byId.get(cid)?.type === nd.type);
+        const isLastOfKind = rows.flat().filter((x) => x.type === nd.type).length <= 1;
+        if (hasSameChild && !isLastOfKind) {
+          nd.type = 'mystery';
+          nd.label = pickScenicLabel('mystery');
+        }
+      }
+    }
+  }
+
+  // 前世遗蜕节点随机嵌入本幕中段
+  const stage = ACT_TITLES[act].stage;
+  if (remnant && (remnant.stage ?? 1) === stage) {
+    const targetRow = rng.int(2, 5);
+    const candidate =
+      rows[targetRow].find((n) => n.type !== 'fury-elite' && n.type !== 'auction' && n.type !== 'shop') ?? rows[targetRow][0];
+    candidate.type = 'remnant';
+    candidate.label = `前世遗蜕 · ${remnant.name}`;
+  }
+
+  // 终局保底复检：遗蜕嵌入后仍确保凶煞 / 坊市 / 拍卖会各至少 1 处
+  ensureOneOf('fury-elite', 4);
+  ensureOneOf('shop', 2);
+  ensureOneOf('auction', 3);
+
+  // 随机赋予 2 个战斗/精英节点【灵脉天象异变】词缀！
+  const combatCandidates = rows
+    .slice(1, totalRows - 1)
+    .flat()
+    .filter((n) => n.type === 'battle' || n.type === 'elite');
+  const anomalyPool: NodeAnomalyId[] = ['spirit-gorge', 'ancient-fiend', 'hermit-trove'];
+  for (const target of rng.shuffle(combatCandidates).slice(0, 2)) {
+    target.anomaly = rng.pick(anomalyPool);
+  }
+
+  const bossNode: MapNode = {
+    id: `a${act}-r${totalRows}-c1`,
+    act,
+    row: totalRows,
+    col: 1,
+    type: 'boss',
+    label: ACT_TITLES[act].bossName,
+    nextIds: [],
+    visited: false,
+  };
+  for (const lastNode of rows[totalRows - 1]) {
+    lastNode.nextIds = [bossNode.id];
+  }
+  rows.push([bossNode]);
 
   return rows.flat();
 }

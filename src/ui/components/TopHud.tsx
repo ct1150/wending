@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { CONSUMABLES } from '../../content/consumables';
 import { ALL_SEAL_RECIPES, KEYWORD_GLOSSARY } from '../../content/glossary';
 import {
+  ACT_TITLES,
   getWorldByAct,
   REALM_NAMES,
   SUPREME_LAWS,
@@ -10,7 +11,8 @@ import {
 } from '../../content/lineages';
 import { SECONDARY_METHODS } from '../../content/methods';
 import { ENCHANTS, RELICS } from '../../content/treasures';
-import type { RunState } from '../../core/types';
+import { HEAVEN_KEY_LABELS } from '../../core/run-manager';
+import type { HeavenKeyId, RunState } from '../../core/types';
 import { sfx } from '../sfx';
 
 interface TopHudProps {
@@ -47,6 +49,7 @@ export function TopHud({
 
   const lowHp = run.hp <= run.maxHp * 0.3;
   const world = WORLD_INFO[getWorldByAct(run.act)];
+  const scrollInfo = ACT_TITLES[run.act];
   const secMethod = run.secondaryMethod ? SECONDARY_METHODS[run.secondaryMethod] : null;
   const secMethod2 = run.secondSecondaryMethod ? SECONDARY_METHODS[run.secondSecondaryMethod] : null;
   const trueSpirit = run.trueSpirit ? TRUE_SPIRITS[run.trueSpirit] : null;
@@ -54,6 +57,8 @@ export function TopHud({
   const canUsePouch = run.phase === 'combat' && run.combat?.outcome === 'ongoing';
   const maxPouch = run.maxConsumables ?? 3;
   const shaVal = run.shaCorruption ?? 0;
+  const keys = run.heavenKeys ?? [];
+  const karmaSeeds = run.karmaSeeds ?? [];
 
   const toggleLandscapeFullscreen = async () => {
     try {
@@ -82,8 +87,8 @@ export function TopHud({
             onClick={() => {
               sfx.click();
               setHudTip({
-                title: `${world.badge} · 第 ${run.act}/9 卷（${REALM_NAMES[run.realm]}）`,
-                body: `当前所处界域能量为【${world.energyName}】，全场神通攻防与丹毒基础威力倍率为 ${world.powerMult}×。`,
+                title: `${world.badge} · 第 ${run.stage}/3 幕（${scrollInfo.partName} · ${REALM_NAMES[run.realm]}）`,
+                body: `当前地域法则【${scrollInfo.lawName}】：${scrollInfo.lawDesc}｜界域能量【${world.energyName}】基础倍率 ${world.powerMult}×。`,
               });
             }}
           >
@@ -144,14 +149,35 @@ export function TopHud({
               sfx.click();
               setHudTip({
                 title: `❤ 气血（${run.hp} / ${run.maxHp}）`,
-                body: '你的唯一生存数值，归零则道消身陨（除非持有替死木偶符或轮回法则）。击败卷末大劫时若剩余气血 ≥ 50%，可触发【天道破境】金色法则三选一！',
+                body: '你的唯一生存数值，归零则道消身陨（除非持有替死木偶符或轮回法则）。击败每幕关底 Boss 时若剩余气血 ≥ 50%，触发【天道破境】金色法则三选一！',
               });
             }}
           >
             ❤ {run.hp}/{run.maxHp}
           </button>
           <span class="hud-pill">💎 {run.gold}</span>
-          {run.act >= 7 && (
+
+          {/* 掌天三秘钥进度徽章 */}
+          <button
+            type="button"
+            class={`hud-pill hud-pill-btn${keys.length >= 3 ? ' gold' : ''}`}
+            onClick={() => {
+              sfx.click();
+              const lines = (['crimson', 'verdant', 'golden'] as HeavenKeyId[]).map((kid) => {
+                const info = HEAVEN_KEY_LABELS[kid];
+                const ok = keys.includes(kid);
+                return `${info.icon} ${info.name}（${ok ? '✓ 已得' : '未得'}）：${info.hint}`;
+              });
+              setHudTip({
+                title: `🗝️ 掌天三秘钥（已集 ${keys.length} / 3 枚）`,
+                body: `在击败第三幕仙界 Boss 前集齐全部 3 枚秘钥，即可轰碎中土南天门，开启隐藏第四幕【凌霄菩提宴】决战时间道祖古或今！\n${lines.join(' ｜ ')}`,
+              });
+            }}
+          >
+            🗝️{keys.length}/3
+          </button>
+
+          {run.stage >= 3 && (
             <button
               type="button"
               class={`hud-pill hud-pill-btn${shaVal >= 50 ? ' danger' : ' gold'}`}
@@ -161,8 +187,8 @@ export function TopHud({
                   title: `☀️ 仙界天地煞气（当前 ${shaVal}%）`,
                   body:
                     shaVal < 50
-                      ? '当前【仙窍清明】（煞气 <50%）：你的所有直接攻伐神通伤害额外 +10%！每次战斗胜利会积累 18% 煞气，可在洞府【洗煞池】化煞为气血上限。'
-                      : '当前【煞气反噬】（煞气 ≥50%）：开战时会被煞气侵体往弃牌堆塞入 1 张心魔！请尽快前往【洞府洗煞池】涤清煞气并转化为永久气血上限！',
+                      ? '当前【仙窍清明】（煞气 <50%）：直接攻伐神通伤害额外 +10%！每次战后积累 18% 煞气，可在洞府【洗煞池】化煞为气血上限。'
+                      : '当前【煞气反噬】（煞气 ≥50%）：开战时会被煞气侵体往弃牌堆塞入 1 张心魔！请前往【洞府洗煞池】涤清煞气并转化为永久气血上限！',
                 });
               }}
             >
@@ -176,16 +202,33 @@ export function TopHud({
               onClick={() => {
                 sfx.click();
                 setHudTip({
-                  title: `✦ 掌天道果信物（${run.daoTokens} / 5）`,
-                  body: '集齐 ≥ 5 枚掌天道果信物并在第九卷击败终极态时间道祖【古或今】，可达成完美超脱真结局！多余的道果可在任意【洞府丹庐】中用于催熟神通或兼修第二辅修心法！',
+                  title: `✦ 掌天绿液道果（持有 ${run.daoTokens} 枚）`,
+                  body: '可在任意【洞府丹庐】中不占回合免费消耗：1 枚催熟升级 3 张神通并回半血，2 枚逆天兼修第 2 门异派辅修心法！',
                 });
               }}
             >
-              ✦ {run.daoTokens}/5
+              ✦绿液×{run.daoTokens}
+            </button>
+          )}
+          {!compact && karmaSeeds.length > 0 && (
+            <button
+              type="button"
+              class="hud-pill hud-pill-btn"
+              onClick={() => {
+                sfx.click();
+                setHudTip({
+                  title: '🥚 跨界因果灵种',
+                  body: karmaSeeds
+                    .map((s) => `${s.id === 'egg-beetle' ? '噬金虫群' : s.id === 'egg-tihun' ? '啼魂冥兽' : '银月器灵'}（${s.hatched ? '已破壳助战' : '待飞升孵化'}）`)
+                    .join(' · '),
+                });
+              }}
+            >
+              🥚×{karmaSeeds.length}
             </button>
           )}
 
-          {/* 随身乾坤丹符袋（默认 3 格，可在坊市扩至 4 格） */}
+          {/* 随身乾坤丹符袋 */}
           <div class="pouch-inline">
             {Array.from({ length: maxPouch }, (_, idx) => {
               const cid = run.consumables[idx];
@@ -307,7 +350,6 @@ export function TopHud({
         </div>
       )}
 
-      {/* 乾坤丹符详情与防误触确认弹窗 */}
       {selectedPouchDef && selectedPouchIdx !== null && (
         <div class="modal-backdrop" onClick={() => setSelectedPouchIdx(null)}>
           <div class="panel modal-box" style={{ maxWidth: '400px' }} onClick={(e) => e.stopPropagation()}>
@@ -347,10 +389,9 @@ export function TopHud({
         </div>
       )}
 
-      {/* 顶部古宝/状态轻触说明弹窗 */}
       {hudTip && (
         <div class="modal-backdrop" onClick={() => setHudTip(null)}>
-          <div class="panel modal-box" style={{ maxWidth: '400px' }} onClick={(e) => e.stopPropagation()}>
+          <div class="panel modal-box" style={{ maxWidth: '420px' }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: '0 0 8px', color: 'var(--gold-bright)' }}>{hudTip.title}</h3>
             <p style={{ margin: '0 0 14px', fontSize: '14px', lineHeight: 1.6, color: 'var(--text)' }}>{hudTip.body}</p>
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -362,7 +403,6 @@ export function TopHud({
         </div>
       )}
 
-      {/* 修仙专有名词白话速查 & 五行连招表 */}
       {glossaryOpen && (
         <div class="modal-backdrop" onClick={() => setGlossaryOpen(false)}>
           <div class="panel modal-box" style={{ maxWidth: '640px' }} onClick={(e) => e.stopPropagation()}>

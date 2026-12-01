@@ -1,10 +1,11 @@
-import { CARDS } from '../content/cards';
+import { CARDS, getUnlockedRewardCardPool } from '../content/cards';
 import { CONSUMABLES } from '../content/consumables';
 import { ENEMIES } from '../content/enemies';
-import { getRootById, getWorldPowerMultiplier } from '../content/lineages';
+import { getRootById, getStageByAct, getWorldPowerMultiplier } from '../content/lineages';
 import { RELICS, TREASURES } from '../content/treasures';
 import { SeededRng } from './rng';
 import type {
+  ActNumber,
   CardDef,
   CardEffect,
   CardInstance,
@@ -13,6 +14,7 @@ import type {
   EnemyDef,
   EnemyIntent,
   MapNodeType,
+  NodeAnomalyId,
   RunState,
   SealType,
   SecondaryMethodId,
@@ -31,22 +33,77 @@ export const SEAL_LABELS: Record<SealType, string> = {
   sha: '煞',
 };
 
+const PARALLEL_SCROLL_NORMALIZER: Record<ActNumber, { hpMult: number; intentMult: number }> = {
+  1: { hpMult: 1.0, intentMult: 1.0 },
+  2: { hpMult: 0.44, intentMult: 0.56 },
+  3: { hpMult: 0.27, intentMult: 0.41 },
+  4: { hpMult: 0.46, intentMult: 0.58 },
+  5: { hpMult: 0.26, intentMult: 0.39 },
+  6: { hpMult: 0.17, intentMult: 0.28 },
+  7: { hpMult: 0.42, intentMult: 0.55 },
+  8: { hpMult: 0.32, intentMult: 0.46 },
+  9: { hpMult: 0.39, intentMult: 0.5 },
+  10: { hpMult: 0.62, intentMult: 0.68 },
+};
+
+// v12 三幕制难度曲线：每大幕敌方气血 / 意图强度二次校准（经 200 局无头仿真调校）
+const STAGE_TUNING: Record<1 | 2 | 3 | 4, { hp: number; intent: number }> = {
+  1: { hp: 1.04, intent: 1.0 },
+  2: { hp: 1.75, intent: 1.35 },
+  3: { hp: 1.72, intent: 1.35 },
+  4: { hp: 1.62, intent: 1.38 },
+};
+
+export function getParallelScrollFactors(act: ActNumber, row = 4): { hpFactor: number; intentFactor: number } {
+  const base = PARALLEL_SCROLL_NORMALIZER[act] ?? { hpMult: 1, intentMult: 1 };
+  const tune = STAGE_TUNING[act === 10 ? 4 : getStageByAct(act)];
+  const norm = { hpMult: base.hpMult * tune.hp, intentMult: base.intentMult * tune.intent };
+  if (act === 10) {
+    return { hpFactor: norm.hpMult, intentFactor: norm.intentMult };
+  }
+  const stage = getStageByAct(act);
+  const perRow = stage === 1 ? 0.075 : stage === 2 ? 0.07 : 0.065;
+  const clampedRow = Math.max(0, Math.min(8, row));
+  const rowHpScale = 1 + clampedRow * perRow;
+  const rowIntentScale = 1 + clampedRow * (perRow * 0.48);
+  return {
+    hpFactor: norm.hpMult * rowHpScale,
+    intentFactor: norm.intentMult * rowIntentScale,
+  };
+}
+
 export function hasSecondaryMethod(run: RunState, methodId: SecondaryMethodId): boolean {
   return run.secondaryMethod === methodId || run.secondSecondaryMethod === methodId;
 }
 
 export function getTreasureEffectiveMaxCharge(run: RunState, tDef: TreasureDef): number {
-  const reduction = (run.treasureTier ?? 0) >= 2 ? 1 : 0;
-  return Math.max(3, tDef.maxCharge - reduction);
+  const tierRed = (run.treasureTier ?? 0) >= 2 ? 1 : 0;
+  const act9Red = run.act === 9 ? 1 : 0;
+  return Math.max(3, tDef.maxCharge - tierRed - act9Red);
 }
 
 export function getCardDef(defId: string): CardDef {
   return CARDS[defId] ?? CARDS['sw-slash'];
 }
 
-export function getCardCost(inst: CardInstance): number {
+function hasRelicHook(run: RunState, hook: string): number {
+  let total = 0;
+  for (const id of run.relics) {
+    const def = RELICS[id];
+    if (def && def.hook === hook) total += def.value;
+  }
+  return total;
+}
+
+export function getCardCost(inst: CardInstance, run?: RunState | null): number {
   const def = getCardDef(inst.defId);
   if (def.effect.xCost) return 0;
+  if (run && def.type === 'skill' && hasRelicHook(run, 'corrupt-skills') > 0) {
+    return 0;
+  }
+  if (inst.chaosCost !== undefined) {
+    return inst.enchant === 'swift' ? Math.max(0, inst.chaosCost - 1) : inst.chaosCost;
+  }
   let cost = inst.upgraded && def.upgradeCost !== undefined ? def.upgradeCost : def.cost;
   if (inst.enchant === 'swift') cost = Math.max(0, cost - 1);
   return cost;
@@ -69,18 +126,24 @@ export function getCardDescription(inst: CardInstance): string {
   return inst.upgraded && def.upgradeDescription ? def.upgradeDescription : def.description;
 }
 
-function hasRelicHook(run: RunState, hook: string): number {
-  let total = 0;
-  for (const id of run.relics) {
-    const def = RELICS[id];
-    if (def && def.hook === hook) total += def.value;
+function getLoneSwordAndWealthBonusPct(run: RunState): { atkPct: number; blkPct: number } {
+  let atkPct = 0;
+  let blkPct = 0;
+  const lone = hasRelicHook(run, 'lone-sword-13');
+  if (lone > 0 && run.deck.length <= 14) {
+    atkPct += lone;
+    blkPct += lone;
   }
-  return total;
+  const wealth = hasRelicHook(run, 'blood-wealth');
+  if (wealth > 0) {
+    atkPct += Math.min(60, Math.floor(run.gold / 60) * wealth);
+  }
+  if (run.act === 5) {
+    atkPct += 18;
+  }
+  return { atkPct, blkPct };
 }
 
-/**
- * 战斗内实时动态卡面数值预览：根据界域升维倍率、剑意、真灵血脉、仙窍清明、破绽/虚弱等实时计算真实伤害与护盾！
- */
 export function getDynamicCardDescription(
   inst?: CardInstance,
   rawDef?: CardDef,
@@ -93,13 +156,16 @@ export function getDynamicCardDescription(
   const combat = run.combat;
   const effect = inst ? getCardEffect(inst) : def.effect;
   const worldMult = getWorldPowerMultiplier(run.act);
+  const { atkPct, blkPct } = getLoneSwordAndWealthBonusPct(run);
   let text = baseText;
   let boosted = false;
 
   let estBlock = 0;
   if (effect.block) {
     const arrayBonus = run.lineage === 'array' ? combat.arrays.length : 0;
-    const rawBlk = Math.round(effect.block * worldMult) + arrayBonus;
+    const swordBlockBonus = hasSecondaryMethod(run, 'method-array-sword') ? combat.swordIntent : 0;
+    let rawBlk = Math.round(effect.block * worldMult) + arrayBonus + swordBlockBonus;
+    if (blkPct > 0) rawBlk = Math.round(rawBlk * (1 + blkPct / 100));
     estBlock =
       combat.enemy.trait?.id === 'styx-rot' && combat.enemy.hp > 0
         ? Math.max(1, Math.round(rawBlk * 0.8))
@@ -114,18 +180,30 @@ export function getDynamicCardDescription(
   }
 
   if (effect.damage || effect.damagePerBlock) {
-    let dmg = Math.round((effect.damage ?? 0) * worldMult);
+    const extraPerPlayed = effect.damagePerCardPlayed
+      ? combat.cardsPlayedThisTurn * effect.damagePerCardPlayed
+      : 0;
+    const extraSwordKeep =
+      !effect.consumeSwordIntent && effect.damagePerSwordIntent
+        ? combat.swordIntent * effect.damagePerSwordIntent
+        : 0;
+    let dmg = Math.round(((effect.damage ?? 0) + extraPerPlayed + extraSwordKeep) * worldMult);
     if (effect.damagePerBlock) {
       dmg += Math.floor((combat.block + estBlock) * effect.damagePerBlock);
     }
-    if (dmg > 0 && (def.element === 'metal' || def.element === 'thunder') && !effect.consumeSwordIntent) {
-      dmg += Math.round(combat.swordIntent * worldMult);
+    const intentScale = run.supremeLaw === 'supreme-sword' ? 2 : 1;
+    if (dmg > 0 && (def.element === 'metal' || def.element === 'thunder') && !effect.consumeSwordIntent && !effect.damagePerSwordIntent) {
+      dmg += Math.round(combat.swordIntent * intentScale * worldMult);
+    }
+    if (effect.lowHpBonusMult && run.hp <= run.maxHp * 0.5) {
+      dmg = Math.round(dmg * effect.lowHpBonusMult);
     }
     if (run.trueSpirit === 'spirit-roc') dmg = Math.round(dmg * 1.2);
-    if (run.act >= 7 && (run.shaCorruption ?? 0) < 50) dmg = Math.round(dmg * 1.1);
+    if (run.stage >= 3 && (run.shaCorruption ?? 0) < 50) dmg = Math.round(dmg * 1.1);
     const dyingFury = hasRelicHook(run, 'dying-fury');
     if (dyingFury > 0 && run.hp <= run.maxHp * 0.45) dmg = Math.round(dmg * (1 + dyingFury / 100));
-    if (combat.damageBoostPct > 0) dmg = Math.round(dmg * (1 + combat.damageBoostPct / 100));
+    const totalBoost = combat.damageBoostPct + atkPct;
+    if (totalBoost > 0) dmg = Math.round(dmg * (1 + totalBoost / 100));
     if (combat.weak > 0) dmg = Math.floor(dmg * 0.75);
     if (combat.enemy.vulnerable > 0) dmg = Math.floor(dmg * 1.5);
     if (run.supremeLaw === 'supreme-space') dmg += Math.max(2, Math.round(dmg * 0.28));
@@ -148,9 +226,10 @@ export function getDynamicCardDescription(
 
   if (effect.poison) {
     const boost = hasRelicHook(run, 'poison-boost') + (run.relics.includes('rel-shennong-whip') ? 2 : 0);
-    const estPoison = Math.round((effect.poison + boost) * worldMult);
+    const creationMult = run.supremeLaw === 'supreme-creation' ? 1.45 : 1;
+    const estPoison = Math.round((effect.poison + boost) * worldMult * creationMult);
     if (estPoison !== effect.poison) {
-      const next = text.replace(new RegExp(`(施加\\s*)${effect.poison}(\\s*层)`), `$1${estPoison}$2`);
+      const next = text.replace(new RegExp(`(施加\\s*|先施\\s*|先施加\\s*)${effect.poison}(\\s*层)`), `$1${estPoison}$2`);
       if (next !== text) {
         text = next;
         if (estPoison > effect.poison) boosted = true;
@@ -200,10 +279,37 @@ export function previewResonance(
   return null;
 }
 
-function drawCards(run: RunState, combat: CombatState, count: number, rng: SeededRng): void {
+function tryIncinerateCurse(run: RunState, combat: CombatState, card: CardInstance, rng: SeededRng): boolean {
+  const def = getCardDef(card.defId);
+  if (def.type !== 'curse') return false;
+  const incDmg = hasRelicHook(run, 'curse-incinerator');
+  if (incDmg <= 0) return false;
+  combat.exhaustPile.push(card);
+  onCardsExhausted(run, combat, 1, rng);
+  if (combat.enemy.hp > 0) {
+    const worldMult = getWorldPowerMultiplier(run.act);
+    const dealt = dealDamageToEnemy(run, combat, Math.round(incDmg * worldMult), true);
+    combat.combatLog.unshift(`🔥【玄阴尸火舍利】自动焚毁「${def.name}」，轰出 ${dealt} 点穿甲尸火伤！`);
+  }
+  return true;
+}
+
+function drawCards(run: RunState, combat: CombatState, count: number, rng: SeededRng, fromCard = false): void {
   if (combat.drawLockedThisTurn) return;
+  if (fromCard && combat.enemy.trait?.id === 'reincarnation-gaze' && !combat.shackleTriggeredThisTurn && combat.enemy.hp > 0) {
+    combat.shackleTriggeredThisTurn = true;
+    inflictTraitChipDamage(run, combat, 8);
+    combat.enemy.block += Math.round(45 * getWorldPowerMultiplier(run.act));
+    combat.combatLog.unshift('🌀【六道因果镜】窥见神通抽牌，反摄 8 点气血并凝结轮回护盾！');
+  }
+  const hasChaosEye = hasRelicHook(run, 'chaos-eye') > 0;
   let overflowCount = 0;
-  for (let i = 0; i < count; i++) {
+  let remaining = count;
+  let safety = 0;
+
+  while (remaining > 0 && safety < 24) {
+    safety += 1;
+    remaining -= 1;
     if (combat.drawPile.length === 0) {
       if (combat.discardPile.length === 0) break;
       combat.drawPile = rng.shuffle(combat.discardPile);
@@ -214,7 +320,16 @@ function drawCards(run: RunState, combat: CombatState, count: number, rng: Seede
       continue;
     }
     const top = combat.drawPile.pop();
-    if (top) combat.hand.push(top);
+    if (!top) continue;
+
+    if (tryIncinerateCurse(run, combat, top, rng)) {
+      remaining += 1; // 焚毁心魔后立即补抽 1 张！
+      continue;
+    }
+    if (hasChaosEye && !getCardDef(top.defId).effect.xCost) {
+      top.chaosCost = rng.int(0, 2);
+    }
+    combat.hand.push(top);
   }
   if (overflowCount > 0) {
     addBlockToPlayer(run, combat, overflowCount * 4);
@@ -231,14 +346,32 @@ function pushSeal(combat: CombatState, seal: SealType): void {
 
 function healPlayerInCombat(run: RunState, combat: CombatState, rawAmount: number): void {
   if (rawAmount <= 0) return;
+  const creationMult = run.supremeLaw === 'supreme-creation' ? 1.45 : 1;
+  const scaledHeal = Math.max(1, Math.round(rawAmount * creationMult));
   const before = run.hp;
-  run.hp = Math.min(run.maxHp, run.hp + rawAmount);
+  const overflow = Math.max(0, before + scaledHeal - run.maxHp);
+  run.hp = Math.min(run.maxHp, run.hp + scaledHeal);
   const actual = run.hp - before;
+
+  if (overflow > 0 && hasRelicHook(run, 'overheal-shield') > 0) {
+    addBlockToPlayer(run, combat, overflow * 2, false);
+    addPoisonToEnemy(run, combat, Math.max(1, Math.floor(overflow * 0.6)));
+    combat.combatLog.unshift(`🌿【长生青木灵鼎】溢出 ${overflow} 点药力化为 ${overflow * 2} 点罡气与丹毒！`);
+  }
+  if ((actual > 0 || overflow > 0) && hasSecondaryMethod(run, 'method-pill-sword') && combat.enemy.hp > 0) {
+    combat.swordIntent += 1;
+    dealDamageToEnemy(run, combat, Math.round(5 * getWorldPowerMultiplier(run.act)), true);
+  }
+  if (actual > 0 && combat.enemy.trait?.id === 'reincarnation-gaze' && !combat.shackleTriggeredThisTurn && combat.enemy.hp > 0) {
+    combat.shackleTriggeredThisTurn = true;
+    combat.enemy.block += Math.round(45 * getWorldPowerMultiplier(run.act));
+    combat.combatLog.unshift('🌀【六道因果镜】感应生机调息，蛟三凝结轮回护盾！');
+  }
   if (actual > 0 && combat.enemy.trait?.id === 'mirror-karma' && combat.enemy.hp > 0) {
     const mirrorHeal = actual * 2;
     combat.enemy.hp = Math.min(combat.enemy.maxHp, combat.enemy.hp + mirrorHeal);
-    combat.enemy.strength += 4;
-    combat.combatLog.unshift(`☯【三尸同命因果】感应本尊调息，恶尸同步恢复 ${mirrorHeal} 气血且杀意 +4！`);
+    combat.enemy.strength += 3;
+    combat.combatLog.unshift(`☯【三尸同命因果】感应本尊调息，恶尸同步恢复 ${mirrorHeal} 气血且杀意 +3！`);
   }
 }
 
@@ -257,55 +390,112 @@ function triggerPhoenixBloodlineIfReady(run: RunState, combat: CombatState): voi
   if (run.trueSpirit !== 'spirit-phoenix' || combat.phoenixTriggeredThisTurn) return;
   combat.phoenixTriggeredThisTurn = true;
   const worldMult = getWorldPowerMultiplier(run.act);
-  const heal = Math.round(9 * worldMult);
+  const heal = Math.round(10 * worldMult);
   healPlayerInCombat(run, combat, heal);
   addPoisonToEnemy(run, combat, 5);
   combat.combatLog.unshift(`🔥【天凤真血】浴血激发：恢复 ${heal} 点气血并染上天凤毒焰！`);
 }
 
-function onCardsExhausted(run: RunState, combat: CombatState, count: number): void {
+function onCardsExhausted(run: RunState, combat: CombatState, count: number, rng?: SeededRng): void {
   if (count <= 0) return;
   const worldMult = getWorldPowerMultiplier(run.act);
+
+  // 平行卷 3（坠魔昆吾·空间裂隙）：每回合首张消耗牌返还 1 点真元
+  if (run.act === 3 && (combat.deadBranchCountThisTurn ?? 0) === 0) {
+    combat.qi += 1;
+    combat.combatLog.unshift('🌌【空间裂隙】首张消耗神通共鸣空间节点，返还 1 点真元！');
+  }
+  // 平行卷 8（灰界斩尸·灰煞洗锋）：每消耗 1 张牌本场攻击伤害 +6%
+  if (run.act === 8) {
+    combat.damageBoostPct += 6 * count;
+  }
+
   if (combat.enemy.trait?.id === 'blood-sacrifice-aura' && combat.enemy.hp > 0) {
-    const bHeal = 22 * count;
+    const bHeal = Math.round(14 * count * worldMult);
     combat.enemy.hp = Math.min(combat.enemy.maxHp, combat.enemy.hp + bHeal);
     combat.enemy.strength += 2 * count;
     combat.combatLog.unshift(`🩸【血海献祭域】汲取消耗残灵，恢复 ${bHeal} 气血且杀意 +${2 * count}！`);
   }
   if (hasSecondaryMethod(run, 'method-demon-furnace')) {
-    const blk = Math.round(6 * count * worldMult);
+    const blk = Math.round(8 * count * worldMult);
     addBlockToPlayer(run, combat, blk, false);
     for (const arr of combat.arrays) arr.damagePerTurn += 2 * count;
     combat.combatLog.unshift(`《焚心炼阵功》响应消耗：罡气 +${blk}，全场阵盘伤害提升！`);
   }
-  const exQi = hasRelicHook(run, 'exhaust-qi');
-  if (exQi > 0) {
-    combat.qi += exQi;
+  if (hasSecondaryMethod(run, 'method-plague-demon') && combat.enemy.hp > 0) {
+    addPoisonToEnemy(run, combat, 5 * count);
+    if (combat.enemy.poison > 0) {
+      dealDamageToEnemy(run, combat, Math.max(2, Math.round(combat.enemy.poison * 0.5)), true);
+    }
   }
+  if (run.trueSpirit === 'spirit-luohou' && combat.enemy.hp > 0) {
+    dealDamageToEnemy(run, combat, Math.round(13 * count * worldMult), true);
+    healPlayerInCombat(run, combat, Math.round(4 * count * worldMult));
+    combat.combatLog.unshift('🐉【太古罗睺噬魂相】吞噬残牌轰出穿甲煞光！');
+  }
+
+  const exQi = hasRelicHook(run, 'exhaust-qi');
+  if (exQi > 0) combat.qi += exQi;
+
   if (run.supremeLaw === 'supreme-samsara') {
     if ((combat.samsaraQiTriggerCount ?? 0) < 2) {
       combat.samsaraQiTriggerCount = (combat.samsaraQiTriggerCount ?? 0) + 1;
       combat.qi += 1;
     }
-    addBlockToPlayer(run, combat, 7);
+    addBlockToPlayer(run, combat, 8);
     healPlayerInCombat(run, combat, Math.round(5 * worldMult));
     combat.combatLog.unshift('☯【轮回法则】化灭为生：恢复气血与护体罡气！');
   }
+
+  // 【枯木逢春灵枝】：每消耗 1 张牌随机生成 1 张神通入手牌（每回合至多 4 次）
+  const branchCap = hasRelicHook(run, 'dead-branch');
+  if (branchCap > 0 && rng) {
+    const pool = getUnlockedRewardCardPool().filter((c) => c.lineage === run.lineage || c.lineage === 'neutral');
+    for (let i = 0; i < count; i++) {
+      const used = combat.deadBranchCountThisTurn ?? 0;
+      if (used >= branchCap || combat.hand.length >= HAND_LIMIT || pool.length === 0) break;
+      combat.deadBranchCountThisTurn = used + 1;
+      const genDef = rng.pick(pool);
+      run.uidCounter += 1;
+      const genInst: CardInstance = {
+        uid: `branch-${run.uidCounter}`,
+        defId: genDef.id,
+        upgraded: run.stage >= 3,
+      };
+      if (hasRelicHook(run, 'chaos-eye') > 0 && !genDef.effect.xCost) {
+        genInst.chaosCost = rng.int(0, 2);
+      }
+      combat.hand.push(genInst);
+      combat.combatLog.unshift(`🌱【枯木逢春灵枝】化灰生新，凝出「${genDef.name}」入手牌！`);
+    }
+  } else {
+    combat.deadBranchCountThisTurn = (combat.deadBranchCountThisTurn ?? 0) + count;
+  }
 }
 
-export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeType): RunState {
+export function initCombat(
+  run: RunState,
+  enemyDef: EnemyDef,
+  nodeType: MapNodeType,
+  opts?: { nodeRow?: number; anomaly?: NodeAnomalyId },
+): RunState {
   const rng = new SeededRng(run.rngState);
   const root = getRootById(run.rootId);
   const muts = run.mutators ?? [];
   const worldMult = getWorldPowerMultiplier(run.act);
-  const mutHpScale = muts.includes('mut-spirit-tide') ? 1.25 : 1;
-  // 若集齐 ≥5 枚掌天道果挑战第九卷古或今，唤醒【混沌吞天终极态】！
-  const chaosTrueBoss = enemyDef.id === 'e9-boss-guhuojin' && run.daoTokens >= 5;
-  const chaosHpScale = chaosTrueBoss ? 1.22 : 1;
-  const ascScale = (1 + run.ascension * 0.14) * mutHpScale * chaosHpScale;
-  const maxHp = Math.round(enemyDef.maxHp * ascScale);
+  const nodeRow = opts?.nodeRow ?? (nodeType === 'boss' ? 8 : 4);
+  const anomaly = opts?.anomaly;
 
-  const shuffled = rng.shuffle(run.deck.map((c) => ({ ...c })));
+  const { hpFactor } = getParallelScrollFactors(run.act, nodeRow);
+  const mutHpScale = muts.includes('mut-spirit-tide') ? 1.25 : 1;
+  const anomalyHpScale = anomaly === 'ancient-fiend' ? 1.2 : 1;
+  const pioneerScale = muts.includes('mut-pioneer-keys') && nodeType === 'boss' && run.stage === 1 ? 1.15 : 1;
+  const chaosTrueBoss = enemyDef.id === 'e9-boss-guhuojin' && (run.heavenKeys?.length ?? 0) >= 3;
+  const chaosHpScale = chaosTrueBoss ? 1.18 : 1;
+  const ascScale = (1 + run.ascension * 0.14) * mutHpScale * anomalyHpScale * pioneerScale * chaosHpScale;
+  const maxHp = Math.max(42, Math.round(enemyDef.maxHp * hpFactor * ascScale));
+
+  const shuffled = rng.shuffle(run.deck.map((c) => ({ ...c, chaosCost: undefined })));
   const innateCards: CardInstance[] = [];
   const normalCards: CardInstance[] = [];
   for (const c of shuffled) {
@@ -315,22 +505,29 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
   }
   const drawPile = [...normalCards, ...innateCards];
 
-  const mutQi = muts.includes('mut-spirit-tide') ? 1 : 0;
+  const mutQi =
+    (muts.includes('mut-spirit-tide') ? 1 : 0) +
+    (anomaly === 'spirit-gorge' ? 1 : 0) +
+    (run.act === 10 ? 1 : 0);
   const maxQi = run.baseQi + mutQi;
-  const bonusStartQi = Math.min(2, (root.bonusQi ?? 0) + hasRelicHook(run, 'start-qi'));
+  const dragonQi = run.trueSpirit === 'spirit-dragon' ? 1 : 0;
+  const drumQi = hasRelicHook(run, 'opening-tempest') > 0 ? 2 : 0;
+  const bonusStartQi = Math.min(3, (root.bonusQi ?? 0) + hasRelicHook(run, 'start-qi') + dragonQi + drumQi);
   let startQi = maxQi + bonusStartQi;
   let frostQiFrozen = false;
 
-  const rocBlock = run.trueSpirit === 'spirit-roc' ? Math.round(12 * worldMult) : 0;
-  const nirvanaRelicBlock = run.relics.includes('law-nirvana-body') ? 14 : 0;
+  const rocBlock = run.trueSpirit === 'spirit-roc' ? Math.round(14 * worldMult) : 0;
+  const dragonBlock = run.trueSpirit === 'spirit-dragon' ? Math.round(12 * worldMult) : 0;
+  const nirvanaRelicBlock = run.relics.includes('law-nirvana-body') ? 16 : 0;
   const turnStartBlock = Math.round(Math.min(16, hasRelicHook(run, 'turn-start-block')) * worldMult);
   const rawStartBlock =
     hasRelicHook(run, 'start-block') +
     rocBlock +
+    dragonBlock +
     nirvanaRelicBlock +
     turnStartBlock +
     (enemyDef.tier === 'tribulation' || enemyDef.tier === 'boss' ? hasRelicHook(run, 'tribulation-ward') : 0);
-  const cappedStartBlock = Math.min(Math.round(48 * worldMult), rawStartBlock);
+  const cappedStartBlock = Math.min(Math.round(52 * worldMult), rawStartBlock);
   const startBlock =
     enemyDef.trait?.id === 'styx-rot' && cappedStartBlock > 0
       ? Math.max(1, Math.round(cappedStartBlock * 0.8))
@@ -343,12 +540,20 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
   const maxSealSlots = enemyDef.trait?.id === 'seal-lock' ? Math.max(2, baseSealSlots - 1) : baseSealSlots;
   const glassSword = muts.includes('mut-glass-sword');
   const rocSword = run.trueSpirit === 'spirit-roc' ? 3 : 0;
+  const drumSword = hasRelicHook(run, 'opening-tempest') > 0 ? 4 : 0;
 
   const combatLog: string[] = [
     chaosTrueBoss
-      ? '🌌 掌天道果共鸣！古或今感应绿液本源，觉醒【混沌吞天终极态】！'
+      ? '🌌 三枚掌天秘钥共鸣天门！古或今显化【混沌万古时间真身】！'
       : `遭遇【${enemyDef.name}】${enemyDef.trait ? `（法则：${enemyDef.trait.name}）` : ''}！`,
   ];
+  if (anomaly === 'spirit-gorge') {
+    combatLog.unshift('⚡【灵脉异变 · 灵眼爆发】此地灵气井喷，本战每回合真元上限 +1！');
+  } else if (anomaly === 'ancient-fiend') {
+    combatLog.unshift('🩸【灵脉异变 · 古魔怨煞】强敌受古魔残魂加持（击败必掉古宝遗物）！');
+  } else if (anomaly === 'hermit-trove') {
+    combatLog.unshift('💰【灵脉异变 · 散修遗藏】击败强敌将爆出双倍灵石与额外丹符！');
+  }
 
   if (enemyDef.trait?.id === 'qi-tax') {
     startQi = Math.max(2, startQi - 1);
@@ -361,22 +566,42 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
 
   const discardPile: CardInstance[] = [];
   let nextUid = run.uidCounter + 1;
-  if (run.act >= 7 && (run.shaCorruption ?? 0) >= 50) {
+  if (run.stage >= 3 && (run.shaCorruption ?? 0) >= 50) {
     nextUid += 1;
     discardPile.push({ uid: `sha-${nextUid}`, defId: 'curse-whisper', upgraded: false });
     combatLog.unshift('☯【仙界煞气反噬】体内煞气 ≥50%，开战滋生 1 张心魔低语！可赴洞府洗煞池淬窍。');
   }
 
   const ascInitialShield =
-    run.ascension >= 2 && enemyDef.tier !== 'normal' ? Math.round(14 * worldMult) : 0;
+    (run.ascension >= 2 || muts.includes('mut-bounty-fiend')) && enemyDef.tier !== 'normal'
+      ? Math.round(16 * worldMult)
+      : 0;
   const traitInitialShield =
     enemyDef.trait?.id === 'totian-rage'
-      ? 25
+      ? 22
       : enemyDef.trait?.id === 'armor-spikes'
-        ? 35
+        ? 28
         : enemyDef.trait?.id === 'golden-aegis'
-          ? 55
+          ? 38
           : 0;
+
+  const initialArrays =
+    run.supremeLaw === 'supreme-sword'
+      ? [{ id: 'arr-supreme-qingyuan', name: '青元仙剑域', damagePerTurn: 26, blockPerTurn: 14, poisonPerTurn: 0 }]
+      : [];
+
+  // 跨幕因果孵化助战（啼魂兽/噬金虫王已破壳）
+  const hatchedTihun = run.karmaSeeds?.some((k) => k.id === 'egg-tihun' && k.hatched);
+  const hatchedBeetle = run.karmaSeeds?.some((k) => k.id === 'egg-beetle' && k.hatched);
+  if (hatchedBeetle) {
+    initialArrays.push({
+      id: 'arr-hatched-beetles',
+      name: '噬金虫王护主群',
+      damagePerTurn: Math.round(10 * worldMult),
+      blockPerTurn: Math.round(8 * worldMult),
+      poisonPerTurn: 4,
+    });
+  }
 
   const combat: CombatState = {
     enemy: {
@@ -390,12 +615,14 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
       maxHp,
       block: traitInitialShield + ascInitialShield,
       poison: 0,
-      vulnerable: 0,
-      weak: 0,
+      vulnerable: hatchedTihun ? 2 : 0,
+      weak: hatchedTihun ? 2 : 0,
       strength:
         Math.ceil(run.ascension * 0.8 * worldMult) +
         (glassSword ? 2 : 0) +
-        (chaosTrueBoss ? 5 : 0),
+        (anomaly === 'ancient-fiend' ? 3 : 0) +
+        (muts.includes('mut-bounty-fiend') && enemyDef.tier !== 'normal' ? 2 : 0) +
+        (chaosTrueBoss ? 4 : 0),
       intentIdx: 0,
       trait: enemyDef.trait ? { ...enemyDef.trait } : undefined,
       phase2Triggered: false,
@@ -409,12 +636,13 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
       tribulationMaxWaves: enemyDef.tribulationWaves,
     },
     nodeType,
+    nodeAnomaly: anomaly,
     turn: 1,
     qi: startQi,
     maxQi,
     block: startBlock,
     retainBlockThisTurn: false,
-    swordIntent: (glassSword ? 3 : 0) + rocSword,
+    swordIntent: (glassSword ? 3 : 0) + rocSword + drumSword,
     counterAura: hasRelicHook(run, 'counter-start'),
     damageBoostPct: 0,
     nextResonanceDouble: false,
@@ -423,7 +651,7 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
     vulnerable: 0,
     weak: 0,
     seals: glassSword ? ([root.initialSeal, 'thunder'] as SealType[]).slice(-maxSealSlots) : [root.initialSeal],
-    arrays: [],
+    arrays: initialArrays,
     drawPile,
     hand: [],
     discardPile,
@@ -436,6 +664,7 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
     phoenixTriggeredThisTurn: false,
     peacockQiTriggerCount: 0,
     samsaraQiTriggerCount: 0,
+    deadBranchCountThisTurn: 0,
     qiSpentThisTurn: 0,
     staticOverloadTriggeredThisTurn: false,
     lastPlayedCardType: null,
@@ -445,18 +674,29 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
     shackleTriggeredThisTurn: false,
     firstNonExhaustEchoDone: false,
     samsaraReviveUsed: false,
+    foxDodgeUsed: false,
     lastResonance: null,
     phase2Banner: null,
     combatLog,
     outcome: 'ongoing',
   };
 
+  if (run.supremeLaw === 'supreme-creation') {
+    addPoisonToEnemy(run, combat, 9);
+  }
+
   const spaceDraw = run.supremeLaw === 'supreme-space' ? 1 : 0;
+  const chaosDraw = hasRelicHook(run, 'chaos-eye');
+  const drumDraw = hasRelicHook(run, 'opening-tempest') > 0 ? 2 : 0;
+  const act3Draw = run.act === 3 ? 1 : 0;
   const celestialLawDraw = run.relics.includes('law-celestial-qi') ? 2 : 0;
   const rawExtraDraw =
     hasRelicHook(run, 'start-draw') +
     (run.relics.includes('rel-shadowless-tassel') ? 1 : 0) +
     spaceDraw +
+    chaosDraw +
+    drumDraw +
+    act3Draw +
     celestialLawDraw;
   const nextRun: RunState = {
     ...run,
@@ -465,7 +705,7 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
     phase: 'combat',
     combat,
   };
-  drawCards(nextRun, combat, 5 + Math.min(3, rawExtraDraw), rng);
+  drawCards(nextRun, combat, 5 + Math.min(4, rawExtraDraw), rng);
 
   const curseBonus = hasRelicHook(nextRun, 'curse-power');
   if (curseBonus > 0 && nextRun.deck.some((c) => getCardDef(c.defId).type === 'curse')) {
@@ -477,9 +717,10 @@ export function initCombat(run: RunState, enemyDef: EnemyDef, nodeType: MapNodeT
   return nextRun;
 }
 
-function checkEnemySurvivalAndPhase2(combat: CombatState): void {
+function checkEnemySurvivalAndPhase2(combat: CombatState, act: ActNumber): void {
   const foe = combat.enemy;
   const def = ENEMIES[foe.defId];
+  const { hpFactor, intentFactor } = getParallelScrollFactors(act, 6);
 
   if (
     foe.hp <= 0 &&
@@ -490,7 +731,7 @@ function checkEnemySurvivalAndPhase2(combat: CombatState): void {
     foe.hp = Math.max(1, Math.round((foe.maxHp * foe.trait.value) / 100));
     foe.vulnerable = 0;
     foe.weak = 0;
-    foe.strength += foe.trait.id === 'nirvana-body' ? 6 : 4;
+    foe.strength += foe.trait.id === 'nirvana-body' ? 5 : 3;
     combat.phase2Banner = `🔥 【${foe.name}】触发${foe.trait.name}，涅槃重生恢复 ${foe.hp} 气血！`;
     combat.combatLog.unshift(combat.phase2Banner);
     return;
@@ -518,8 +759,8 @@ function checkEnemySurvivalAndPhase2(combat: CombatState): void {
     foe.title = def.phase2.title;
     foe.vulnerable = 0;
     foe.weak = 0;
-    foe.block += def.phase2.shieldGain;
-    foe.strength += def.phase2.strengthGain;
+    foe.block += Math.max(20, Math.round(def.phase2.shieldGain * hpFactor));
+    foe.strength += Math.max(2, Math.round(def.phase2.strengthGain * intentFactor));
     foe.intentIdx = 0;
     combat.phase2Banner = def.phase2.announcement;
     combat.combatLog.unshift(def.phase2.announcement);
@@ -534,18 +775,25 @@ function dealDamageToEnemy(
   isDirectHit = false,
 ): number {
   let dmg = rawDamage;
+  const { atkPct } = getLoneSwordAndWealthBonusPct(run);
+
   if (isDirectHit && run.trueSpirit === 'spirit-roc') {
     dmg = Math.round(dmg * 1.2);
   }
-  if (isDirectHit && run.act >= 7 && (run.shaCorruption ?? 0) < 50) {
+  if (isDirectHit && run.stage >= 3 && (run.shaCorruption ?? 0) < 50) {
     dmg = Math.round(dmg * 1.1);
+  }
+  if (isDirectHit && hasSecondaryMethod(run, 'method-blood-pill') && combat.enemy.poison >= 10) {
+    const stacks = Math.min(5, Math.floor(combat.enemy.poison / 10));
+    dmg = Math.round(dmg * (1 + stacks * 0.1));
   }
   const dyingFury = hasRelicHook(run, 'dying-fury');
   if (dyingFury > 0 && run.hp <= run.maxHp * 0.45) {
     dmg = Math.round(dmg * (1 + dyingFury / 100));
   }
-  if (combat.damageBoostPct > 0) {
-    dmg = Math.round(dmg * (1 + combat.damageBoostPct / 100));
+  const totalBoost = combat.damageBoostPct + (isDirectHit ? atkPct : 0);
+  if (totalBoost > 0) {
+    dmg = Math.round(dmg * (1 + totalBoost / 100));
   }
   if (combat.weak > 0) dmg = Math.floor(dmg * 0.75);
   if (combat.enemy.vulnerable > 0) dmg = Math.floor(dmg * 1.5);
@@ -560,6 +808,11 @@ function dealDamageToEnemy(
     combat.enemy.firstHitTakenThisTurn = true;
     dmg = Math.max(1, Math.floor(dmg * 0.5));
     combat.combatLog.unshift(`【${combat.enemy.trait!.name}】抵消了首击一半威力！`);
+  } else if (isDirectHit && foeTraitId === 'star-chain-lock' && !combat.enemy.firstHitTakenThisTurn && run.supremeLaw !== 'supreme-space') {
+    combat.enemy.firstHitTakenThisTurn = true;
+    dmg = Math.max(1, Math.floor(dmg * 0.6));
+    combat.enemy.block += 35;
+    combat.combatLog.unshift('✨【周天星锁】卸去首击四成锋芒，东方白凝结 35 点星盾！');
   } else if (isDirectHit && foeTraitId === 'seven-eyes-gaze' && !combat.enemy.firstHitTakenThisTurn) {
     combat.enemy.firstHitTakenThisTurn = true;
     dmg = Math.max(1, Math.floor(dmg * 0.6));
@@ -569,11 +822,10 @@ function dealDamageToEnemy(
 
   if (pierce && isDirectHit && foeTraitId === 'scale-reflect') {
     dmg = Math.max(1, Math.floor(dmg * 0.55));
-    inflictTraitChipDamage(run, combat, 10);
-    combat.combatLog.unshift('🪞【折空镜鳞】折射穿甲神通，减伤 45% 并反震 10 点伤害！');
+    inflictTraitChipDamage(run, combat, 8);
+    combat.combatLog.unshift('🪞【折空镜鳞】折射穿甲神通，减伤 45% 并反震 8 点伤害！');
   }
 
-  // Boss 二阶段破境护道金身：跨阶段当回合后续伤害降低 60%，且保底不低于 22% 气血
   if (combat.enemy.phase2WardThisTurn) {
     dmg = Math.max(1, Math.floor(dmg * 0.4));
   }
@@ -590,21 +842,28 @@ function dealDamageToEnemy(
     dmg -= absorbed;
     if (hadShield && combat.enemy.block === 0 && foeTraitId === 'totian-rage') {
       combat.enemy.strength += 2;
-      inflictTraitChipDamage(run, combat, 6);
-      combat.combatLog.unshift('🔥【托天金身】护盾崩裂震荡反击 6 点，莽胡子杀意 +2！');
+      inflictTraitChipDamage(run, combat, 5);
+      combat.combatLog.unshift('🔥【托天金身】护盾崩裂震荡反击 5 点，莽胡子杀意 +2！');
     }
   }
 
   let totalHpDealt = dmg + spaceBonusPierce;
-  if (isDirectHit && foeTraitId === 'thunder-scales' && totalHpDealt > 180) {
-    totalHpDealt = 180 + Math.floor((totalHpDealt - 180) * 0.5);
-    inflictTraitChipDamage(run, combat, 10);
-    combat.combatLog.unshift('⚡【紫电逆鳞】卸去超额重击一半威力并反劈 10 点紫电！');
+  if (isDirectHit && foeTraitId === 'thunder-scales' && totalHpDealt > 110) {
+    totalHpDealt = 110 + Math.floor((totalHpDealt - 110) * 0.5);
+    inflictTraitChipDamage(run, combat, 8);
+    combat.combatLog.unshift('⚡【紫电逆鳞】卸去超额重击一半威力并反劈 8 点紫电！');
   }
 
   const foe = combat.enemy;
   if (isDirectHit) {
     foe.directHitsTakenThisTurn = (foe.directHitsTakenThisTurn ?? 0) + 1;
+    if (foeTraitId === 'myriad-blade-wheel' && foe.hp > 0) {
+      foe.strength += 1;
+      combat.block = Math.max(0, combat.block - 5);
+    }
+    if (hasSecondaryMethod(run, 'method-blood-pill') && totalHpDealt > 0) {
+      healPlayerInCombat(run, combat, Math.min(6, Math.max(1, Math.floor(totalHpDealt * 0.2))));
+    }
   }
 
   const def = ENEMIES[foe.defId];
@@ -623,39 +882,51 @@ function dealDamageToEnemy(
 
   if (totalHpDealt > 0 && foe.hp > 0 && foeTraitId === 'undying-marrow' && !foe.hpLostThisTurn) {
     foe.hpLostThisTurn = true;
-    foe.hp = Math.min(foe.maxHp, foe.hp + 65);
-    foe.block += 45;
-    combat.combatLog.unshift('🦴【不灭仙髓】首伤激发：回补 65 气血并凝结 45 点寒玉护盾！');
+    foe.hp = Math.min(foe.maxHp, foe.hp + 38);
+    foe.block += 28;
+    combat.combatLog.unshift('🦴【不灭仙髓】首伤激发：回补 38 气血并凝结 28 点寒玉护盾！');
   }
 
   if (isDirectHit && foeTraitId === 'thorns') {
     inflictTraitChipDamage(run, combat, foe.trait!.value);
   }
   if (isDirectHit && foeTraitId === 'nirvana-body' && foe.hp > 0 && foe.hp <= foe.maxHp * 0.5) {
-    inflictTraitChipDamage(run, combat, 5);
+    inflictTraitChipDamage(run, combat, 4);
   }
 
-  checkEnemySurvivalAndPhase2(combat);
+  checkEnemySurvivalAndPhase2(combat, run.act);
   return totalHpDealt;
 }
 
 function addBlockToPlayer(run: RunState, combat: CombatState, amount: number, applyWorldScale = true): void {
   if (amount <= 0) return;
   const worldMult = applyWorldScale ? getWorldPowerMultiplier(run.act) : 1;
+  const { blkPct } = getLoneSwordAndWealthBonusPct(run);
   const arrayBonus = run.lineage === 'array' ? combat.arrays.length : 0;
-  let gained = Math.round(amount * worldMult) + arrayBonus;
+  const swordBlkBonus = hasSecondaryMethod(run, 'method-array-sword') ? combat.swordIntent : 0;
+  let gained = Math.round(amount * worldMult) + arrayBonus + swordBlkBonus;
+  if (blkPct > 0) gained = Math.round(gained * (1 + blkPct / 100));
   if (combat.enemy.trait?.id === 'styx-rot' && combat.enemy.hp > 0) {
     gained = Math.max(1, Math.round(gained * 0.8));
   }
   combat.block += gained;
+
+  if (combat.enemy.trait?.id === 'gold-puppet-armor' && combat.enemy.hp > 0) {
+    combat.enemy.block += 16;
+  }
+  if (run.trueSpirit === 'spirit-giant-ape' && gained >= 10 && combat.enemy.hp > 0) {
+    combat.swordIntent += 1;
+    dealDamageToEnemy(run, combat, Math.round(12 * getWorldPowerMultiplier(run.act)), false);
+  }
 }
 
 function addPoisonToEnemy(run: RunState, combat: CombatState, amount: number): void {
   if (amount <= 0) return;
   const worldMult = getWorldPowerMultiplier(run.act);
+  const creationMult = run.supremeLaw === 'supreme-creation' ? 1.45 : 1;
   const boost =
     hasRelicHook(run, 'poison-boost') + (run.relics.includes('rel-shennong-whip') ? 2 : 0);
-  combat.enemy.poison += Math.round((amount + boost) * worldMult);
+  combat.enemy.poison += Math.round((amount + boost) * worldMult * creationMult);
   run.stats.maxPoisonApplied = Math.max(run.stats.maxPoisonApplied ?? 0, combat.enemy.poison);
 }
 
@@ -678,6 +949,14 @@ function tryAutoRevivePlayer(run: RunState, combat: CombatState): boolean {
   return false;
 }
 
+function triggerVenomSiphonIfAny(run: RunState, combat: CombatState, poisonDealt: number): void {
+  if (poisonDealt <= 0) return;
+  const pct = hasRelicHook(run, 'venom-siphon');
+  if (pct > 0) {
+    healPlayerInCombat(run, combat, Math.min(12, Math.max(1, Math.round((poisonDealt * pct) / 100))));
+  }
+}
+
 function applyEffectBundle(
   run: RunState,
   combat: CombatState,
@@ -695,25 +974,29 @@ function applyEffectBundle(
     combat.hpSacrificedInCombat += amount;
     run.stats.hpSacrificed += amount;
     if (combat.enemy.trait?.id === 'blood-sacrifice-aura' && combat.enemy.hp > 0) {
-      combat.enemy.hp = Math.min(combat.enemy.maxHp, combat.enemy.hp + 22);
+      combat.enemy.hp = Math.min(combat.enemy.maxHp, combat.enemy.hp + 16);
       combat.enemy.strength += 2;
-      combat.combatLog.unshift('🩸【血海献祭域】感应燃血精气，恢复 22 气血且杀意 +2！');
+      combat.combatLog.unshift('🩸【血海献祭域】感应燃血精气，恢复 16 气血且杀意 +2！');
     }
     if (run.lineage === 'demon') addBlockToPlayer(run, combat, 4);
+    if (run.act === 5) addBlockToPlayer(run, combat, 6);
+    if (hasSecondaryMethod(run, 'method-plague-demon') && combat.enemy.hp > 0) {
+      addPoisonToEnemy(run, combat, 5);
+    }
     triggerPhoenixBloodlineIfReady(run, combat);
     if (run.supremeLaw === 'supreme-samsara') {
       if ((combat.samsaraQiTriggerCount ?? 0) < 2) {
         combat.samsaraQiTriggerCount = (combat.samsaraQiTriggerCount ?? 0) + 1;
         combat.qi += 1;
       }
-      addBlockToPlayer(run, combat, 7);
+      addBlockToPlayer(run, combat, 8);
       healPlayerInCombat(run, combat, Math.round(5 * worldMult));
     }
     if (hasSecondaryMethod(run, 'method-blood-blade')) {
       combat.swordIntent += 2;
       if (combat.hand.length < HAND_LIMIT) {
         run.uidCounter += 1;
-        combat.hand.push({ uid: `gen-${run.uidCounter}`, defId: 'sw-flying', upgraded: run.act >= 4 });
+        combat.hand.push({ uid: `gen-${run.uidCounter}`, defId: 'sw-flying', upgraded: run.stage >= 2 });
       }
       combat.combatLog.unshift('《血神经·拔剑篇》触发：剑意 +2，拔出 1 道御剑术！');
     }
@@ -739,7 +1022,7 @@ function applyEffectBundle(
       combat.exhaustPile.push(victim);
       exhausted += 1;
     }
-    onCardsExhausted(run, combat, exhausted);
+    onCardsExhausted(run, combat, exhausted, rng);
   }
 
   const sealToInject: ElementTag = sourceElement !== 'none' ? sourceElement : (effect.extraSeal ?? 'none');
@@ -756,9 +1039,9 @@ function applyEffectBundle(
       combat.combatLog.unshift(`✦ 触发【${res.name}】！${res.detail}`);
 
       if (combat.enemy.trait?.id === 'lotus-charm' && combat.enemy.hp > 0) {
-        combat.enemy.block += 28;
-        inflictTraitChipDamage(run, combat, 7);
-        combat.combatLog.unshift('🌸【忘忧幻花域】迷乱共鸣，震伤你 7 点并替宝花凝结 28 点花盾！');
+        combat.enemy.block += 20;
+        inflictTraitChipDamage(run, combat, 5);
+        combat.combatLog.unshift('🌸【忘忧幻花域】迷乱共鸣，震伤你 5 点并替宝花凝结 20 点花盾！');
       }
 
       if (combat.nextResonanceDouble) {
@@ -774,7 +1057,8 @@ function applyEffectBundle(
       } else if (res.name.startsWith('木火相生')) {
         damageMultiplier = 1.5;
         if (combat.enemy.poison > 0) {
-          dealDamageToEnemy(run, combat, combat.enemy.poison, true);
+          const pd = dealDamageToEnemy(run, combat, combat.enemy.poison, true);
+          triggerVenomSiphonIfAny(run, combat, pd);
         }
         if (run.lineage === 'alchemy') {
           addPoisonToEnemy(run, combat, 3);
@@ -802,7 +1086,7 @@ function applyEffectBundle(
           combat.peacockQiTriggerCount = (combat.peacockQiTriggerCount ?? 0) + 1;
           combat.qi += 1;
         }
-        dealDamageToEnemy(run, combat, Math.round(14 * worldMult), true);
+        dealDamageToEnemy(run, combat, Math.round(15 * worldMult), true);
         combat.combatLog.unshift('🦚【五色孔雀法相】响应共鸣：轰出五色神光！');
       }
 
@@ -828,6 +1112,11 @@ function applyEffectBundle(
       addBlockToPlayer(run, combat, Math.round(blockAmt * 0.6));
     }
   }
+  if (effect.doubleBlock && combat.block > 0) {
+    const capAdd = Math.min(combat.block, Math.round(90 * worldMult));
+    combat.block += capAdd;
+    combat.combatLog.unshift(`🛡️ 乾坤叠嶂激发：护体罡气倍增 +${capAdd}！`);
+  }
   if (effect.retainBlock) combat.retainBlockThisTurn = true;
 
   let extraDmg = 0;
@@ -835,11 +1124,14 @@ function applyEffectBundle(
     const curses = combat.hand.filter((c) => getCardDef(c.defId).type === 'curse');
     combat.hand = combat.hand.filter((c) => getCardDef(c.defId).type !== 'curse');
     combat.exhaustPile.push(...curses);
-    onCardsExhausted(run, combat, curses.length);
+    onCardsExhausted(run, combat, curses.length, rng);
     extraDmg += curses.length * (effect.damagePerExhaustedCurse ?? 14);
   }
   if (effect.damagePerExhausted) {
     extraDmg += combat.exhaustPile.length * effect.damagePerExhausted;
+  }
+  if (effect.damagePerCardPlayed) {
+    extraDmg += Math.max(0, combat.cardsPlayedThisTurn - 1) * effect.damagePerCardPlayed;
   }
   if (effect.detonateAllArrays && combat.arrays.length > 0) {
     const count = combat.arrays.length;
@@ -849,15 +1141,21 @@ function applyEffectBundle(
     combat.combatLog.unshift(`💥 引爆 ${count} 座阵盘，返还 ${count} 点真元！`);
   }
 
+  const intentScale = run.supremeLaw === 'supreme-sword' ? 2 : 1;
   let baseDmg = Math.round(((effect.damage ?? 0) + extraDmg) * worldMult);
   if (effect.damagePerBlock) {
     baseDmg += Math.floor(combat.block * effect.damagePerBlock);
   }
   if (effect.consumeSwordIntent && combat.swordIntent > 0) {
-    baseDmg += Math.round(combat.swordIntent * (effect.damagePerSwordIntent ?? 6) * worldMult);
+    baseDmg += Math.round(combat.swordIntent * (effect.damagePerSwordIntent ?? 6) * intentScale * worldMult);
     combat.swordIntent = 0;
+  } else if (!effect.consumeSwordIntent && effect.damagePerSwordIntent && combat.swordIntent > 0) {
+    baseDmg += Math.round(combat.swordIntent * effect.damagePerSwordIntent * intentScale * worldMult);
   } else if (baseDmg > 0 && (sourceElement === 'metal' || sourceElement === 'thunder')) {
-    baseDmg += Math.round(combat.swordIntent * worldMult);
+    baseDmg += Math.round(combat.swordIntent * intentScale * worldMult);
+  }
+  if (effect.lowHpBonusMult && run.hp <= run.maxHp * 0.5) {
+    baseDmg = Math.round(baseDmg * effect.lowHpBonusMult);
   }
 
   const hits = effect.xCost && effect.xHitsBase !== undefined
@@ -886,15 +1184,25 @@ function applyEffectBundle(
     healPlayerInCombat(run, combat, Math.round(effect.heal * worldMult));
   }
   if (effect.gainQi) combat.qi += effect.gainQi;
-  if (effect.draw) drawCards(run, combat, effect.draw, rng);
+  if (effect.draw) drawCards(run, combat, effect.draw, rng, true);
   if (effect.swordIntent) combat.swordIntent += effect.swordIntent;
+  if (effect.doubleSwordIntent && combat.swordIntent > 0) {
+    combat.swordIntent = Math.min(40, combat.swordIntent * 2);
+    combat.combatLog.unshift(`⚔️ 藏锋出鞘：剑意翻倍暴涨至 ${combat.swordIntent} 层！`);
+  }
 
   if (effect.poison) addPoisonToEnemy(run, combat, effect.poison);
+  if (effect.multiplyPoison && combat.enemy.poison > 0) {
+    combat.enemy.poison = Math.min(999, Math.round(combat.enemy.poison * effect.multiplyPoison));
+    run.stats.maxPoisonApplied = Math.max(run.stats.maxPoisonApplied ?? 0, combat.enemy.poison);
+    combat.combatLog.unshift(`🧪 百蛊催毒：敌方丹毒倍增至 ${combat.enemy.poison} 层！`);
+  }
   if (effect.xPoisonDetonate) {
     const times = xVal + 1;
     for (let i = 0; i < times && combat.enemy.hp > 0; i++) {
       if (combat.enemy.poison > 0) {
-        dealDamageToEnemy(run, combat, combat.enemy.poison, true);
+        const pd = dealDamageToEnemy(run, combat, combat.enemy.poison, true);
+        triggerVenomSiphonIfAny(run, combat, pd);
       }
       if (effect.heal) healPlayerInCombat(run, combat, Math.round(effect.heal * worldMult));
     }
@@ -902,6 +1210,7 @@ function applyEffectBundle(
   } else if (effect.detonatePoison && combat.enemy.poison > 0) {
     for (let i = 0; i < effect.detonatePoison && combat.enemy.hp > 0; i++) {
       const pDmg = dealDamageToEnemy(run, combat, combat.enemy.poison, true);
+      triggerVenomSiphonIfAny(run, combat, pDmg);
       combat.combatLog.unshift(`丹毒引爆！造成 ${pDmg} 点剧毒穿甲伤。`);
     }
   }
@@ -919,6 +1228,10 @@ function applyEffectBundle(
       existing.blockPerTurn += bpt;
       existing.poisonPerTurn += ppt;
     } else {
+      const maxArrays = hasRelicHook(run, 'array-overclock') > 0 ? 2 : 6;
+      if (combat.arrays.length >= maxArrays) {
+        combat.arrays.shift();
+      }
       combat.arrays.push({
         id: effect.arrayPower.id,
         name: effect.arrayPower.name,
@@ -927,6 +1240,9 @@ function applyEffectBundle(
         poisonPerTurn: ppt,
       });
     }
+    if (hasSecondaryMethod(run, 'method-array-sword')) {
+      combat.swordIntent += 3;
+    }
     combat.combatLog.unshift(`阵成！【${effect.arrayPower.name}】开始运转。`);
   }
 
@@ -934,12 +1250,28 @@ function applyEffectBundle(
     for (const defId of effect.addCardsToHand) {
       if (combat.hand.length >= HAND_LIMIT) break;
       run.uidCounter += 1;
-      combat.hand.push({ uid: `gen-${run.uidCounter}`, defId, upgraded: run.act >= 4 });
+      combat.hand.push({ uid: `gen-${run.uidCounter}`, defId, upgraded: run.stage >= 2 });
+    }
+  }
+  if (effect.addCurseToHand && !opts.isEcho) {
+    for (let i = 0; i < 2; i++) {
+      run.uidCounter += 1;
+      const curInst: CardInstance = { uid: `curh-${run.uidCounter}`, defId: effect.addCurseToHand, upgraded: false };
+      if (tryIncinerateCurse(run, combat, curInst, rng)) {
+        drawCards(run, combat, 1, rng);
+      } else if (combat.hand.length < HAND_LIMIT) {
+        combat.hand.push(curInst);
+      } else {
+        combat.discardPile.push(curInst);
+      }
     }
   }
   if (effect.addCurseToDiscard && !opts.isEcho) {
     run.uidCounter += 1;
-    combat.discardPile.push({ uid: `cur-${run.uidCounter}`, defId: effect.addCurseToDiscard, upgraded: false });
+    const curInst: CardInstance = { uid: `cur-${run.uidCounter}`, defId: effect.addCurseToDiscard, upgraded: false };
+    if (!tryIncinerateCurse(run, combat, curInst, rng)) {
+      combat.discardPile.push(curInst);
+    }
   }
 
   if (opts.enchant === 'leech-life') healPlayerInCombat(run, combat, Math.round(4 * worldMult));
@@ -970,7 +1302,7 @@ function applyEffectBundle(
       if (combat.enemy.tier !== 'normal') {
         run.maxHp += 2;
       }
-      run.hp = Math.min(run.maxHp, run.hp + 4);
+      run.hp = Math.min(run.maxHp, run.hp + 5);
     }
     const beads = hasRelicHook(run, 'maxhp-leech-kill');
     if (beads > 0) {
@@ -992,7 +1324,7 @@ export function playCard(run: RunState, cardUid: string): RunState {
   const def = getCardDef(inst.defId);
   const effect = getCardEffect(inst);
   const isX = Boolean(effect.xCost);
-  const cost = getCardCost(inst);
+  const cost = getCardCost(inst, nextRun);
   if (!isX && combat.qi < cost) return run;
 
   const rng = new SeededRng(nextRun.rngState);
@@ -1000,7 +1332,8 @@ export function playCard(run: RunState, cardUid: string): RunState {
   const xSpent = isX ? combat.qi : 0;
   const spentQi = isX ? xSpent : cost;
   combat.qi = isX ? 0 : combat.qi - cost;
-  combat.qiSpentThisTurn = (combat.qiSpentThisTurn ?? 0) + spentQi;
+  const prevSpent = combat.qiSpentThisTurn ?? 0;
+  combat.qiSpentThisTurn = prevSpent + spentQi;
 
   combat.hand.splice(idx, 1);
   combat.cardsPlayedThisTurn += 1;
@@ -1009,6 +1342,20 @@ export function playCard(run: RunState, cardUid: string): RunState {
     nextRun.stats.maxCardsInSingleTurn ?? 0,
     combat.cardsPlayedThisTurn,
   );
+
+  // 吞噬大道：每回合首张 ≥2 费牌返还 2 点仙灵力并吸敌 18 血化盾
+  if (nextRun.supremeLaw === 'supreme-devour' && spentQi >= 2 && prevSpent < 2 && combat.enemy.hp > 0) {
+    combat.qi += 2;
+    dealDamageToEnemy(nextRun, combat, 18, true);
+    addBlockToPlayer(nextRun, combat, 18, false);
+    combat.combatLog.unshift('🌀【吞噬大道】首张重招吞界：返还 2 点仙灵力并吞噬 18 点敌血化罡！');
+  }
+
+  // 0费牌响应辅修《百草御剑真解》
+  if (spentQi === 0 && !isX && hasSecondaryMethod(nextRun, 'method-pill-sword') && combat.enemy.hp > 0) {
+    combat.swordIntent += 1;
+    dealDamageToEnemy(nextRun, combat, Math.round(5 * worldMult), true);
+  }
 
   const fTrait = combat.enemy.trait;
   if ((fTrait?.id === 'anti-skill' || fTrait?.id === 'time-river-lord') && def.type === 'skill') {
@@ -1027,8 +1374,8 @@ export function playCard(run: RunState, cardUid: string): RunState {
   }
   if (fTrait?.id === 'spirit-eye-pierce' && def.type === 'defense') {
     combat.enemy.strength += fTrait.value;
-    combat.block = Math.max(0, combat.block - 12);
-    combat.combatLog.unshift('👁【灵目破防】看破守势，奇摩子杀意 +5 并震散 12 点护盾！');
+    combat.block = Math.max(0, combat.block - 10);
+    combat.combatLog.unshift('👁【灵目破防】看破守势，奇摩子杀意提升并震散 10 点护盾！');
   }
   if (fTrait?.id === 'nine-suns-scorch' && spentQi >= 2) {
     inflictTraitChipDamage(nextRun, combat, fTrait.value);
@@ -1036,9 +1383,9 @@ export function playCard(run: RunState, cardUid: string): RunState {
   }
   if (fTrait?.id === 'static-overload' && (combat.qiSpentThisTurn ?? 0) >= 4 && !combat.staticOverloadTriggeredThisTurn) {
     combat.staticOverloadTriggeredThisTurn = true;
-    combat.enemy.block += fTrait.value;
-    inflictTraitChipDamage(nextRun, combat, 6);
-    combat.combatLog.unshift(`⚡【狂雷感电】夔牛感电获 ${fTrait.value} 点雷盾并反劈 6 点雷伤！`);
+    combat.enemy.block += 18;
+    inflictTraitChipDamage(nextRun, combat, 5);
+    combat.combatLog.unshift('⚡【狂雷感电】夔牛感电获 18 点雷盾并反劈 5 点雷伤！');
   }
   if (fTrait?.id === 'frost-crystal-domain' && combat.frostQiFrozen && combat.cardsPlayedThisTurn >= 2) {
     combat.frostQiFrozen = false;
@@ -1071,11 +1418,46 @@ export function playCard(run: RunState, cardUid: string): RunState {
     }
   }
 
+  // 毁灭雷道（supreme-thunder）：每次打出攻击或阵盘引落 20 点穿甲仙雷
+  if (nextRun.supremeLaw === 'supreme-thunder' && (def.type === 'attack' || def.type === 'array') && combat.enemy.hp > 0) {
+    dealDamageToEnemy(nextRun, combat, 20, true);
+    if ((combat.attacksPlayedThisTurn ?? 0) <= 2) combat.enemy.vulnerable += 1;
+    combat.combatLog.unshift('⚡【九天都篆雷道】引落 20 点穿甲仙雷！');
+  }
+
+  // 摩诃雷海地域天道（act === 6）：每第 4 张牌引落 18 点狂雷并获 6 护罡
+  if (nextRun.act === 6 && combat.cardsPlayedThisTurn % 4 === 0 && combat.enemy.hp > 0) {
+    dealDamageToEnemy(nextRun, combat, 18, true);
+    addBlockToPlayer(nextRun, combat, 6);
+    combat.combatLog.unshift('🌩️【摩诃雷海 · 狂雷淬道】轰落 18 点狂雷并凝结雷罡！');
+  }
+
+  // 【万宝乾坤连环囊】（fifth-card-echo）：每回合第 5 张牌回 1 真元并追加结算 1 次！
+  if (
+    hasRelicHook(nextRun, 'fifth-card-echo') > 0 &&
+    combat.cardsPlayedThisTurn === 5 &&
+    def.type !== 'curse' &&
+    combat.enemy.hp > 0
+  ) {
+    combat.qi += 1;
+    combat.combatLog.unshift(`🎒【万宝乾坤连环囊】第 5 牌连环激发：真元 +1 并重演「${getCardDisplayName(inst)}」！`);
+    applyEffectBundle(nextRun, combat, effect, rng, def.element, {
+      isCard: true,
+      xValue: xSpent,
+      enchant: inst.enchant,
+      sourceName: `乾坤重影·${getCardDisplayName(inst)}`,
+      isEcho: true,
+    });
+  }
+
+  const corruptedSkillExhaust = def.type === 'skill' && hasRelicHook(nextRun, 'corrupt-skills') > 0;
+
   if (
     nextRun.supremeLaw === 'supreme-time' &&
     combat.turn % 2 === 1 &&
     !combat.firstNonExhaustEchoDone &&
     !def.exhaust &&
+    !corruptedSkillExhaust &&
     def.type !== 'array' &&
     def.type !== 'curse' &&
     combat.enemy.hp > 0
@@ -1108,17 +1490,17 @@ export function playCard(run: RunState, cardUid: string): RunState {
     combat.combatLog.unshift(`天道法则【一剑生万法】降下 ${casDmg} 点穿甲飞剑！`);
   }
 
-  if (def.exhaust || def.type === 'array') {
+  if (def.exhaust || corruptedSkillExhaust || def.type === 'array') {
     combat.exhaustPile.push(inst);
-    if (def.exhaust) onCardsExhausted(nextRun, combat, 1);
+    if (def.exhaust || corruptedSkillExhaust) onCardsExhausted(nextRun, combat, 1, rng);
   } else {
     combat.discardPile.push(inst);
   }
 
   if (combat.enemy.hp > 0 && fTrait?.id === 'purple-thunder-chain' && combat.cardsPlayedThisTurn === 5) {
     combat.drawLockedThisTurn = true;
-    inflictTraitChipDamage(nextRun, combat, fTrait.value);
-    combat.combatLog.unshift(`⛓️【紫霄锁神链】第 5 牌引落 ${fTrait.value} 点紫雷，本回合额外抽牌已封锁！`);
+    inflictTraitChipDamage(nextRun, combat, 10);
+    combat.combatLog.unshift('⛓️【紫霄锁神链】第 5 牌引落 10 点紫雷，本回合额外抽牌已封锁！');
   }
   if (combat.enemy.hp > 0 && fTrait?.id === 'time-stasis' && combat.cardsPlayedThisTurn >= fTrait.value) {
     combat.turnLocked = true;
@@ -1152,8 +1534,8 @@ export function useConsumable(run: RunState, slotIdx: number): RunState {
 
   if (combat.enemy.trait?.id === 'celestial-shackle' && !combat.shackleTriggeredThisTurn) {
     combat.shackleTriggeredThisTurn = true;
-    inflictTraitChipDamage(nextRun, combat, combat.enemy.trait.value);
-    combat.combatLog.unshift(`⚖【镇狱禁宝律】动用丹符引落 ${combat.enemy.trait.value} 点镇狱雷罚！`);
+    inflictTraitChipDamage(nextRun, combat, 12);
+    combat.combatLog.unshift('⚖【镇狱禁宝律】动用丹符引落 12 点镇狱雷罚！');
   }
 
   const pillAmp =
@@ -1202,7 +1584,10 @@ export function useConsumable(run: RunState, slotIdx: number): RunState {
     case 'con-venom-powder': {
       const tox = Math.round(10 * pillAmp);
       addPoisonToEnemy(nextRun, combat, tox);
-      if (combat.enemy.poison > 0) dealDamageToEnemy(nextRun, combat, combat.enemy.poison, true);
+      if (combat.enemy.poison > 0) {
+        const pd = dealDamageToEnemy(nextRun, combat, combat.enemy.poison, true);
+        triggerVenomSiphonIfAny(nextRun, combat, pd);
+      }
       combat.combatLog.unshift('🧪 撒出【九幽腐骨散】：叠毒并引爆毒伤！');
       break;
     }
@@ -1255,8 +1640,8 @@ export function activateTreasure(run: RunState, treasureId: string): RunState {
   combat.treasureCharges[treasureId] = 0;
   if (combat.enemy.trait?.id === 'celestial-shackle' && !combat.shackleTriggeredThisTurn) {
     combat.shackleTriggeredThisTurn = true;
-    inflictTraitChipDamage(nextRun, combat, combat.enemy.trait.value);
-    combat.combatLog.unshift(`⚖【镇狱禁宝律】祭出法宝引落 ${combat.enemy.trait.value} 点镇狱雷罚！`);
+    inflictTraitChipDamage(nextRun, combat, 12);
+    combat.combatLog.unshift('⚖【镇狱禁宝律】祭出法宝引落 12 点镇狱雷罚！');
   }
   const tierMult = 1 + (nextRun.treasureTier ?? 0) * 0.35;
   const scaledEffect: CardEffect = {
@@ -1269,6 +1654,11 @@ export function activateTreasure(run: RunState, treasureId: string): RunState {
   applyEffectBundle(nextRun, combat, scaledEffect, rng, scaledEffect.extraSeal ?? 'none', {
     sourceName: `法宝·${tDef.name}${(nextRun.treasureTier ?? 0) > 0 ? `+${nextRun.treasureTier}` : ''}`,
   });
+
+  if (nextRun.act === 9) {
+    drawCards(nextRun, combat, 1, rng);
+    combat.combatLog.unshift('✨【金源仙器共鸣】法宝余韵额外抽取 1 张牌！');
+  }
 
   if (combat.enemy.hp <= 0) {
     combat.outcome = 'victory';
@@ -1292,21 +1682,34 @@ export function endPlayerTurn(run: RunState): RunState {
   const worldMult = getWorldPowerMultiplier(nextRun.act);
 
   const arrayAmp = 1 + hasRelicHook(nextRun, 'array-echo') / 100;
-  for (const arr of combat.arrays) {
-    if (arr.blockPerTurn > 0) addBlockToPlayer(nextRun, combat, Math.round(arr.blockPerTurn * arrayAmp), false);
-    if (arr.damagePerTurn > 0 && combat.enemy.hp > 0) {
-      dealDamageToEnemy(nextRun, combat, Math.round(arr.damagePerTurn * arrayAmp), false);
-    }
-    if (arr.poisonPerTurn > 0 && combat.enemy.hp > 0) {
-      addPoisonToEnemy(nextRun, combat, Math.round(arr.poisonPerTurn * arrayAmp));
-    }
-    if (hasSecondaryMethod(nextRun, 'method-thunder-array') && combat.enemy.hp > 0) {
-      dealDamageToEnemy(nextRun, combat, Math.round(6 * worldMult), true);
-      pushSeal(combat, 'thunder');
+  const arrayLoops = hasRelicHook(nextRun, 'array-overclock') > 0 ? 2 : 1;
+  for (let loop = 0; loop < arrayLoops; loop++) {
+    for (const arr of combat.arrays) {
+      if (arr.blockPerTurn > 0) addBlockToPlayer(nextRun, combat, Math.round(arr.blockPerTurn * arrayAmp), false);
+      if (arr.damagePerTurn > 0 && combat.enemy.hp > 0) {
+        dealDamageToEnemy(nextRun, combat, Math.round(arr.damagePerTurn * arrayAmp), false);
+      }
+      if (arr.poisonPerTurn > 0 && combat.enemy.hp > 0) {
+        addPoisonToEnemy(nextRun, combat, Math.round(arr.poisonPerTurn * arrayAmp));
+      }
+      if (hasSecondaryMethod(nextRun, 'method-thunder-array') && combat.enemy.hp > 0) {
+        dealDamageToEnemy(nextRun, combat, Math.round(7 * worldMult), true);
+        pushSeal(combat, 'thunder');
+      }
+      if (hasSecondaryMethod(nextRun, 'method-fortress-alchemy') && combat.enemy.hp > 0) {
+        healPlayerInCombat(nextRun, combat, Math.round(3 * worldMult));
+        addPoisonToEnemy(nextRun, combat, 3);
+      }
     }
   }
 
   const foeTrait = combat.enemy.trait;
+  const unspentQiBeforeEnd = combat.qi;
+  if (combat.enemy.hp > 0 && foeTrait?.id === 'forge-heat-wave') {
+    inflictTraitChipDamage(nextRun, combat, foeTrait.value);
+    combat.enemy.strength += 3;
+    combat.combatLog.unshift(`🔥【天工炉火】仙傀喷发熔火热浪灼烧 ${foeTrait.value} 点且杀意 +3！`);
+  }
   if (combat.enemy.hp > 0 && foeTrait?.id === 'nine-suns-scorch' && combat.qi > 0) {
     inflictTraitChipDamage(nextRun, combat, foeTrait.value);
     combat.combatLog.unshift(`☀️【九阳焚仙域】残留未用仙灵力引火灼烧 ${foeTrait.value} 点！`);
@@ -1319,15 +1722,15 @@ export function endPlayerTurn(run: RunState): RunState {
   if (combat.enemy.hp > 0 && foeTrait?.id === 'soul-parasite') {
     const leftCards = combat.hand.filter((c) => getCardDef(c.defId).type !== 'curse').length;
     if (leftCards > 0) {
-      const sHeal = leftCards * foeTrait.value;
-      postResetEnemyBlock += leftCards * 4;
+      const sHeal = leftCards * 4;
+      postResetEnemyBlock += leftCards * 3;
       combat.enemy.hp = Math.min(combat.enemy.maxHp, combat.enemy.hp + sHeal);
       combat.combatLog.unshift(`👻【玄骨附魂】吸摄 ${leftCards} 张残牌灵气，恢复 ${sHeal} 气血并凝魔盾！`);
     }
   }
   if (combat.enemy.hp > 0 && foeTrait?.id === 'twin-heads' && (combat.enemy.directHitsTakenThisTurn ?? 0) < 2) {
-    combat.enemy.hp = Math.min(combat.enemy.maxHp, combat.enemy.hp + foeTrait.value);
-    combat.combatLog.unshift(`👹【双首同心】受击未满 2 次，古魔双首自愈恢复 ${foeTrait.value} 气血！`);
+    combat.enemy.hp = Math.min(combat.enemy.maxHp, combat.enemy.hp + 10);
+    combat.combatLog.unshift('👹【双首同心】受击未满 2 次，古魔双首自愈恢复 10 气血！');
   }
   if (combat.enemy.hp > 0 && foeTrait?.id === 'black-wind-seal' && combat.seals.length > 0) {
     combat.seals.pop();
@@ -1339,6 +1742,7 @@ export function endPlayerTurn(run: RunState): RunState {
   }
   if (combat.enemy.hp > 0 && combat.enemy.poison > 0) {
     const pDmg = dealDamageToEnemy(nextRun, combat, combat.enemy.poison, true);
+    triggerVenomSiphonIfAny(nextRun, combat, pDmg);
     combat.enemy.poison = Math.max(0, combat.enemy.poison - 1);
     combat.combatLog.unshift(`【丹毒】发作，蚀去敌方 ${pDmg} 点气血。`);
   }
@@ -1357,12 +1761,17 @@ export function endPlayerTurn(run: RunState): RunState {
   combat.enemy.phase2WardThisTurn = false;
 
   if (foeTrait?.id === 'swarm-brood') {
-    combat.enemy.hp = Math.min(combat.enemy.maxHp, combat.enemy.hp + foeTrait.value);
-    combat.enemy.block += 40;
-    combat.combatLog.unshift('🪲【虫海繁衍】虫母吞吸元气恢复 50 气血并凝结 40 点新生虫甲！');
+    combat.enemy.hp = Math.min(combat.enemy.maxHp, combat.enemy.hp + 26);
+    combat.enemy.block += 22;
+    combat.combatLog.unshift('🪲【虫海繁衍】虫母吞吸元气恢复 26 气血并凝结 22 点新生虫甲！');
   }
 
-  const intent = getEnemyCurrentIntent(combat.enemy.defId, combat.enemy.intentIdx, combat.enemy.phase2Triggered);
+  const intent = getEnemyCurrentIntent(
+    combat.enemy.defId,
+    combat.enemy.intentIdx,
+    combat.enemy.phase2Triggered,
+    nextRun.act,
+  );
   if (intent) {
     if (intent.block) combat.enemy.block += intent.block;
     if (intent.strengthGain) combat.enemy.strength += intent.strengthGain;
@@ -1385,7 +1794,7 @@ export function endPlayerTurn(run: RunState): RunState {
       const ascDmgBonus = Math.ceil(nextRun.ascension * 1.4 * worldMult);
       const wavePressureBonus =
         foeTrait?.id === 'celestial-pressure' && combat.enemy.tribulationWave
-          ? (combat.enemy.tribulationWave - 1) * foeTrait.value
+          ? (combat.enemy.tribulationWave - 1) * 4
           : 0;
       for (let h = 0; h < hits; h++) {
         let incoming = intent.damage + combat.enemy.strength + ascDmgBonus + wavePressureBonus;
@@ -1403,14 +1812,23 @@ export function endPlayerTurn(run: RunState): RunState {
         const blocked = Math.min(combat.block, incoming);
         combat.block -= blocked;
         if (blocked > 0 && hasSecondaryMethod(nextRun, 'method-thorns-poison')) {
-          addPoisonToEnemy(nextRun, combat, 4);
+          addPoisonToEnemy(nextRun, combat, 5);
         }
 
         const hpLoss = incoming - blocked;
         if (hpLoss > 0) {
-          nextRun.hp = Math.max(0, nextRun.hp - hpLoss);
-          totalTaken += hpLoss;
-          if (nextRun.hp > 0) triggerPhoenixBloodlineIfReady(nextRun, combat);
+          // 九尾天狐幻相：每战首次遭受直接实伤时完全闪避免伤！
+          if (nextRun.trueSpirit === 'spirit-sky-fox' && !combat.foxDodgeUsed) {
+            combat.foxDodgeUsed = true;
+            combat.enemy.weak += 2;
+            combat.enemy.vulnerable += 2;
+            drawCards(nextRun, combat, 2, rng);
+            combat.combatLog.unshift('🦊【九尾天狐幻相】幻影移形避开致命一击，令敌陷入破绽与虚弱！');
+          } else {
+            nextRun.hp = Math.max(0, nextRun.hp - hpLoss);
+            totalTaken += hpLoss;
+            if (nextRun.hp > 0) triggerPhoenixBloodlineIfReady(nextRun, combat);
+          }
         }
 
         if (combat.counterAura > 0 && combat.enemy.hp > 0) {
@@ -1429,8 +1847,8 @@ export function endPlayerTurn(run: RunState): RunState {
         combat.enemy.hp = Math.min(combat.enemy.maxHp, combat.enemy.hp + foeTrait.value);
       }
       if (totalTaken === 0 && foeTrait?.id === 'sunder-fang' && combat.enemy.hp > 0) {
-        combat.enemy.strength += foeTrait.value;
-        combat.combatLog.unshift(`💢【狂战嗜怒】攻势被护盾完封，魔尊暴怒杀意 +${foeTrait.value}！`);
+        combat.enemy.strength += 3;
+        combat.combatLog.unshift('💢【狂战嗜怒】攻势被护盾完封，魔尊暴怒杀意 +3！');
       }
       combat.combatLog.unshift(
         `【${combat.enemy.name}】施展「${intent.label}」${totalTaken > 0 ? `，造成 ${totalTaken} 点实伤！` : '，被你的护体罡气尽数挡下！'}`,
@@ -1442,13 +1860,19 @@ export function endPlayerTurn(run: RunState): RunState {
     if (intent.weak) combat.weak += intent.weak;
     if (intent.addCurse) {
       nextRun.uidCounter += 1;
-      combat.discardPile.push({ uid: `cur-${nextRun.uidCounter}`, defId: intent.addCurse, upgraded: false });
+      const curInst: CardInstance = { uid: `cur-${nextRun.uidCounter}`, defId: intent.addCurse, upgraded: false };
+      if (!tryIncinerateCurse(nextRun, combat, curInst, rng)) {
+        combat.discardPile.push(curInst);
+      }
     }
   }
   if (foeTrait?.id === 'void-turbulence' && combat.turn % 2 === 0 && combat.enemy.hp > 0) {
     nextRun.uidCounter += 1;
-    combat.discardPile.push({ uid: `cur-${nextRun.uidCounter}`, defId: 'curse-whisper', upgraded: false });
-    combat.combatLog.unshift('🌀【空间乱流】界面坍缩卷入 1 张【心魔低语】！');
+    const curInst: CardInstance = { uid: `cur-${nextRun.uidCounter}`, defId: 'curse-whisper', upgraded: false };
+    if (!tryIncinerateCurse(nextRun, combat, curInst, rng)) {
+      combat.discardPile.push(curInst);
+      combat.combatLog.unshift('🌀【空间乱流】界面坍缩卷入 1 张【心魔低语】！');
+    }
   }
 
   if (combat.enemy.hp <= 0) {
@@ -1480,7 +1904,7 @@ export function endPlayerTurn(run: RunState): RunState {
   for (const c of combat.hand) {
     if (getCardDef(c.defId).ethereal) {
       combat.exhaustPile.push(c);
-      onCardsExhausted(nextRun, combat, 1);
+      onCardsExhausted(nextRun, combat, 1, rng);
     } else {
       combat.discardPile.push(c);
     }
@@ -1494,6 +1918,7 @@ export function endPlayerTurn(run: RunState): RunState {
   combat.phoenixTriggeredThisTurn = false;
   combat.peacockQiTriggerCount = 0;
   combat.samsaraQiTriggerCount = 0;
+  combat.deadBranchCountThisTurn = 0;
   combat.qiSpentThisTurn = 0;
   combat.staticOverloadTriggeredThisTurn = false;
   combat.lastPlayedCardType = null;
@@ -1502,40 +1927,73 @@ export function endPlayerTurn(run: RunState): RunState {
   combat.shackleTriggeredThisTurn = false;
   combat.frostQiFrozen = false;
   combat.firstNonExhaustEchoDone = false;
-  combat.damageBoostPct = 0;
+  if (nextRun.act !== 8) {
+    combat.damageBoostPct = 0;
+  }
   combat.enemyDmgWeakenPct = 0;
   combat.counterAura = Math.floor(combat.counterAura * 0.5);
-  combat.qi = combat.maxQi;
+
+  const conserveCap = hasRelicHook(nextRun, 'conserve-qi');
+  const conservedQi = conserveCap > 0 ? Math.min(conserveCap, unspentQiBeforeEnd) : 0;
+  combat.qi = combat.maxQi + conservedQi;
+
   combat.vulnerable = Math.max(0, combat.vulnerable - 1);
   combat.weak = Math.max(0, combat.weak - 1);
   combat.enemy.vulnerable = Math.max(0, combat.enemy.vulnerable - 1);
   combat.enemy.weak = Math.max(0, combat.enemy.weak - 1);
+
+  // 北寒冥寒地域法则（act === 7）：上回合每留 1 点仙灵力凝结 14 点护罡
+  if (nextRun.act === 7 && unspentQiBeforeEnd > 0) {
+    addBlockToPlayer(nextRun, combat, unspentQiBeforeEnd * 14, false);
+    combat.combatLog.unshift(`❄️【玄冰仙窍】留存仙灵力化为 ${unspentQiBeforeEnd * 14} 点寒晶护罡！`);
+  }
+  // 凌霄天庭混沌天道（act === 10）：每回合初恢复 8 气血
+  if (nextRun.act === 10) {
+    healPlayerInCombat(nextRun, combat, 8);
+  }
 
   if (foeTrait?.id === 'frost-crystal-domain') {
     combat.qi = Math.max(1, combat.qi - 1);
     combat.frostQiFrozen = true;
   }
 
-  // 强敌久战道威渐盛：第 4 回合起每逢双数回合，精英/首领杀意稳步攀升，防止纯叠甲无限拖回合
   if (combat.turn >= 4 && combat.turn % 2 === 0 && combat.enemy.tier !== 'normal') {
-    const enrage = Math.max(2, Math.round(2.2 * worldMult));
+    const enrage = Math.max(2, Math.round(2 * worldMult));
     combat.enemy.strength += enrage;
     combat.combatLog.unshift(`🔥 久战道威攀升：【${combat.enemy.name}】杀意永久 +${enrage}！`);
   }
 
   if (!combat.retainBlockThisTurn) {
-    const retainHalf = hasRelicHook(nextRun, 'block-retain-half');
-    if (retainHalf > 0) {
-      combat.block = Math.min(Math.round(35 * worldMult), Math.floor(combat.block * 0.5));
+    const retainHalf = hasRelicHook(nextRun, 'block-retain-half') > 0 || nextRun.trueSpirit === 'spirit-xuanwu';
+    if (retainHalf) {
+      combat.block = Math.min(Math.round(40 * worldMult), Math.floor(combat.block * 0.5));
     } else if (nextRun.lineage === 'array') {
-      combat.block = Math.min(Math.round(8 * worldMult), combat.block);
+      combat.block = Math.min(Math.round(9 * worldMult), combat.block);
     } else {
       combat.block = 0;
     }
   } else {
-    combat.block = Math.min(Math.round(65 * worldMult), combat.block);
+    combat.block = Math.min(Math.round(70 * worldMult), combat.block);
   }
   combat.retainBlockThisTurn = false;
+
+  // 北冥玄武真灵：回合初按当前护罡 30% 震击敌方
+  if (nextRun.trueSpirit === 'spirit-xuanwu' && combat.block > 0 && combat.enemy.hp > 0) {
+    const xwDmg = Math.max(2, Math.round(combat.block * 0.3));
+    dealDamageToEnemy(nextRun, combat, xwDmg, false);
+    combat.combatLog.unshift(`🐢【北冥玄武圣甲】护罡震荡轰出 ${xwDmg} 点玄冰冲击！`);
+  }
+  // 五爪金龙皇血：第 3、5 回合额外元气与护罡
+  if (nextRun.trueSpirit === 'spirit-dragon' && (combat.turn === 3 || combat.turn === 5)) {
+    combat.qi += 1;
+    addBlockToPlayer(nextRun, combat, 12);
+    combat.combatLog.unshift('🐉【五爪金龙皇血】龙威勃发：元气 +1，护罡 +12！');
+  }
+  // 造化大道：每回合初施加 9 丹毒并回 8 血
+  if (nextRun.supremeLaw === 'supreme-creation' && combat.enemy.hp > 0) {
+    addPoisonToEnemy(nextRun, combat, 9);
+    healPlayerInCombat(nextRun, combat, 8);
+  }
 
   const perTurnBlk = Math.min(16, hasRelicHook(nextRun, 'turn-start-block'));
   if (perTurnBlk > 0) addBlockToPlayer(nextRun, combat, perTurnBlk);
@@ -1571,18 +2029,17 @@ export function endPlayerTurn(run: RunState): RunState {
     }
   }
   if (foeTrait?.id === 'time-river-lord' && combat.turn % 3 === 0) {
-    combat.enemy.hp = Math.min(combat.enemy.maxHp, combat.enemy.hp + 260);
+    combat.enemy.hp = Math.min(combat.enemy.maxHp, combat.enemy.hp + 180);
     combat.enemy.vulnerable = Math.max(0, combat.enemy.vulnerable - 2);
     combat.enemy.weak = Math.max(0, combat.enemy.weak - 2);
-    combat.combatLog.unshift('⏳【万古光阴逆流】古或今倒流自身时间，回溯恢复 260 气血并洗去负面！');
+    combat.combatLog.unshift('⏳【万古光阴逆流】古或今倒流自身时间，回溯恢复 180 气血并洗去负面！');
   }
 
   if (combat.turn % 2 === 0) {
     const evenQi = hasRelicHook(nextRun, 'even-turn-qi');
     if (evenQi > 0) combat.qi += evenQi;
 
-    // 灵界篇专属环境机制（第 4~6 卷）：双数回合【灵界元气潮汐】！
-    if (nextRun.act >= 4 && nextRun.act <= 6) {
+    if (nextRun.stage === 2) {
       combat.qi += 1;
       for (const tid of nextRun.treasures) {
         const tDef = TREASURES[tid];
@@ -1591,7 +2048,7 @@ export function endPlayerTurn(run: RunState): RunState {
           combat.treasureCharges[tid] = Math.min(cap, (combat.treasureCharges[tid] ?? 0) + 1);
         }
       }
-      combat.enemy.block += Math.round(22 * worldMult);
+      combat.enemy.block += Math.round(16 * worldMult);
       combat.enemy.strength += 2;
       combat.combatLog.unshift('🌌【灵界元气潮汐】涌动：我方元气 +1、法宝充能 +1，敌方凝结灵障且杀意 +2！');
     }
@@ -1617,7 +2074,8 @@ export function endPlayerTurn(run: RunState): RunState {
     combat.block += 6;
   }
 
-  const turnDraw = 5 + (nextRun.supremeLaw === 'supreme-space' ? 1 : 0);
+  const drumPenalty = combat.turn >= 4 && hasRelicHook(nextRun, 'opening-tempest') > 0 ? -1 : 0;
+  const turnDraw = Math.max(3, 5 + (nextRun.supremeLaw === 'supreme-space' ? 1 : 0) + hasRelicHook(nextRun, 'chaos-eye') + drumPenalty);
   drawCards(nextRun, combat, turnDraw, rng);
   combat.combatLog = combat.combatLog.slice(0, 14);
   nextRun.rngState = rng.state;
@@ -1628,12 +2086,21 @@ export function getEnemyCurrentIntent(
   enemyDefId: string,
   intentIdx: number,
   phase2Triggered?: boolean,
+  actOverride?: ActNumber,
 ): EnemyIntent | null {
   const def = ENEMIES[enemyDefId];
   if (!def) return null;
   const list = phase2Triggered && def.phase2 ? def.phase2.intents : def.intents;
   if (list.length === 0) return null;
-  return list[intentIdx % list.length];
+  const raw = list[intentIdx % list.length];
+  const act = actOverride ?? def.act;
+  const { intentFactor, hpFactor } = getParallelScrollFactors(act, 4);
+  return {
+    ...raw,
+    damage: raw.damage ? Math.max(4, Math.round(raw.damage * intentFactor)) : undefined,
+    block: raw.block ? Math.max(5, Math.round(raw.block * hpFactor)) : undefined,
+    strengthGain: raw.strengthGain ? Math.max(1, Math.round(raw.strengthGain * intentFactor)) : undefined,
+  };
 }
 
 function nextIntentIndex(enemyDefId: string, intentIdx: number, phase2Triggered?: boolean): number {

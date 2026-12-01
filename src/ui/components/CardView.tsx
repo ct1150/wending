@@ -99,7 +99,7 @@ export function CardView({
   const def = rawDef ?? getCardDef(instance!.defId);
   const isX = Boolean(def.effect.xCost);
   const isUpgraded = Boolean(instance?.upgraded);
-  const cost = instance ? getCardCost(instance) : def.cost;
+  const cost = instance ? getCardCost(instance, run) : def.cost;
   const name = instance ? getCardDisplayName(instance) : def.name;
   const dyn = getDynamicCardDescription(instance, rawDef, run);
   const enchant = instance?.enchant ? ENCHANTS[instance.enchant] : null;

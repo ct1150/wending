@@ -1,16 +1,16 @@
 import { CARDS, getUnlockedRewardCardPool } from '../content/cards';
 import { CONSUMABLE_LIST, CONSUMABLES } from '../content/consumables';
-import { pickEncounter } from '../content/encounters';
+import { MYSTERY_RELIC_CHEST_EVENT, pickEncounter } from '../content/encounters';
 import { pickEnemyForNode } from '../content/enemies';
 import {
   ACT_REALM_MAP,
+  ACT_TITLES,
   getRootById,
   getWorldByAct,
   LINEAGES,
   ROOTS,
   SUPREME_LAW_LIST,
   TRUE_SPIRIT_LIST,
-  WORLD_INFO,
 } from '../content/lineages';
 import { DAILY_MUTATORS, getTodayDateKey, SECONDARY_METHOD_LIST, SECONDARY_METHODS } from '../content/methods';
 import {
@@ -21,6 +21,7 @@ import {
   LAW_RELIC_LIST,
   RELICS,
   TREASURE_LIST,
+  WARPING_RELIC_LIST,
 } from '../content/treasures';
 import { initCombat } from './combat-engine';
 import { generateActMap, getReachableNodeIds } from './map-generator';
@@ -34,17 +35,27 @@ import type {
   CardDef,
   CardInstance,
   EnchantId,
+  EncounterEffect,
+  HeavenKeyId,
   LineageId,
   MetaSave,
   RelicDef,
   RewardState,
+  RunMode,
   RunState,
   SecondaryMethodId,
   ShopStock,
+  StageNumber,
   SupremeLawId,
   TrueSpiritId,
   WorldId,
 } from './types';
+
+export const HEAVEN_KEY_LABELS: Record<HeavenKeyId, { name: string; icon: string; hint: string }> = {
+  crimson: { name: '赤血秘钥', icon: '🩸', hint: '击败任意【秘境凶煞】或拍卖会【杀人夺宝】获得' },
+  verdant: { name: '青木秘钥', icon: '🌿', hint: '在任意【洞府丹庐】选择「凝练青木秘钥」获得' },
+  golden: { name: '玄金秘钥', icon: '✨', hint: '在【天机迷雾·古宝秘匣】、【仙城坊市】或仙界奇遇获得' },
+};
 
 function hasRelicHook(run: RunState, hook: string): number {
   let total = 0;
@@ -53,6 +64,13 @@ function hasRelicHook(run: RunState, hook: string): number {
     if (def && def.hook === hook) total += def.value;
   }
   return total;
+}
+
+function grantHeavenKey(run: RunState, key: HeavenKeyId): boolean {
+  if (!run.heavenKeys) run.heavenKeys = [];
+  if (run.heavenKeys.includes(key)) return false;
+  run.heavenKeys.push(key);
+  return true;
 }
 
 function grantRelicWithPickupEffect(run: RunState, relicId: string): void {
@@ -78,32 +96,132 @@ export function getDailyChallengeConfig(dateKey = getTodayDateKey()) {
   return { dateKey, seed, mutators: muts, rootId: root.id };
 }
 
-export const STARTING_BLESSINGS: BlessingOption[] = [
+export const ALL_STARTING_BLESSINGS: BlessingOption[] = [
+  // 稳健筑基类 (steady)
   {
     id: 'gold',
+    category: 'steady',
     title: '掌天遗泽 · 灵石充盈',
     costText: '无代价',
-    rewardText: '立即获得 +90 灵石与 1 枚随机【乾坤丹符】',
+    rewardText: '立即获得 +95 灵石与 1 枚随机【乾坤丹符】',
   },
   {
     id: 'purge-two',
+    category: 'steady',
     title: '大衍涤心 · 剑心纯粹',
     costText: '无代价',
-    rewardText: '立即精简删去牌库中 2 张基础牌，永久提升 10 点最大气血',
+    rewardText: '立即精简删去牌库中 2 张基础牌，永久提升 +10 最大气血',
   },
   {
+    id: 'longevity-jade',
+    category: 'steady',
+    title: '长生仙肌 · 道基浑厚',
+    costText: '无代价',
+    rewardText: '永久提升 +18 点最大气血上限，并随机升阶 2 张神通牌',
+  },
+  {
+    id: 'hermit-pouch',
+    category: 'steady',
+    title: '百宝丹囊 · 散修奇备',
+    costText: '无代价',
+    rewardText: '丹符袋上限直接扩至 4 格，并装满 3 枚随机奇丹灵符！',
+  },
+  {
+    id: 'palm-vial-ripen',
+    category: 'steady',
+    title: '绿液灌顶 · 先天催熟',
+    costText: '无代价',
+    rewardText: '随机将牌库 3 张牌升至满阶（+），并获 1 份随机【附魔灵材】',
+  },
+
+  // 进取博弈类 (bold)
+  {
     id: 'gamble-relic',
+    category: 'bold',
     title: '逆天豪赌 · 献祭本源',
-    costText: '代价：扣除 14 点最大气血上限',
+    costText: '代价：扣除 12 点最大气血上限',
     rewardText: '立即获得 1 件随机【古宝遗物】+ 1 份【附魔灵材】',
   },
   {
     id: 'mythic-treasure',
+    category: 'bold',
     title: '重铸本命 · 先天玄天仙器',
     costText: '代价：交出初始本命法宝',
-    rewardText: '直接换取 1 件【绝世神话本命法宝】（定义整局流派！）',
+    rewardText: '直接换取 1 件【绝世神话本命法宝】（定义整局打法！）',
+  },
+  {
+    id: 'blood-pact-wealth',
+    category: 'bold',
+    title: '劫修横财 · 喋血万金',
+    costText: '代价：损耗当前 18 点气血，塞入 1 张【心魔低语】',
+    rewardText: '暴富获得 +185 灵石，且获得古宝【赫连黄金商令】（按存款增伤）！',
+  },
+  {
+    id: 'ancient-mythic-scroll',
+    category: 'bold',
+    title: '仙人残卷 · 偷学禁术',
+    costText: '代价：扣除 10 点最大气血上限',
+    rewardText: '开局直接领悟 1 张本道统【传世暗金神通】（已升阶+）！',
+  },
+  {
+    id: 'spirit-egg-companion',
+    category: 'bold',
+    title: '灵兽携行 · 饲虫养道',
+    costText: '代价：扣除 8 点最大气血上限喂养灵卵',
+    rewardText: '开局携带【噬金虫卵】与【啼魂冥兽】双因果种，飞升灵界瞬间双双破壳助战！',
+  },
+  {
+    id: 'enchant-master',
+    category: 'bold',
+    title: '百造真传 · 灵材满袖',
+    costText: '代价：初始灵石归零',
+    rewardText: '立即获得 3 份不同【附魔灵材】，并随机给 2 张牌打上永久附魔！',
+  },
+  {
+    id: 'heaven-key-pioneer',
+    category: 'bold',
+    title: '问鼎先驱 · 天门觅踪',
+    costText: '代价：损耗 10 点当前气血',
+    rewardText: '开局直接持有【✨ 掌天玄金秘钥】与 1 枚【掌天道果信物】！',
+  },
+
+  // 颠覆规则天胡类 (wild)
+  {
+    id: 'pandora-recast',
+    category: 'wild',
+    title: '大衍天变 · 脱胎换骨（潘多拉重铸）',
+    costText: '狂野变数：彻底告别平庸基础牌！',
+    rewardText: '将牌库中【全部初始基础攻防牌】随机重铸为本道统正式高阶神通！',
+  },
+  {
+    id: 'dual-school-start',
+    category: 'wild',
+    title: '绝代双修 · 兼通异派',
+    costText: '代价：扣除 8 点最大气血上限',
+    rewardText: '第 1 幕开局立即自选 1 门异派【辅修心法】并赠 1 张跨系稀有牌！',
+  },
+  {
+    id: 'chaos-warping-relic',
+    category: 'wild',
+    title: '混沌魔胎 · 邪道奇物降世',
+    costText: '代价：扣除 14 点最大气血上限',
+    rewardText: '开局直接赐予 1 件【改写底层规则型邪道奇物】（腐化/枯枝/幻世瞳等）！',
+  },
+  {
+    id: 'minimalist-blade',
+    category: 'wild',
+    title: '孤鸿一剑 · 极简证道',
+    costText: '代价：初始灵石归零',
+    rewardText: '直接删去 3 张基础牌，并获赠奇物【孤鸿无尘剑佩】（牌库≤14张攻防+50%）！',
   },
 ];
+
+export function rollStartingBlessings(rng: SeededRng): BlessingOption[] {
+  const steadies = rng.shuffle(ALL_STARTING_BLESSINGS.filter((b) => b.category === 'steady'));
+  const bolds = rng.shuffle(ALL_STARTING_BLESSINGS.filter((b) => b.category === 'bold'));
+  const wilds = rng.shuffle(ALL_STARTING_BLESSINGS.filter((b) => b.category === 'wild'));
+  return [steadies[0], bolds[0], bolds[1], wilds[0]];
+}
 
 export function createNewRun(params: {
   name: string;
@@ -112,6 +230,7 @@ export function createNewRun(params: {
   seed: number;
   ascension: number;
   meta: MetaSave;
+  runMode?: RunMode;
   startWorld?: WorldId;
   skipBlessing?: boolean;
   isDailyChallenge?: boolean;
@@ -122,65 +241,71 @@ export function createNewRun(params: {
   const lin = LINEAGES[params.lineage];
   const root = getRootById(params.rootId);
   const muts = params.mutators ?? [];
-  const startWorld: WorldId = params.startWorld ?? 'mortal';
-  const startAct: ActNumber = WORLD_INFO[startWorld].startAct;
+  const runMode: RunMode = params.isDailyChallenge ? 'daily' : (params.runMode ?? 'standard');
+
+  // 第一幕：从人界三张平行地域卷轴 [1, 2, 3] 中随机抽取一张！
+  const firstAct = rng.pick<ActNumber>([1, 2, 3]);
 
   let uid = 1;
-  const upgradeStarter = startWorld !== 'mortal';
   const deck: CardInstance[] = lin.starterDeck.map((defId) => ({
     uid: `c-${uid++}`,
     defId,
-    upgraded: upgradeStarter,
+    upgraded: false,
   }));
 
   const shortCandleLoss = muts.includes('mut-short-candle') ? 18 : 0;
-  const worldBonusHp = startWorld === 'immortal' ? 265 : startWorld === 'spirit' ? 115 : 0;
   const maxHp = Math.max(
-    35,
-    lin.baseHp + (root.bonusMaxHp ?? 0) + worldBonusHp - params.ascension * 3 - shortCandleLoss,
+    36,
+    lin.baseHp + (root.bonusMaxHp ?? 0) - params.ascension * 3 - shortCandleLoss,
   );
-  const baseQi = startWorld === 'immortal' ? 5 : startWorld === 'spirit' ? 4 : 3;
-  const gold = startWorld === 'immortal' ? 260 : startWorld === 'spirit' ? 145 : 55;
-  const map = generateActMap(startAct, rng, params.meta.pastLifeRemnant);
+  const baseQi = 3;
+  const gold = 60;
+  const map = generateActMap(firstAct, rng, params.meta.pastLifeRemnant);
 
   const consumables: string[] = [];
   if (muts.includes('mut-alchemy-boom')) {
     for (let i = 0; i < 3; i++) consumables.push(rng.pick(CONSUMABLE_LIST).id);
   } else {
     consumables.push(rng.pick(['con-heal-pill', 'con-wind-redraw', 'con-frost-talisman']));
-    if (startWorld !== 'mortal') consumables.push('con-revive-doll');
   }
 
+  const blessingOptions = params.skipBlessing ? undefined : rollStartingBlessings(rng);
+
   const run: RunState = {
-    version: 3,
+    version: 4,
     seed: params.seed,
     rngState: rng.state,
     generation: params.meta.totalLives + 1,
     ascension: params.ascension,
+    runMode,
     name: params.name.trim() || '韩立',
     lineage: params.lineage,
     secondaryMethod: null,
     secondSecondaryMethod: null,
     trueSpirit: null,
     supremeLaw: null,
-    startWorld,
+    startWorld: 'mortal',
     treasureTier: 0,
     maxConsumables: 3,
     shaCorruption: 0,
     rootId: root.id,
-    act: startAct,
-    realm: ACT_REALM_MAP[startAct],
+    stage: 1,
+    act: firstAct,
+    routeActs: [firstAct],
+    heavenKeys: [],
+    karmaSeeds: [],
+    realm: ACT_REALM_MAP[firstAct],
     hp: maxHp,
     maxHp,
     baseQi,
     gold,
-    daoTokens: startWorld === 'immortal' ? 2 : startWorld === 'spirit' ? 1 : 0,
+    daoTokens: 0,
     deck,
     treasures: [lin.starterTreasureId],
     relics: [],
     materials: [],
     consumables: consumables.slice(0, 3),
-    blessingOptions: params.skipBlessing ? undefined : STARTING_BLESSINGS,
+    blessingOptions,
     isDailyChallenge: params.isDailyChallenge,
     dailyDate: params.dailyDate,
     mutators: muts,
@@ -209,49 +334,21 @@ export function createNewRun(params: {
     uidCounter: uid,
   };
 
-  // 若直接从【灵界篇】或【仙界篇】开局，自动配齐前界成型的精锐牌组、辅修心法、法宝与古宝！
-  if (startWorld === 'spirit' || startWorld === 'immortal') {
-    const availMethods = SECONDARY_METHOD_LIST.filter((m) => m.unlockLineage !== run.lineage);
-    if (availMethods.length > 0) run.secondaryMethod = rng.pick(availMethods).id;
-
-    const bonusCardCount = startWorld === 'immortal' ? 6 : 4;
-    const bonusCards = rollCardChoices(run, rng, bonusCardCount, undefined, params.meta.achievements);
-    for (const c of bonusCards) {
-      run.uidCounter += 1;
-      run.deck.push({ uid: `c-${run.uidCounter}`, defId: c.id, upgraded: true });
-    }
-    if (startWorld === 'immortal') {
-      const mythicPick = rollCardChoices(run, rng, 2, 'mythic', params.meta.achievements);
-      for (const mc of mythicPick) {
-        run.uidCounter += 1;
-        run.deck.push({ uid: `c-${run.uidCounter}`, defId: mc.id, upgraded: true });
-      }
-    }
-    const relicPool = rng.shuffle(getUnlockedRelicList(params.meta.achievements, startAct));
-    for (const r of relicPool.slice(0, startWorld === 'immortal' ? 5 : 3)) {
-      grantRelicWithPickupEffect(run, r.id);
-    }
-    run.materials.push(rng.pick(ENCHANT_LIST).id);
-
-    if (startWorld === 'immortal') {
-      run.treasures = [rng.pick(getMythicTreasures()).id];
-      run.treasureTier = 2;
-      for (const lr of rng.shuffle(LAW_RELIC_LIST).slice(0, 2)) {
-        grantRelicWithPickupEffect(run, lr.id);
-      }
-      run.trueSpirit = rng.pick(TRUE_SPIRIT_LIST).id;
-    }
-
-    if (params.skipBlessing) {
-      if (!run.trueSpirit) run.trueSpirit = rng.pick(TRUE_SPIRIT_LIST).id;
-      if (startWorld === 'immortal') run.supremeLaw = rng.pick(SUPREME_LAW_LIST).id;
-    }
-  }
-
   if (muts.includes('mut-short-candle')) {
     run.gold += 100;
-    const pool = getUnlockedRelicList(params.meta.achievements, startAct).filter((r) => !run.relics.includes(r.id));
+    const pool = getUnlockedRelicList(params.meta.achievements, firstAct).filter((r) => !run.relics.includes(r.id));
     for (const r of rng.shuffle(pool).slice(0, 2)) grantRelicWithPickupEffect(run, r.id);
+  }
+  if (muts.includes('mut-chaos-snecko')) {
+    grantRelicWithPickupEffect(run, 'rel-chaos-eye');
+  }
+  if (muts.includes('mut-corrupt-branch')) {
+    grantRelicWithPickupEffect(run, 'rel-corrupt-tome');
+    grantRelicWithPickupEffect(run, 'rel-dead-branch');
+  }
+  if (muts.includes('mut-pioneer-keys')) {
+    run.daoTokens += 1;
+    grantHeavenKey(run, rng.pick<HeavenKeyId>(['crimson', 'verdant', 'golden']));
   }
 
   run.rngState = rng.state;
@@ -259,76 +356,197 @@ export function createNewRun(params: {
   return run;
 }
 
+function transformStarterCardsInDeck(run: RunState, rng: SeededRng, maxCount: number, achievements: string[] = []): number {
+  const pool = getUnlockedRewardCardPool(achievements).filter(
+    (c) => c.lineage === run.lineage || c.lineage === 'neutral',
+  );
+  if (pool.length === 0) return 0;
+  let transformed = 0;
+  for (let i = 0; i < run.deck.length && transformed < maxCount; i++) {
+    const inst = run.deck[i];
+    if (CARDS[inst.defId]?.rarity === 'starter') {
+      const replacement = rng.pick(pool);
+      run.uidCounter += 1;
+      run.deck[i] = {
+        uid: `recast-${run.uidCounter}`,
+        defId: replacement.id,
+        upgraded: inst.upgraded,
+        enchant: inst.enchant,
+      };
+      transformed += 1;
+    }
+  }
+  return transformed;
+}
+
+function upgradeRandomCardsInDeck(run: RunState, rng: SeededRng, count: number): number {
+  const candidates = rng.shuffle(
+    run.deck.filter((c) => !c.upgraded && CARDS[c.defId]?.type !== 'curse'),
+  );
+  let upgraded = 0;
+  for (const target of candidates.slice(0, count)) {
+    const inDeck = run.deck.find((d) => d.uid === target.uid);
+    if (inDeck) {
+      inDeck.upgraded = true;
+      upgraded += 1;
+    }
+  }
+  return upgraded;
+}
+
 export function chooseStartingBlessing(run: RunState, optionId: BlessingOption['id'], meta?: MetaSave): RunState {
   if (run.phase !== 'blessing') return run;
   const nextRun: RunState = structuredClone(run);
   const rng = new SeededRng(nextRun.rngState);
+  const achievements = meta?.achievements ?? [];
 
-  if (optionId === 'gold') {
-    nextRun.gold += 90;
-    if (nextRun.consumables.length < 3) nextRun.consumables.push(rng.pick(CONSUMABLE_LIST).id);
-  } else if (optionId === 'purge-two') {
-    let removed = 0;
-    nextRun.deck = nextRun.deck.filter((c) => {
-      if (removed < 2 && CARDS[c.defId]?.rarity === 'starter') {
-        removed += 1;
-        return false;
+  switch (optionId) {
+    case 'gold': {
+      nextRun.gold += 95;
+      if (nextRun.consumables.length < (nextRun.maxConsumables ?? 3)) {
+        nextRun.consumables.push(rng.pick(CONSUMABLE_LIST).id);
       }
-      return true;
-    });
-    nextRun.maxHp += 10;
-    nextRun.hp += 10;
-  } else if (optionId === 'gamble-relic') {
-    nextRun.maxHp = Math.max(30, nextRun.maxHp - 14);
-    nextRun.hp = Math.min(nextRun.hp, nextRun.maxHp);
-    const rel = pickNewRelic(nextRun, rng, meta?.achievements);
-    if (rel) grantRelicWithPickupEffect(nextRun, rel.id);
-    nextRun.materials.push(rng.pick(ENCHANT_LIST).id);
-  } else if (optionId === 'mythic-treasure') {
-    const mythics = getMythicTreasures();
-    nextRun.treasures = [rng.pick(mythics).id];
+      break;
+    }
+    case 'purge-two': {
+      let removed = 0;
+      nextRun.deck = nextRun.deck.filter((c) => {
+        if (removed < 2 && CARDS[c.defId]?.rarity === 'starter') {
+          removed += 1;
+          return false;
+        }
+        return true;
+      });
+      nextRun.maxHp += 10;
+      nextRun.hp += 10;
+      break;
+    }
+    case 'longevity-jade': {
+      nextRun.maxHp += 18;
+      nextRun.hp += 18;
+      upgradeRandomCardsInDeck(nextRun, rng, 2);
+      break;
+    }
+    case 'hermit-pouch': {
+      nextRun.maxConsumables = 4;
+      while (nextRun.consumables.length < 3) {
+        nextRun.consumables.push(rng.pick(CONSUMABLE_LIST).id);
+      }
+      break;
+    }
+    case 'palm-vial-ripen': {
+      upgradeRandomCardsInDeck(nextRun, rng, 3);
+      nextRun.materials.push(rng.pick(ENCHANT_LIST).id);
+      break;
+    }
+    case 'gamble-relic': {
+      nextRun.maxHp = Math.max(30, nextRun.maxHp - 12);
+      nextRun.hp = Math.min(nextRun.hp, nextRun.maxHp);
+      const rel = pickNewRelic(nextRun, rng, achievements);
+      if (rel) grantRelicWithPickupEffect(nextRun, rel.id);
+      nextRun.materials.push(rng.pick(ENCHANT_LIST).id);
+      break;
+    }
+    case 'mythic-treasure': {
+      const mythics = getMythicTreasures();
+      nextRun.treasures = [rng.pick(mythics).id];
+      break;
+    }
+    case 'blood-pact-wealth': {
+      nextRun.hp = Math.max(12, nextRun.hp - 18);
+      nextRun.gold += 185;
+      nextRun.uidCounter += 1;
+      nextRun.deck.push({ uid: `c-${nextRun.uidCounter}`, defId: 'curse-whisper', upgraded: false });
+      grantRelicWithPickupEffect(nextRun, 'rel-wealth-tally');
+      break;
+    }
+    case 'ancient-mythic-scroll': {
+      nextRun.maxHp = Math.max(30, nextRun.maxHp - 10);
+      nextRun.hp = Math.min(nextRun.hp, nextRun.maxHp);
+      const mythCard = rollCardChoices(nextRun, rng, 1, 'mythic', achievements)[0];
+      if (mythCard) {
+        nextRun.uidCounter += 1;
+        nextRun.deck.push({ uid: `c-${nextRun.uidCounter}`, defId: mythCard.id, upgraded: true });
+      }
+      break;
+    }
+    case 'spirit-egg-companion': {
+      nextRun.maxHp = Math.max(30, nextRun.maxHp - 8);
+      nextRun.hp = Math.min(nextRun.hp, nextRun.maxHp);
+      nextRun.karmaSeeds.push(
+        { id: 'egg-beetle', plantedStage: 1 },
+        { id: 'egg-tihun', plantedStage: 1 },
+      );
+      break;
+    }
+    case 'enchant-master': {
+      nextRun.gold = 0;
+      const mats = rng.shuffle(ENCHANT_LIST).slice(0, 3);
+      for (const m of mats) nextRun.materials.push(m.id);
+      const targets = rng.shuffle(nextRun.deck).slice(0, 2);
+      targets.forEach((t, i) => {
+        const d = nextRun.deck.find((x) => x.uid === t.uid);
+        if (d) d.enchant = mats[i % mats.length].id;
+      });
+      break;
+    }
+    case 'heaven-key-pioneer': {
+      nextRun.hp = Math.max(15, nextRun.hp - 10);
+      grantHeavenKey(nextRun, 'golden');
+      nextRun.daoTokens += 1;
+      break;
+    }
+    case 'pandora-recast': {
+      transformStarterCardsInDeck(nextRun, rng, 99, achievements);
+      break;
+    }
+    case 'dual-school-start': {
+      nextRun.maxHp = Math.max(30, nextRun.maxHp - 8);
+      nextRun.hp = Math.min(nextRun.hp, nextRun.maxHp);
+      nextRun.blessingOptions = undefined;
+      nextRun.reward = {
+        gold: 0,
+        cardChoices: rollCardChoices(nextRun, rng, 3, 'rare', achievements),
+        methodChoices: rollSecondaryMethodChoices(nextRun, rng),
+        pickedMethod: false,
+        pickedCard: false,
+        pickedRelic: true,
+        pickedTreasure: true,
+        pickedMaterial: true,
+        worldAscensionTitle: '☯ 绝代双修 · 择一异派辅修心法开局',
+        worldAscensionDesc: '先择定辅修心法开启双道统牌池，再从下方高阶神通中择一入库！',
+      };
+      nextRun.phase = 'reward';
+      nextRun.rngState = rng.state;
+      saveActiveRun(nextRun);
+      return nextRun;
+    }
+    case 'chaos-warping-relic': {
+      nextRun.maxHp = Math.max(30, nextRun.maxHp - 14);
+      nextRun.hp = Math.min(nextRun.hp, nextRun.maxHp);
+      const availWarp = WARPING_RELIC_LIST.filter((r) => !nextRun.relics.includes(r.id));
+      if (availWarp.length > 0) {
+        grantRelicWithPickupEffect(nextRun, rng.pick(availWarp).id);
+      }
+      break;
+    }
+    case 'minimalist-blade': {
+      nextRun.gold = 0;
+      let removed = 0;
+      nextRun.deck = nextRun.deck.filter((c) => {
+        if (removed < 3 && CARDS[c.defId]?.rarity === 'starter') {
+          removed += 1;
+          return false;
+        }
+        return true;
+      });
+      grantRelicWithPickupEffect(nextRun, 'rel-lone-sword');
+      break;
+    }
   }
 
   nextRun.blessingOptions = undefined;
   nextRun.rngState = rng.state;
-
-  // 若选择从灵界篇/仙界篇直接开局，赐福后立即进入真灵血脉或三大至尊法则择一界面！
-  if (nextRun.act === 4 && !nextRun.trueSpirit) {
-    nextRun.reward = {
-      gold: 0,
-      cardChoices: [],
-      pickedCard: true,
-      pickedRelic: true,
-      pickedTreasure: true,
-      pickedMaterial: true,
-      worldAscensionTitle: '🌌 灵界降临 · 觉醒真灵血脉',
-      worldAscensionDesc: '你已携人界大成修为踏入风元大陆，择一真灵法相开启灵界篇征途：',
-      trueSpiritChoices: TRUE_SPIRIT_LIST,
-      pickedTrueSpirit: false,
-    };
-    nextRun.phase = 'breakthrough';
-    saveActiveRun(nextRun);
-    return nextRun;
-  }
-
-  if (nextRun.act === 7 && !nextRun.supremeLaw) {
-    nextRun.reward = {
-      gold: 0,
-      cardChoices: [],
-      pickedCard: true,
-      pickedRelic: true,
-      pickedTreasure: true,
-      pickedMaterial: true,
-      worldAscensionTitle: '☀️ 飞升北寒 · 参悟三大至尊法则',
-      worldAscensionDesc: '仙窍已开，真仙降世！请择一仙界至尊法则统御仙界篇：',
-      supremeLawChoices: SUPREME_LAW_LIST,
-      pickedSupremeLaw: false,
-    };
-    nextRun.phase = 'breakthrough';
-    saveActiveRun(nextRun);
-    return nextRun;
-  }
-
   nextRun.phase = 'map';
   saveActiveRun(nextRun);
   return nextRun;
@@ -366,13 +584,13 @@ export function rollCardChoices(
     const card = rng.weightedPick(candidates, (c) => {
       let w =
         c.lineage === run.lineage
-          ? 30
+          ? 32
           : c.lineage === unlockedOff1 || c.lineage === unlockedOff2
             ? 24
             : 12;
       if (c.element !== 'none' && root.elements.includes(c.element)) w += 12;
-      if (c.rarity === 'mythic') w *= run.act >= 7 ? 0.95 : run.act >= 4 ? 0.65 : run.act >= 2 ? 0.45 : 0.22;
-      if (c.rarity === 'rare') w *= run.act >= 4 ? 1.0 : run.act >= 2 ? 0.85 : 0.55;
+      if (c.rarity === 'mythic') w *= run.stage >= 3 ? 0.95 : run.stage === 2 ? 0.65 : 0.3;
+      if (c.rarity === 'rare') w *= run.stage >= 2 ? 1.0 : 0.72;
       return w;
     });
     picked.push(card);
@@ -384,8 +602,11 @@ export function rollCardChoices(
 function pickNewRelic(run: RunState, rng: SeededRng, achievements: string[] = []): RelicDef | undefined {
   const avail = getUnlockedRelicList(achievements, run.act).filter((r) => !run.relics.includes(r.id));
   if (avail.length === 0) return undefined;
-  // 优先掉落当前大界新解锁的高阶灵宝/仙宝！
-  return rng.weightedPick(avail, (r) => ((r.minAct ?? 1) >= 7 ? 5 : (r.minAct ?? 1) >= 4 ? 3 : 1));
+  return rng.weightedPick(avail, (r) => {
+    const isWarping = WARPING_RELIC_LIST.some((w) => w.id === r.id);
+    if (isWarping) return run.stage >= 2 ? 4 : 2.5;
+    return (r.minAct ?? 1) >= 7 ? 4 : (r.minAct ?? 1) >= 4 ? 2.5 : 1.2;
+  });
 }
 
 function rollSecondaryMethodChoices(run: RunState, rng: SeededRng): typeof SECONDARY_METHOD_LIST {
@@ -395,10 +616,18 @@ function rollSecondaryMethodChoices(run: RunState, rng: SeededRng): typeof SECON
   return rng.shuffle(candidates).slice(0, 3);
 }
 
-function buildShopStock(run: RunState, rng: SeededRng, achievements: string[] = [], restockCount = 0): ShopStock {
-  const discount = run.mutators?.includes('mut-alchemy-boom') ? 0.7 : 1;
-  const worldTier = getWorldByAct(run.act) === 'immortal' ? 1.65 : getWorldByAct(run.act) === 'spirit' ? 1.32 : 1;
-  const priceOf = (p: number) => Math.round(p * discount * worldTier);
+function buildShopStock(
+  run: RunState,
+  rng: SeededRng,
+  achievements: string[] = [],
+  restockCount = 0,
+  isBlackMarket = false,
+): ShopStock {
+  const mutDiscount = run.mutators?.includes('mut-alchemy-boom') ? 0.7 : 1;
+  const blackDiscount = isBlackMarket ? 0.75 : 1;
+  const worldTier = run.stage >= 3 ? 1.65 : run.stage === 2 ? 1.32 : 1;
+  const priceOf = (p: number) => Math.max(12, Math.round(p * mutDiscount * blackDiscount * worldTier));
+  const restockMult = run.act === 2 ? 0.5 : 1;
 
   const cards = rollCardChoices(run, rng, 4, undefined, achievements).map((def) => ({
     def,
@@ -406,14 +635,14 @@ function buildShopStock(run: RunState, rng: SeededRng, achievements: string[] = 
     sold: false,
   }));
   const availRelics = getUnlockedRelicList(achievements, run.act).filter((r) => !run.relics.includes(r.id));
-  const relics = rng.shuffle(availRelics).slice(0, 1).map((def) => ({
+  const relics = rng.shuffle(availRelics).slice(0, 2).map((def) => ({
     def,
-    price: priceOf(def.rarity === 'mythic' ? 185 : def.rarity === 'rare' ? 135 : 95),
+    price: priceOf(def.rarity === 'mythic' ? 180 : def.rarity === 'rare' ? 132 : 92),
     sold: false,
   }));
   const materials = rng.shuffle(ENCHANT_LIST).slice(0, 2).map((def) => ({
     def,
-    price: priceOf(72),
+    price: priceOf(70),
     sold: false,
   }));
   const consumables = rng.shuffle(CONSUMABLE_LIST).slice(0, 2).map((def) => ({
@@ -421,60 +650,94 @@ function buildShopStock(run: RunState, rng: SeededRng, achievements: string[] = 
     price: priceOf(def.price),
     sold: false,
   }));
+  const needsGoldenKey = !run.heavenKeys?.includes('golden');
+
   return {
     cards,
     relics,
     materials,
     consumables,
-    purgePrice: priceOf(60),
+    isBlackMarket,
+    heavenKeyShardPrice: needsGoldenKey ? priceOf(88) : undefined,
+    heavenKeyBought: !needsGoldenKey,
+    purgePrice: priceOf(58),
     purgeCount: 0,
     purged: false,
-    elixirPrice: priceOf(72),
+    elixirPrice: priceOf(70),
     elixirBought: false,
-    restockPrice: priceOf(58 + restockCount * 52),
+    restockPrice: Math.max(18, Math.round(priceOf(56 + restockCount * 50) * restockMult)),
     restockCount,
-    treasureForgePrice: priceOf(195 + (run.treasureTier ?? 0) * 85),
+    treasureForgePrice: priceOf(185 + (run.treasureTier ?? 0) * 80),
     treasureForged: false,
-    pouchExpandPrice: priceOf(240),
+    pouchExpandPrice: priceOf(220),
   };
 }
 
 function buildAuctionLots(run: RunState, rng: SeededRng, achievements: string[] = []): AuctionLot[] {
   const mythicCard = rollCardChoices(run, rng, 1, 'mythic', achievements)[0] ?? rollCardChoices(run, rng, 1)[0];
-  const rareRelic = pickNewRelic(run, rng, achievements);
-  const worldPriceMult = run.act >= 7 ? 2.1 : run.act >= 4 ? 1.5 : 1;
-  const hpGain = run.act >= 7 ? 28 : run.act >= 4 ? 20 : 14;
+  const worldPriceMult = run.stage >= 3 ? 1.9 : run.stage === 2 ? 1.45 : 1;
+  const hpGain = run.stage >= 3 ? 28 : run.stage === 2 ? 20 : 14;
+
+  const elixirThemes = [
+    { name: '压轴仙酿 · 万年紫猴花圣酒', desc: `永久提升 ${hpGain} 点最大气血上限，并恢复 50% 最大气血！` },
+    { name: '真灵宝药 · 天凤涅槃造化丹', desc: `永久提升 ${hpGain} 点最大气血上限，并恢复 50% 最大气血！` },
+    { name: '上古奇珍 · 九曲灵参元胎果', desc: `永久提升 ${hpGain} 点最大气血上限，并恢复 50% 最大气血！` },
+    { name: '太古圣髓 · 玄武真血洗髓膏', desc: `永久提升 ${hpGain} 点最大气血上限，并恢复 50% 最大气血！` },
+  ];
+  const pickedElixir = rng.pick(elixirThemes);
+
   const lots: AuctionLot[] = [
     {
       id: 'lot-card',
-      name: `孤本真传 · ${mythicCard.name}`,
-      description: mythicCard.description,
-      price: Math.round(92 * worldPriceMult),
+      name: `孤本真传 · 《${mythicCard.name}》`,
+      description: `${mythicCard.description}（拍得自动升阶+）`,
+      price: Math.round(90 * worldPriceMult),
       kind: 'card',
       refId: mythicCard.id,
       claimed: false,
     },
-    {
-      id: 'lot-maxhp',
-      name: '压轴宝药 · 万载紫金龙血果',
-      description: `永久提升 ${hpGain} 点最大气血上限，并恢复 50% 最大气血！`,
-      price: Math.round(98 * worldPriceMult),
-      kind: 'maxhp',
-      refId: String(hpGain),
-      claimed: false,
-    },
   ];
+
+  // 随机在「压轴宝药 / 邪道奇物 / 蒙尘古宝盲匣 / 掌天道果」中抽选其余 2 件拍品，彻底告别固定货架！
+  const warpingPool = WARPING_RELIC_LIST.filter((r) => !run.relics.includes(r.id));
+  const rareRelic = warpingPool.length > 0 && rng.next() < 0.55
+    ? rng.pick(warpingPool)
+    : pickNewRelic(run, rng, achievements);
+
   if (rareRelic) {
     lots.push({
       id: 'lot-relic',
-      name: `古仙遗珍 · ${rareRelic.name}`,
+      name: `古仙奇物 · 【${rareRelic.name}】`,
       description: rareRelic.description,
-      price: Math.round(108 * worldPriceMult),
+      price: Math.round(106 * worldPriceMult),
       kind: 'relic',
       refId: rareRelic.id,
       claimed: false,
     });
   }
+
+  if (rng.next() < 0.58) {
+    lots.push({
+      id: 'lot-mystery-box',
+      name: '压轴盲拍 · 禁制蒙尘紫金匣',
+      description: '低价盲拍未知古匣：开启必得【神话本命法宝 / 邪道质变奇物 / 掌天道果+升阶2牌】其一！',
+      price: Math.round(74 * worldPriceMult),
+      kind: 'mystery-box',
+      refId: 'blind-box',
+      claimed: false,
+    });
+  } else {
+    lots.push({
+      id: 'lot-maxhp',
+      name: pickedElixir.name,
+      description: pickedElixir.desc,
+      price: Math.round(94 * worldPriceMult),
+      kind: 'maxhp',
+      refId: String(hpGain),
+      claimed: false,
+    });
+  }
+
   return lots;
 }
 
@@ -492,17 +755,60 @@ export function enterMapNode(run: RunState, nodeId: string, achievements: string
 
   const rng = new SeededRng(nextRun.rngState);
 
+  // 踏入【❓ 天机迷雾】盲盒节点：动态揭晓奇遇 / 古宝秘匣 / 鬼市黑铺 / 夺宝伏击！
+  if (node.type === 'mystery') {
+    const roll = rng.next();
+    if (roll < 0.46) {
+      node.revealedType = 'event';
+      nextRun.activeEvent = pickEncounter(nextRun, () => rng.next());
+      node.label = `迷雾奇遇 · ${nextRun.activeEvent.title.split(' · ')[0]}`;
+      nextRun.eventResultText = null;
+      nextRun.phase = 'event';
+    } else if (roll < 0.64) {
+      node.revealedType = 'event';
+      nextRun.activeEvent = MYSTERY_RELIC_CHEST_EVENT;
+      node.label = '迷雾秘藏 · 上古遗宝匣';
+      nextRun.eventResultText = null;
+      nextRun.phase = 'event';
+    } else if (roll < 0.8) {
+      node.revealedType = 'shop';
+      node.label = '迷雾鬼市 · 七五折黑铺';
+      nextRun.shop = buildShopStock(nextRun, rng, achievements, 0, true);
+      nextRun.phase = 'shop';
+    } else {
+      const ambushTier = node.row >= 3 && rng.next() < 0.45 ? 'elite' : 'normal';
+      const resolvedNodeType = ambushTier === 'elite' ? 'elite' : 'battle';
+      node.revealedType = resolvedNodeType;
+      node.anomaly = node.anomaly ?? 'hermit-trove';
+      node.label = '迷雾截杀 · 夺宝邪修';
+      const enemy = pickEnemyForNode(nextRun.act, ambushTier, () => rng.next());
+      nextRun.rngState = rng.state;
+      const inCombat = initCombat(nextRun, enemy, resolvedNodeType, {
+        nodeRow: node.row,
+        anomaly: node.anomaly,
+      });
+      saveActiveRun(inCombat);
+      return inCombat;
+    }
+    nextRun.rngState = rng.state;
+    saveActiveRun(nextRun);
+    return nextRun;
+  }
+
   if (node.type === 'battle' || node.type === 'elite' || node.type === 'fury-elite' || node.type === 'boss') {
     const tier = node.type === 'battle' ? 'normal' : node.type === 'fury-elite' ? 'fury' : node.type;
     const enemy = pickEnemyForNode(nextRun.act, tier, () => rng.next());
     nextRun.rngState = rng.state;
-    const inCombat = initCombat(nextRun, enemy, node.type);
+    const inCombat = initCombat(nextRun, enemy, node.type, {
+      nodeRow: node.row,
+      anomaly: node.anomaly,
+    });
     saveActiveRun(inCombat);
     return inCombat;
   }
 
   if (node.type === 'event') {
-    nextRun.activeEvent = pickEncounter(nextRun.act, () => rng.next());
+    nextRun.activeEvent = pickEncounter(nextRun, () => rng.next());
     nextRun.eventResultText = null;
     nextRun.phase = 'event';
   } else if (node.type === 'abode') {
@@ -538,30 +844,51 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
   if (isEliteLike) nextRun.stats.elitesWon += 1;
   if (combat.nodeType === 'boss') nextRun.stats.bossesWon += 1;
 
-  const phoenixHeal = nextRun.trueSpirit === 'spirit-phoenix' ? 5 : 0;
-  const postHeal = hasRelicHook(nextRun, 'heal-after-battle') + phoenixHeal;
+  // 地域天道战后回血与军功加成
+  const act1Heal = nextRun.act === 1 ? 5 : 0;
+  const phoenixHeal = nextRun.trueSpirit === 'spirit-phoenix' ? 6 : 0;
+  const postHeal = hasRelicHook(nextRun, 'heal-after-battle') + phoenixHeal + act1Heal;
   if (postHeal > 0) nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + postHeal);
 
-  const goldMult = (1 + hasRelicHook(nextRun, 'gold-magnet') / 100) * (nextRun.act >= 7 ? 1.35 : nextRun.act >= 4 ? 1.18 : 1);
+  if (nextRun.act === 4 && isEliteLike) {
+    nextRun.maxHp += 9;
+    nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + 9);
+  }
+
+  const bountyMult = nextRun.mutators?.includes('mut-bounty-fiend') ? 1.8 : 1;
+  const act2GoldMult = nextRun.act === 2 ? 1.35 : 1;
+  const troveMult = combat.nodeAnomaly === 'hermit-trove' ? 2 : 1;
+  const goldMult =
+    (1 + hasRelicHook(nextRun, 'gold-magnet') / 100) *
+    (nextRun.stage >= 3 ? 1.4 : nextRun.stage === 2 ? 1.2 : 1) *
+    bountyMult *
+    act2GoldMult *
+    troveMult;
   const baseGold =
-    combat.nodeType === 'boss' ? 78 : combat.nodeType === 'fury-elite' ? 64 : isEliteLike ? 44 : 24;
+    combat.nodeType === 'boss' ? 84 : combat.nodeType === 'fury-elite' ? 68 : isEliteLike ? 48 : 26;
   const gold = Math.round((baseGold + rng.int(0, 10)) * goldMult);
   nextRun.gold += gold;
 
-  // 仙界篇专属环境机制（第 7~9 卷）：斗法沾染天地煞气
-  if (nextRun.act >= 7) {
-    nextRun.shaCorruption = Math.min(100, (nextRun.shaCorruption ?? 0) + 20);
+  if (nextRun.stage >= 3) {
+    nextRun.shaCorruption = Math.min(100, (nextRun.shaCorruption ?? 0) + 18);
   }
 
-  // 第九卷终极决战胜利：击败时间道祖【古或今】完成凡人三部曲大结局！（集齐 ≥5 枚道果达成完美真结局）
-  if (combat.nodeType === 'boss' && nextRun.act === 9) {
+  // 隐藏第四幕终极决战胜利：击败时间道祖【古或今】达成完美真结局！
+  if (combat.nodeType === 'boss' && (nextRun.act === 10 || nextRun.stage === 4)) {
     nextRun.combat = null;
     nextRun.realm = 'dao-ancestor';
     nextRun.phase = 'victory';
-    nextRun.endingTitle =
-      nextRun.daoTokens >= 5
-        ? '凡人问鼎 · 掌天超脱混沌道祖（完美真结局）'
-        : '斩破天庭 · 证道混元大罗道祖';
+    nextRun.endingTitle = '凡人问鼎 · 斩灭古或今超脱混沌道祖（完美真结局）';
+    saveActiveRun(nextRun);
+    return nextRun;
+  }
+
+  // 第三幕（仙界篇）关底 Boss 胜利：若未集齐 3 枚掌天秘钥，完成常规飞升通关；若已集齐 3 枚秘钥，轰开天门进入第四幕！
+  if (combat.nodeType === 'boss' && nextRun.stage === 3 && (nextRun.heavenKeys?.length ?? 0) < 3) {
+    nextRun.combat = null;
+    nextRun.realm = 'daluo';
+    nextRun.phase = 'victory';
+    nextRun.endingTitle = `证道大罗 · 威震仙界（已集 ${nextRun.heavenKeys?.length ?? 0}/3 枚掌天秘钥）`;
     saveActiveRun(nextRun);
     return nextRun;
   }
@@ -576,23 +903,33 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
     pickedConsumable: false,
   };
 
-  if (isEliteLike ? rng.next() < 0.75 : rng.next() < 0.35) {
+  if (combat.nodeAnomaly === 'hermit-trove' || (isEliteLike ? rng.next() < 0.75 : rng.next() < 0.38)) {
     reward.consumableReward = rng.pick(CONSUMABLE_LIST);
+  }
+  if (combat.nodeAnomaly === 'spirit-gorge') {
+    reward.materialReward = rng.pick(ENCHANT_LIST);
+  }
+  if (combat.nodeAnomaly === 'ancient-fiend') {
+    reward.relicReward = pickNewRelic(nextRun, rng, achievements);
   }
 
   if (isEliteLike) {
-    if (combat.nodeType === 'fury-elite' || rng.next() < 0.58) {
-      reward.relicReward = pickNewRelic(nextRun, rng, achievements);
+    const relicChance = nextRun.mutators?.includes('mut-bounty-fiend') ? 0.95 : 0.65;
+    if (combat.nodeType === 'fury-elite' || !reward.relicReward && rng.next() < relicChance) {
+      reward.relicReward = reward.relicReward ?? pickNewRelic(nextRun, rng, achievements);
     }
-    if (combat.nodeType === 'fury-elite' || rng.next() < 0.65) {
-      reward.materialReward = rng.pick(ENCHANT_LIST);
+    if (combat.nodeType === 'fury-elite' || (!reward.materialReward && rng.next() < 0.68)) {
+      reward.materialReward = reward.materialReward ?? rng.pick(ENCHANT_LIST);
     }
     if (combat.nodeType === 'fury-elite') {
       nextRun.daoTokens += 1;
       reward.daoTokenGained = true;
+      if (grantHeavenKey(nextRun, 'crimson')) {
+        reward.heavenKeyGained = 'crimson';
+      }
     }
     const unownedTreasures = Object.values(TREASURE_LIST).filter((t) => !nextRun.treasures.includes(t.id));
-    if (nextRun.treasures.length < 2 && unownedTreasures.length > 0 && rng.next() < 0.48) {
+    if (nextRun.treasures.length < 2 && unownedTreasures.length > 0 && rng.next() < 0.52) {
       reward.treasureReward = rng.pick(unownedTreasures);
     }
   }
@@ -605,29 +942,25 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
     const grade: BreakthroughGrade = isHeaven ? 'heaven' : 'earth';
     reward.breakthroughGrade = grade;
 
-    // 跨界飞升节点检测：第 3 卷破界飞升灵界，第 6 卷渡仙劫飞升北寒仙域！
-    const ascendingToSpirit = nextRun.act === 3;
-    const ascendingToImmortal = nextRun.act === 6;
+    const ascendingToSpirit = nextRun.stage === 1;
+    const ascendingToImmortal = nextRun.stage === 2;
+    const enteringHeavenlyCourt = nextRun.stage === 3 && (nextRun.heavenKeys?.length ?? 0) >= 3;
 
     let maxHpGain = grade === 'heaven' ? 16 : 10;
-    if (ascendingToSpirit) maxHpGain += 22;
+    if (ascendingToSpirit) maxHpGain += 24;
     if (ascendingToImmortal) maxHpGain += 36;
+    if (enteringHeavenlyCourt) maxHpGain += 28;
 
     reward.maxHpGained = maxHpGain;
     nextRun.maxHp += maxHpGain;
-    // 跨大界飞升重塑仙躯大回血 85% 缺失血量；普通破境按天道(58%)/地道(40%)恢复缺失气血，保留洞府续航抉择压力！
     const missingHp = Math.max(0, nextRun.maxHp - nextRun.hp);
-    const baseRecPct = ascendingToSpirit || ascendingToImmortal ? 0.85 : grade === 'heaven' ? 0.58 : 0.4;
+    const baseRecPct = ascendingToSpirit || ascendingToImmortal || enteringHeavenlyCourt ? 0.85 : 0.55;
     const ascRecMult = nextRun.ascension >= 3 ? 0.82 : 1;
     const recovered = Math.max(maxHpGain, Math.round(missingHp * baseRecPct * ascRecMult));
     nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + recovered);
 
-    // 三界严谨费用成长曲线：人界 3 费 ➔ 飞升灵界 4 费 ➔ 飞升仙界 5 费！
-    if (ascendingToSpirit && nextRun.baseQi < 4) {
-      nextRun.baseQi = 4;
-    } else if (ascendingToImmortal && nextRun.baseQi < 5) {
-      nextRun.baseQi = 5;
-    }
+    if (ascendingToSpirit && nextRun.baseQi < 4) nextRun.baseQi = 4;
+    if (ascendingToImmortal && nextRun.baseQi < 5) nextRun.baseQi = 5;
 
     if (grade === 'heaven') {
       const availLaws = LAW_RELIC_LIST.filter((r) => !nextRun.relics.includes(r.id));
@@ -642,32 +975,55 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
     }
 
     if (ascendingToSpirit) {
-      // 飞升灵界洗礼：全套未升级初始基础牌自动褪凡化灵！并觉醒真灵血脉！
       for (const c of nextRun.deck) {
         if (CARDS[c.defId]?.rarity === 'starter') c.upgraded = true;
       }
-      reward.worldAscensionTitle = '🌌 破开空间节点 · 飞升浩瀚【灵界】！';
+
+      // 结算人界种下的跨幕孵化因果（噬金虫卵 / 啼魂冥兽）！
+      const hatchNotes: string[] = [];
+      for (const seed of nextRun.karmaSeeds) {
+        if (seed.hatched) continue;
+        if (seed.id === 'egg-beetle') {
+          seed.hatched = true;
+          nextRun.uidCounter += 1;
+          nextRun.deck.push({ uid: `hatch-${nextRun.uidCounter}`, defId: 'al-gold-devour-swarm', upgraded: true });
+          hatchNotes.push('🪲【噬金虫卵破壳】获赠暗金卡《噬金虫王催熟+》且每战自带噬金虫群护主！');
+        } else if (seed.id === 'egg-tihun') {
+          seed.hatched = true;
+          nextRun.maxHp += 12;
+          nextRun.hp += 12;
+          hatchNotes.push('🦍【啼魂冥兽觉醒】最大气血 +12，每战开场震慑敌方 2 层破绽与虚弱！');
+        }
+      }
+
+      reward.worldAscensionTitle = '🌌 破界飞升 · 踏入第二幕【浩瀚灵界】！';
       reward.worldAscensionDesc =
-        '体内真元蜕变为【灵界天地元气】（全场攻防丹毒倍率升维至 1.32×，初始基础牌全部褪凡升级，每回合元气上限晋升为 4 点），且下世已永久解锁直接从【灵界篇】开局！请觉醒你的灵界真灵血脉：';
+        `真元蜕变为灵界元气（威力倍率 1.38×，基础牌全数褪凡升阶，每回合元气晋升为 4 点），即将随机抽取灵界三大平行地域长卷之一！${hatchNotes.length ? ' ' + hatchNotes.join(' ') : ''}`;
+
       if (!nextRun.trueSpirit) {
-        reward.trueSpiritChoices = TRUE_SPIRIT_LIST;
+        reward.trueSpiritChoices = rng.shuffle(TRUE_SPIRIT_LIST).slice(0, 3);
         reward.pickedTrueSpirit = false;
+      }
+      if (!nextRun.secondaryMethod) {
+        reward.methodChoices = rollSecondaryMethodChoices(nextRun, rng);
+        reward.pickedMethod = false;
       }
     }
 
     if (ascendingToImmortal) {
-      reward.worldAscensionTitle = '☀️ 九九仙劫散尽 · 飞升北寒【真仙界】！';
+      reward.worldAscensionTitle = '☀️ 九九仙劫散尽 · 飞升第三幕【真仙界】！';
       reward.worldAscensionDesc =
-        '元气彻底蜕变为【大罗仙灵力】（全场攻防丹毒倍率升维至 1.68×，每回合仙灵力上限晋升为 5 点，仙躯重塑），且下世已永久解锁直接从【仙界篇】开局！请参悟统御仙界的三大至尊法则：';
+        '元气蜕变为大罗仙灵力（威力倍率 1.78×，每回合仙灵力上限晋升为 5 点）！请从七大仙界法则中随机参悟其一，若在本幕结束前集齐 3 枚【掌天秘钥】，将轰开南天门杀入隐藏第四幕！';
       if (!nextRun.supremeLaw) {
-        reward.supremeLawChoices = SUPREME_LAW_LIST;
+        reward.supremeLawChoices = rng.shuffle(SUPREME_LAW_LIST).slice(0, 3);
         reward.pickedSupremeLaw = false;
       }
     }
 
-    if (!nextRun.secondaryMethod) {
-      reward.methodChoices = rollSecondaryMethodChoices(nextRun, rng);
-      reward.pickedMethod = false;
+    if (enteringHeavenlyCourt) {
+      reward.worldAscensionTitle = '⚡ 三钥合一 · 撕裂中土南天门（进入隐藏第四幕）！';
+      reward.worldAscensionDesc =
+        '🩸赤血 · 🌿青木 · ✨玄金三枚掌天秘钥共鸣合一！天庭封界大阵轰然破碎，整备仙躯，迎战九阳道祖与时间道祖【古或今】！';
     }
 
     reward.materialReward = rng.pick(ENCHANT_LIST);
@@ -690,7 +1046,7 @@ export function claimRewardCard(run: RunState, cardDefId: string): RunState {
   if (!run.reward || run.reward.pickedCard) return run;
   const nextRun: RunState = structuredClone(run);
   nextRun.uidCounter += 1;
-  nextRun.deck.push({ uid: `c-${nextRun.uidCounter}`, defId: cardDefId, upgraded: nextRun.act >= 7 });
+  nextRun.deck.push({ uid: `c-${nextRun.uidCounter}`, defId: cardDefId, upgraded: nextRun.stage >= 3 });
   nextRun.reward!.pickedCard = true;
   saveActiveRun(nextRun);
   return nextRun;
@@ -750,6 +1106,10 @@ export function claimTrueSpirit(run: RunState, spiritId: TrueSpiritId): RunState
   if (!run.reward?.trueSpiritChoices || run.reward.pickedTrueSpirit) return run;
   const nextRun: RunState = structuredClone(run);
   nextRun.trueSpirit = spiritId;
+  if (spiritId === 'spirit-dragon') {
+    nextRun.maxHp += 22;
+    nextRun.hp += 22;
+  }
   nextRun.reward!.pickedTrueSpirit = true;
   saveActiveRun(nextRun);
   return nextRun;
@@ -778,12 +1138,22 @@ export function finishRewardAndAdvance(run: RunState, meta: MetaSave): RunState 
   const wasBoss = Boolean(nextRun.reward?.isBossReward);
   nextRun.reward = null;
 
-  if (wasBoss && nextRun.act < 9) {
-    const nextAct = (nextRun.act + 1) as ActNumber;
-    nextRun.act = nextAct;
-    nextRun.realm = ACT_REALM_MAP[nextAct];
-    recordActMilestoneInMeta(meta, nextAct);
+  if (wasBoss && nextRun.stage < 4) {
     const rng = new SeededRng(nextRun.rngState);
+    const nextStage = (nextRun.stage + 1) as StageNumber;
+    let nextAct: ActNumber = 10;
+    if (nextStage === 2) {
+      nextAct = rng.pick<ActNumber>([4, 5, 6]);
+    } else if (nextStage === 3) {
+      nextAct = rng.pick<ActNumber>([7, 8, 9]);
+    } else {
+      nextAct = 10;
+    }
+    nextRun.stage = nextStage;
+    nextRun.act = nextAct;
+    nextRun.routeActs = [...(nextRun.routeActs ?? []), nextAct];
+    nextRun.realm = ACT_REALM_MAP[nextAct];
+    recordActMilestoneInMeta(meta, nextAct, nextStage);
     nextRun.map = generateActMap(nextAct, rng, meta.pastLifeRemnant);
     nextRun.currentNodeId = null;
     nextRun.rngState = rng.state;
@@ -794,27 +1164,44 @@ export function finishRewardAndAdvance(run: RunState, meta: MetaSave): RunState 
   return nextRun;
 }
 
+function applyClaimedAuctionLot(nextRun: RunState, lot: AuctionLot, rng: SeededRng): void {
+  if (lot.kind === 'card') {
+    nextRun.uidCounter += 1;
+    nextRun.deck.push({ uid: `c-${nextRun.uidCounter}`, defId: lot.refId, upgraded: true });
+  } else if (lot.kind === 'relic') {
+    grantRelicWithPickupEffect(nextRun, lot.refId);
+  } else if (lot.kind === 'maxhp') {
+    const gain = Number(lot.refId) || 16;
+    nextRun.maxHp += gain;
+    nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + Math.round(nextRun.maxHp * 0.5));
+  } else if (lot.kind === 'mystery-box') {
+    const roll = rng.next();
+    const availWarp = WARPING_RELIC_LIST.filter((r) => !nextRun.relics.includes(r.id));
+    if (roll < 0.42 && availWarp.length > 0) {
+      grantRelicWithPickupEffect(nextRun, rng.pick(availWarp).id);
+    } else if (roll < 0.75) {
+      const myth = rng.pick(getMythicTreasures());
+      if (nextRun.treasures.length < 2) nextRun.treasures.push(myth.id);
+      else nextRun.treasures[0] = myth.id;
+    } else {
+      nextRun.daoTokens += 1;
+      upgradeRandomCardsInDeck(nextRun, rng, 2);
+    }
+  }
+}
+
 export function auctionBuyLot(run: RunState, lotId: string): RunState {
   if (run.phase !== 'auction' || !run.auction) return run;
   const lot = run.auction.lots.find((l) => l.id === lotId);
   if (!lot || lot.claimed || run.gold < lot.price) return run;
 
   const nextRun: RunState = structuredClone(run);
+  const rng = new SeededRng(nextRun.rngState);
   nextRun.gold -= lot.price;
   const target = nextRun.auction!.lots.find((l) => l.id === lotId)!;
   target.claimed = true;
-
-  if (target.kind === 'card') {
-    nextRun.uidCounter += 1;
-    nextRun.deck.push({ uid: `c-${nextRun.uidCounter}`, defId: target.refId, upgraded: true });
-  } else if (target.kind === 'relic') {
-    grantRelicWithPickupEffect(nextRun, target.refId);
-  } else if (target.kind === 'maxhp') {
-    const gain = Number(target.refId) || 16;
-    nextRun.maxHp += gain;
-    nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + Math.round(nextRun.maxHp * 0.5));
-  }
-
+  applyClaimedAuctionLot(nextRun, target, rng);
+  nextRun.rngState = rng.state;
   saveActiveRun(nextRun);
   return nextRun;
 }
@@ -827,21 +1214,12 @@ export function auctionAmbushBuyer(run: RunState): RunState {
   const unclaimed = nextRun.auction!.lots.find((l) => !l.claimed);
   if (unclaimed) {
     unclaimed.claimed = true;
-    if (unclaimed.kind === 'card') {
-      nextRun.uidCounter += 1;
-      nextRun.deck.push({ uid: `c-${nextRun.uidCounter}`, defId: unclaimed.refId, upgraded: true });
-    } else if (unclaimed.kind === 'relic') {
-      grantRelicWithPickupEffect(nextRun, unclaimed.refId);
-    } else if (unclaimed.kind === 'maxhp') {
-      const gain = Number(unclaimed.refId) || 16;
-      nextRun.maxHp += gain;
-      nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + Math.round(nextRun.maxHp * 0.5));
-    }
+    applyClaimedAuctionLot(nextRun, unclaimed, rng);
   }
   nextRun.auction = null;
   const enemy = pickEnemyForNode(nextRun.act, 'fury', () => rng.next());
   nextRun.rngState = rng.state;
-  const inCombat = initCombat(nextRun, enemy, 'fury-elite');
+  const inCombat = initCombat(nextRun, enemy, 'fury-elite', { nodeRow: 5 });
   saveActiveRun(inCombat);
   return inCombat;
 }
@@ -870,9 +1248,10 @@ export function abodeBrewElixir(run: RunState, mode: 'steady' | 'bold'): { nextR
   const nextRun: RunState = structuredClone(run);
   const rng = new SeededRng(nextRun.rngState);
   let message = '';
+  const act1Bonus = nextRun.act === 1 ? 12 : 0;
 
   if (mode === 'steady') {
-    const heal = Math.round(nextRun.maxHp * 0.35);
+    const heal = Math.round(nextRun.maxHp * 0.35) + act1Bonus;
     nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + heal);
     const maxPouch = nextRun.maxConsumables ?? 3;
     if (nextRun.consumables.length < maxPouch) {
@@ -884,11 +1263,11 @@ export function abodeBrewElixir(run: RunState, mode: 'steady' | 'bold'): { nextR
     }
   } else {
     const roll = rng.next();
-    const maxGain = nextRun.act >= 7 ? 20 : nextRun.act >= 4 ? 16 : 12;
+    const maxGain = nextRun.stage >= 3 ? 20 : nextRun.stage === 2 ? 16 : 12;
     if (roll < 0.68) {
       nextRun.maxHp += maxGain;
-      nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + maxGain * 2);
-      message = `丹云蔽日，九转金丹成！最大气血永久 +${maxGain}，并恢复 ${maxGain * 2} 点气血！`;
+      nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + maxGain * 2 + act1Bonus);
+      message = `丹云蔽日，九转金丹成！最大气血永久 +${maxGain}，并恢复大量气血！`;
     } else {
       nextRun.hp = Math.max(1, nextRun.hp - 10);
       nextRun.uidCounter += 1;
@@ -903,8 +1282,26 @@ export function abodeBrewElixir(run: RunState, mode: 'steady' | 'bold'): { nextR
   return { nextRun, message };
 }
 
+/** 洞府凝练【🌿 青木秘钥】（消耗当次洞府常规整备机会，用于开启隐藏第四幕！） */
+export function abodeForgeVerdantKey(run: RunState): { nextRun: RunState; message: string } {
+  if (run.phase !== 'abode' || run.abodeUsed || run.heavenKeys?.includes('verdant')) {
+    return { nextRun: run, message: '' };
+  }
+  const nextRun: RunState = structuredClone(run);
+  grantHeavenKey(nextRun, 'verdant');
+  const smallHeal = Math.max(8, Math.round(nextRun.maxHp * 0.15));
+  nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + smallHeal);
+  nextRun.abodeUsed = true;
+  saveActiveRun(nextRun);
+  return {
+    nextRun,
+    message: `🌿 灵脉精粹凝聚成形！成功炼得【掌天青木秘钥】（已集 ${nextRun.heavenKeys.length}/3 钥），并调息恢复 ${smallHeal} 点气血！`,
+  };
+}
+
 export function abodePurgeCard(run: RunState, cardUid: string): RunState {
   if (run.phase !== 'abode' || run.abodeUsed || run.deck.length <= 5) return run;
+  if (hasRelicHook(run, 'fifth-card-echo') > 0) return run;
   const nextRun: RunState = structuredClone(run);
   nextRun.deck = nextRun.deck.filter((c) => c.uid !== cardUid);
   nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + 8);
@@ -913,7 +1310,6 @@ export function abodePurgeCard(run: RunState, cardUid: string): RunState {
   return nextRun;
 }
 
-/** 仙界洞府专属：洗煞池淬炼仙窍（清零煞气并转化为永久最大气血与仙材） */
 export function abodeCleanseSha(run: RunState): { nextRun: RunState; message: string } {
   if (run.phase !== 'abode' || run.abodeUsed) return { nextRun: run, message: '' };
   const nextRun: RunState = structuredClone(run);
@@ -934,7 +1330,6 @@ export function abodeCleanseSha(run: RunState): { nextRun: RunState; message: st
   };
 }
 
-/** 洞府额外天机（不占常规闭关次数）：消耗溢出掌天道果信物催熟神通或兼修第二辅修心法！ */
 export function abodeSpendDaoToken(
   run: RunState,
   mode: 'empower-three' | 'second-method',
@@ -949,13 +1344,9 @@ export function abodeSpendDaoToken(
 
   if (mode === 'empower-three') {
     nextRun.daoTokens -= 1;
-    const candidates = rng.shuffle(nextRun.deck.filter((c) => !c.upgraded && CARDS[c.defId]?.type !== 'curse')).slice(0, 3);
-    for (const target of candidates) {
-      const inDeck = nextRun.deck.find((d) => d.uid === target.uid);
-      if (inDeck) inDeck.upgraded = true;
-    }
+    const count = upgradeRandomCardsInDeck(nextRun, rng, 3);
     nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + Math.round(nextRun.maxHp * 0.5));
-    message = `✦ 掌天绿液灌顶！瞬间催熟升级了 ${candidates.length} 张神通牌，并恢复大量气血！`;
+    message = `✦ 掌天绿液灌顶！瞬间催熟升级了 ${count} 张神通牌，并恢复大量气血！`;
   } else {
     nextRun.daoTokens -= 2;
     const availMethods = SECONDARY_METHOD_LIST.filter(
@@ -971,9 +1362,9 @@ export function abodeSpendDaoToken(
       message = `✦ 掌天悟道！逆天兼修【${picked.name}】，双辅修化学反应同时生效！`;
     } else {
       nextRun.baseQi = Math.min(6, nextRun.baseQi + 1);
-      nextRun.maxHp += 22;
-      nextRun.hp += 22;
-      message = '✦ 掌天造化圆满！每回合行动上限永久 +1，最大气血永久 +25！';
+      nextRun.maxHp += 24;
+      nextRun.hp += 24;
+      message = '✦ 掌天造化圆满！每回合行动上限永久 +1，最大气血永久 +24！';
     }
   }
 
@@ -993,6 +1384,85 @@ export function leaveSubSceneToMap(run: RunState): RunState {
   return nextRun;
 }
 
+function applyEncounterEffectObject(
+  nextRun: RunState,
+  e: EncounterEffect,
+  rng: SeededRng,
+  achievements: string[],
+): { enterMethodPick?: boolean; ambushTier?: 'elite' | 'fury' } {
+  if (e.gold) nextRun.gold += e.gold;
+  if (e.maxHp) {
+    nextRun.maxHp += e.maxHp;
+    nextRun.hp += e.maxHp;
+  }
+  if (e.hp) {
+    if (e.hp > 0) nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + e.hp);
+    else nextRun.hp = Math.max(1, nextRun.hp + e.hp);
+  }
+  if (e.addRandomCard) {
+    const picked = rollCardChoices(nextRun, rng, 1, e.addRandomCard, achievements)[0];
+    if (picked) {
+      nextRun.uidCounter += 1;
+      nextRun.deck.push({ uid: `c-${nextRun.uidCounter}`, defId: picked.id, upgraded: nextRun.stage >= 3 });
+    }
+  }
+  if (e.addSpecificCard && CARDS[e.addSpecificCard]) {
+    nextRun.uidCounter += 1;
+    nextRun.deck.push({ uid: `c-${nextRun.uidCounter}`, defId: e.addSpecificCard, upgraded: nextRun.stage >= 2 });
+  }
+  if (e.upgradeRandomCards) {
+    upgradeRandomCardsInDeck(nextRun, rng, e.upgradeRandomCards);
+  }
+  if (e.transformStarterCards) {
+    transformStarterCardsInDeck(nextRun, rng, e.transformStarterCards, achievements);
+  }
+  if (e.addCurse) {
+    nextRun.uidCounter += 1;
+    nextRun.deck.push({ uid: `c-${nextRun.uidCounter}`, defId: e.addCurse, upgraded: false });
+  }
+  if (e.addWarpingRelic) {
+    const avail = WARPING_RELIC_LIST.filter((r) => !nextRun.relics.includes(r.id));
+    const rel = avail.length > 0 ? rng.pick(avail) : pickNewRelic(nextRun, rng, achievements);
+    if (rel) grantRelicWithPickupEffect(nextRun, rel.id);
+  } else if (e.addRelic) {
+    const rel = pickNewRelic(nextRun, rng, achievements);
+    if (rel) grantRelicWithPickupEffect(nextRun, rel.id);
+  }
+  if (e.addMaterial) {
+    nextRun.materials.push(e.addMaterial);
+  }
+  if (e.addConsumable) {
+    const con = rng.pick(CONSUMABLE_LIST);
+    const cap = nextRun.maxConsumables ?? 3;
+    if (nextRun.consumables.length < cap) nextRun.consumables.push(con.id);
+    else nextRun.consumables[cap - 1] = con.id;
+  }
+  if (e.removeRandomCard && nextRun.deck.length > 5) {
+    const curseIdx = nextRun.deck.findIndex((c) => CARDS[c.defId]?.type === 'curse');
+    const starterIdx = nextRun.deck.findIndex((c) => CARDS[c.defId]?.rarity === 'starter');
+    const targetIdx = curseIdx >= 0 ? curseIdx : starterIdx >= 0 ? starterIdx : 0;
+    nextRun.deck.splice(targetIdx, 1);
+  }
+  if (e.gainDaoToken) {
+    nextRun.daoTokens += 1;
+  }
+  if (e.grantHeavenKey) {
+    grantHeavenKey(nextRun, e.grantHeavenKey);
+  }
+  if (e.plantKarmaSeed) {
+    if (!nextRun.karmaSeeds.some((k) => k.id === e.plantKarmaSeed)) {
+      nextRun.karmaSeeds.push({ id: e.plantKarmaSeed, plantedStage: nextRun.stage });
+    }
+  }
+  if (e.triggerAmbushTier) {
+    return { ambushTier: e.triggerAmbushTier };
+  }
+  if (e.offerSecondaryMethod && !nextRun.secondaryMethod) {
+    return { enterMethodPick: true };
+  }
+  return {};
+}
+
 export function chooseEncounterOption(run: RunState, choiceId: string, achievements: string[] = []): RunState {
   if (run.phase !== 'event' || !run.activeEvent) return run;
   const choice = run.activeEvent.choices.find((c) => c.id === choiceId);
@@ -1002,6 +1472,11 @@ export function chooseEncounterOption(run: RunState, choiceId: string, achieveme
   const nextRun: RunState = structuredClone(run);
   const rng = new SeededRng(nextRun.rngState);
 
+  if (nextRun.activeEvent?.reqKarmaSeed) {
+    const seed = nextRun.karmaSeeds.find((s) => s.id === nextRun.activeEvent?.reqKarmaSeed);
+    if (seed) seed.hatched = true;
+  }
+
   if (choice.goldCost) nextRun.gold -= choice.goldCost;
   if (choice.hpCost) nextRun.hp = Math.max(1, nextRun.hp - choice.hpCost);
   if (choice.maxHpCost) {
@@ -1009,49 +1484,29 @@ export function chooseEncounterOption(run: RunState, choiceId: string, achieveme
     nextRun.hp = Math.min(nextRun.hp, nextRun.maxHp);
   }
 
-  const e = choice.effect;
-  if (e.gold) nextRun.gold += e.gold;
-  if (e.maxHp) {
-    nextRun.maxHp += e.maxHp;
-    nextRun.hp += e.maxHp;
-  }
-  if (e.hp) nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + e.hp);
-  if (e.addRandomCard) {
-    const picked = rollCardChoices(nextRun, rng, 1, e.addRandomCard, achievements)[0];
-    if (picked) {
-      nextRun.uidCounter += 1;
-      nextRun.deck.push({ uid: `c-${nextRun.uidCounter}`, defId: picked.id, upgraded: nextRun.act >= 7 });
-    }
-  }
-  if (e.addSpecificCard && CARDS[e.addSpecificCard]) {
-    nextRun.uidCounter += 1;
-    nextRun.deck.push({ uid: `c-${nextRun.uidCounter}`, defId: e.addSpecificCard, upgraded: nextRun.act >= 7 });
-  }
-  if (e.addCurse) {
-    nextRun.uidCounter += 1;
-    nextRun.deck.push({ uid: `c-${nextRun.uidCounter}`, defId: e.addCurse, upgraded: false });
-  }
-  if (e.addRelic) {
-    const rel = pickNewRelic(nextRun, rng, achievements);
-    if (rel) grantRelicWithPickupEffect(nextRun, rel.id);
-  }
-  if (e.addMaterial) {
-    nextRun.materials.push(e.addMaterial);
-  }
-  if (e.addConsumable) {
-    const con = rng.pick(CONSUMABLE_LIST);
-    if (nextRun.consumables.length < 3) nextRun.consumables.push(con.id);
-    else nextRun.consumables[2] = con.id;
-  }
-  if (e.removeRandomCard && nextRun.deck.length > 5) {
-    const starterIdx = nextRun.deck.findIndex((c) => CARDS[c.defId]?.rarity === 'starter');
-    nextRun.deck.splice(starterIdx >= 0 ? starterIdx : 0, 1);
-  }
-  if (e.gainDaoToken) {
-    nextRun.daoTokens += 1;
+  let succeeded = true;
+  if (choice.gambleChance !== undefined) {
+    succeeded = rng.next() < choice.gambleChance;
   }
 
-  if (e.offerSecondaryMethod && !nextRun.secondaryMethod) {
+  const chosenEff = succeeded ? choice.effect : (choice.failEffect ?? {});
+  const special = applyEncounterEffectObject(nextRun, chosenEff, rng, achievements);
+
+  if (special.ambushTier) {
+    nextRun.activeEvent = null;
+    nextRun.eventResultText = null;
+    const foe = pickEnemyForNode(nextRun.act, special.ambushTier, () => rng.next());
+    nextRun.rngState = rng.state;
+    const nodeType = special.ambushTier === 'fury' ? 'fury-elite' : 'elite';
+    const inCombat = initCombat(nextRun, foe, nodeType, {
+      nodeRow: 5,
+      anomaly: 'hermit-trove',
+    });
+    saveActiveRun(inCombat);
+    return inCombat;
+  }
+
+  if (special.enterMethodPick) {
     nextRun.activeEvent = null;
     nextRun.reward = {
       gold: 0,
@@ -1059,9 +1514,9 @@ export function chooseEncounterOption(run: RunState, choiceId: string, achieveme
       methodChoices: rollSecondaryMethodChoices(nextRun, rng),
       pickedMethod: false,
       pickedCard: false,
-      pickedRelic: false,
-      pickedTreasure: false,
-      pickedMaterial: false,
+      pickedRelic: true,
+      pickedTreasure: true,
+      pickedMaterial: true,
     };
     nextRun.phase = 'reward';
     nextRun.rngState = rng.state;
@@ -1069,7 +1524,9 @@ export function chooseEncounterOption(run: RunState, choiceId: string, achieveme
     return nextRun;
   }
 
-  nextRun.eventResultText = `已择「${choice.label}」：${choice.rewardText}`;
+  nextRun.eventResultText = succeeded
+    ? `✨ 抉择「${choice.label}」：${choice.rewardText}`
+    : `⚡ ${choice.gambleFailText ?? '机缘逆转，虽有波折仍全身而退。'}`;
   nextRun.rngState = rng.state;
   saveActiveRun(nextRun);
   return nextRun;
@@ -1083,7 +1540,7 @@ export function shopBuyCard(run: RunState, index: number): RunState {
   nextRun.gold -= item.price;
   nextRun.shop!.cards[index].sold = true;
   nextRun.uidCounter += 1;
-  nextRun.deck.push({ uid: `c-${nextRun.uidCounter}`, defId: item.def.id, upgraded: nextRun.act >= 7 });
+  nextRun.deck.push({ uid: `c-${nextRun.uidCounter}`, defId: item.def.id, upgraded: nextRun.stage >= 3 });
   saveActiveRun(nextRun);
   return nextRun;
 }
@@ -1125,12 +1582,29 @@ export function shopBuyConsumable(run: RunState, index: number): RunState {
   return nextRun;
 }
 
+export function shopBuyHeavenKey(run: RunState): RunState {
+  if (
+    !run.shop ||
+    run.shop.heavenKeyBought ||
+    !run.shop.heavenKeyShardPrice ||
+    run.gold < run.shop.heavenKeyShardPrice
+  ) {
+    return run;
+  }
+  const nextRun: RunState = structuredClone(run);
+  nextRun.gold -= nextRun.shop!.heavenKeyShardPrice!;
+  nextRun.shop!.heavenKeyBought = true;
+  grantHeavenKey(nextRun, 'golden');
+  saveActiveRun(nextRun);
+  return nextRun;
+}
+
 export function shopBuyElixir(run: RunState): RunState {
   if (!run.shop || run.shop.elixirBought || run.gold < run.shop.elixirPrice) return run;
   const nextRun: RunState = structuredClone(run);
   nextRun.gold -= nextRun.shop!.elixirPrice;
   nextRun.shop!.elixirBought = true;
-  const gain = nextRun.act >= 7 ? 18 : nextRun.act >= 4 ? 14 : 10;
+  const gain = nextRun.stage >= 3 ? 18 : nextRun.stage === 2 ? 14 : 10;
   nextRun.maxHp += gain;
   nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + Math.round(gain * 2.5));
   saveActiveRun(nextRun);
@@ -1159,12 +1633,15 @@ export function shopRestock(run: RunState, achievements: string[] = []): RunStat
   const prevPurgeCount = nextRun.shop!.purgeCount;
   const prevPurged = nextRun.shop!.purged;
   const prevForged = nextRun.shop!.treasureForged;
+  const prevKeyBought = nextRun.shop!.heavenKeyBought;
+  const isBlack = Boolean(nextRun.shop!.isBlackMarket);
 
-  nextRun.shop = buildShopStock(nextRun, rng, achievements, nextCount);
+  nextRun.shop = buildShopStock(nextRun, rng, achievements, nextCount, isBlack);
   nextRun.shop.purgePrice = prevPurgePrice;
   nextRun.shop.purgeCount = prevPurgeCount;
   nextRun.shop.purged = prevPurged;
   nextRun.shop.treasureForged = prevForged;
+  if (prevKeyBought) nextRun.shop.heavenKeyBought = true;
   nextRun.rngState = rng.state;
   saveActiveRun(nextRun);
   return nextRun;
@@ -1200,7 +1677,7 @@ export function claimPastLifeRemnant(run: RunState, meta: MetaSave, mode: 'card'
 
   if (mode === 'card' && rem.leftCard) {
     nextRun.uidCounter += 1;
-    nextRun.deck.push({ ...rem.leftCard, uid: `rem-${nextRun.uidCounter}` });
+    nextRun.deck.push({ ...rem.leftCard, uid: `rem-${nextRun.uidCounter}`, chaosCost: undefined });
   } else if (mode === 'treasure' && rem.leftTreasureId) {
     if (!nextRun.treasures.includes(rem.leftTreasureId)) {
       if (nextRun.treasures.length < 2) nextRun.treasures.push(rem.leftTreasureId);

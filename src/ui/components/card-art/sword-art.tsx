@@ -399,4 +399,64 @@ export const SWORD_CARD_SCENES: Record<string, CardSceneRenderer> = {
       <Sparkles color="#ffe899" points={[[110, 18, 3.4], [54, 68, 2.5], [166, 68, 2.5], [110, 118, 2.6]]} />
     </g>
   ),
+
+  // 77. 藏锋归鞘：古剑缓缓敛入鎏金云鞘，鞘身骤亮双环倍增金芒
+  'sw-sheath-meditate': ({ uid, pal }) => (
+    <g>
+      <InkMountains pal={pal} />
+      <SacredWheel cx={110} cy={68} r={48} color="#ffd875" glow="#ffffff" opacity={0.72} />
+      <circle cx="110" cy="68" r="32" fill="none" stroke={pal.glow} stroke-width="2" stroke-dasharray="10 4" />
+      <rect x="46" y="63" width="88" height="10" rx="4" fill="#1b2d36" stroke="#ffd875" stroke-width="2" />
+      <OrnateSword x={148} y={68} angle={-90} scale={1.08} bladeFill={`url(#blade-${uid})`} hiltColor="#ffd875" />
+      <Sparkles color="#fff6cc" points={[[134, 68, 3.8], [76, 40, 2.4], [144, 96, 2.4]]} />
+    </g>
+  ),
+
+  // 78. 子母蜂云刺：一柄青金母剑居中破空，四周分化八口纤细子剑连珠攒射
+  'sw-bamboo-swarm': ({ uid, pal }) => (
+    <g>
+      <InkMountains pal={pal} variant={1} />
+      {[
+        [34, 42], [46, 86], [64, 30], [72, 104],
+        [92, 24], [104, 112], [128, 30], [138, 102],
+      ].map(([sx, sy], idx) => (
+        <line key={idx} x1={sx} y1={sy} x2={sx + 48} y2={sy - 14} stroke="#8effc8" stroke-width="2" stroke-linecap="round" />
+      ))}
+      <OrnateSword x={128} y={64} angle={72} scale={1.26} bladeFill={`url(#blade-${uid})`} hiltColor="#ffd875" />
+      <Sparkles color="#ffffff" points={[[186, 44, 3.4], [148, 32, 2.2], [156, 88, 2.2]]} />
+    </g>
+  ),
+
+  // 79. 玄铁重剑诀：大巧不工的无锋玄铁阔剑镇压千钧，剑意金焰冲霄
+  'sw-heavy-colossus': ({ pal }) => (
+    <g>
+      <InkMountains pal={pal} variant={1} />
+      <ellipse cx="110" cy="112" rx="76" ry="14" fill="none" stroke="#ffd875" stroke-width="2.2" />
+      <polygon points="94,26 126,26 130,104 110,116 90,104" fill="#261f18" stroke="#ffd875" stroke-width="2.4" />
+      <line x1="110" y1="28" x2="110" y2="108" stroke={pal.glow} stroke-width="2.4" />
+      <rect x="78" y="20" width="64" height="8" rx="3" fill="#cfa263" />
+      <rect x="105" y="4" width="10" height="16" rx="2" fill="#593d22" stroke="#ffd875" stroke-width="1.2" />
+      <Sparkles color="#fff3b8" points={[[110, 112, 3.8], [66, 98, 2.4], [154, 98, 2.4]]} />
+    </g>
+  ),
+
+  // 80. 天罡反剑域：冰蓝八卦水镜大阵悬浮，四周十二口反击冰剑齐指苍穹
+  'sw-reflect-domain': ({ uid, pal }) => (
+    <g>
+      <SacredWheel cx={110} cy={72} r={52} color={pal.main} glow="#ffffff" opacity={0.8} />
+      <ellipse cx="110" cy="94" rx="74" ry="20" fill="rgba(102, 199, 255, 0.2)" stroke="#ffffff" stroke-width="1.8" />
+      {[-50, -25, 0, 25, 50].map((ang, idx) => (
+        <OrnateSword
+          key={idx}
+          x={110 + ang * 1.15}
+          y={68 - Math.cos((ang * Math.PI) / 180) * 14}
+          angle={ang * 0.5}
+          scale={0.84}
+          bladeFill={`url(#blade-${uid})`}
+          hiltColor="#b8ecff"
+        />
+      ))}
+      <Sparkles color="#ffffff" points={[[110, 24, 3.4], [54, 58, 2.4], [166, 58, 2.4]]} />
+    </g>
+  ),
 };

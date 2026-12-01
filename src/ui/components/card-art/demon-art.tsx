@@ -316,4 +316,52 @@ export const DEMON_CARD_SCENES: Record<string, CardSceneRenderer> = {
       <Sparkles color="#ffc2d1" points={[[168, 32, 3.6], [72, 92, 2.8], [112, 68, 3]]} />
     </g>
   ),
+
+  // 81. 残血狂魔斩：破碎染血道心激起双倍猩红狂刀风暴横贯天地
+  'dm-desperate-slash': ({ uid, pal }) => (
+    <g>
+      <InkMountains pal={pal} variant={1} />
+      <path d="M14 110 C68 20 152 14 206 42 C142 36 82 62 34 122 Z" fill={`url(#blade-${uid})`} />
+      <path d="M22 86 C76 8 158 6 208 26" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+      <circle cx="64" cy="48" r="14" fill="#3b0814" stroke="#ff5c7c" stroke-width="2" />
+      <path d="M56 40 L66 50 L60 60" fill="none" stroke="#ffffff" stroke-width="2" />
+      <Sparkles color="#ffc2d1" points={[[186, 32, 3.6], [118, 52, 2.8], [64, 48, 2.4]]} />
+    </g>
+  ),
+
+  // 82. 养魔吞心诀：魔修双手结印吞纳两团紫黑心魔鬼影，化为澎湃湛蓝真元
+  'dm-raise-gu': ({ pal }) => (
+    <g>
+      <SacredWheel cx={110} cy={68} r={48} color="#c96bff" glow={pal.glow} opacity={0.65} />
+      <circle cx="66" cy="54" r="14" fill="#290a38" stroke="#d99eff" stroke-width="1.8" />
+      <circle cx="154" cy="54" r="14" fill="#290a38" stroke="#d99eff" stroke-width="1.8" />
+      <path d="M66 54 Q110 88 110 68 M154 54 Q110 88 110 68" fill="none" stroke="#ff5c8a" stroke-width="2.6" />
+      <circle cx="110" cy="68" r="16" fill="#184d6e" stroke="#8ef5e2" stroke-width="2.2" />
+      <Sparkles color="#ffffff" points={[[110, 68, 3.6], [66, 54, 2.2], [154, 54, 2.2]]} />
+    </g>
+  ),
+
+  // 83. 化骨焚尸爆：两张燃烧残符在白骨火莲核心引爆，炸开赤白穿甲冲击波
+  'dm-corpse-explosion': ({ pal }) => (
+    <g>
+      <circle cx="110" cy="68" r="50" fill={pal.main} opacity="0.34" />
+      <rect x="52" y="38" width="22" height="32" rx="3" transform="rotate(-22 63 54)" fill="#2b0c12" stroke="#ffd875" stroke-width="1.5" />
+      <rect x="146" y="38" width="22" height="32" rx="3" transform="rotate(22 157 54)" fill="#2b0c12" stroke="#ffd875" stroke-width="1.5" />
+      <polygon points="110,16 124,54 166,68 124,82 110,120 96,82 54,68 96,54" fill="#fff4c4" stroke="#ff5238" stroke-width="2" />
+      <Sparkles color="#ffffff" points={[[110, 68, 4.2], [62, 54, 2.4], [158, 54, 2.4]]} />
+    </g>
+  ),
+
+  // 84. 修罗血狱阵：修罗血海升起黑曜王座与四根血煞锁魂柱
+  'dm-blood-throne': ({ pal }) => (
+    <g>
+      <ellipse cx="110" cy="108" rx="82" ry="18" fill="#420816" stroke={pal.main} stroke-width="2" />
+      {[46, 76, 144, 174].map((px, idx) => (
+        <rect key={idx} x={px - 4} y="44" width="8" height="64" rx="2" fill="#1c060d" stroke={pal.glow} stroke-width="1.4" />
+      ))}
+      <polygon points="90,108 96,42 110,26 124,42 130,108" fill="#290610" stroke="#ffd875" stroke-width="2" />
+      <circle cx="110" cy="56" r="8" fill="#ff3b5c" />
+      <Sparkles color="#ffc2d1" points={[[110, 26, 3.2], [46, 44, 2.2], [174, 44, 2.2]]} />
+    </g>
+  ),
 };

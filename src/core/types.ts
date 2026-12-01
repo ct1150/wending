@@ -1,10 +1,33 @@
 export type ElementTag = 'metal' | 'wood' | 'water' | 'fire' | 'earth' | 'thunder' | 'sha' | 'none';
 export type SealType = Exclude<ElementTag, 'none'>;
 
-export type ActNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+/** 1~3 人界三平行卷 | 4~6 灵界三平行卷 | 7~9 仙界三平行卷 | 10 隐藏第四幕·凌霄天庭 */
+export type ActNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+export type StageNumber = 1 | 2 | 3 | 4;
 export type WorldId = 'mortal' | 'spirit' | 'immortal';
-export type TrueSpiritId = 'spirit-phoenix' | 'spirit-peacock' | 'spirit-roc';
-export type SupremeLawId = 'supreme-time' | 'supreme-space' | 'supreme-samsara';
+export type RunMode = 'standard' | 'wild' | 'daily';
+export type HeavenKeyId = 'crimson' | 'verdant' | 'golden';
+export type KarmaSeedId = 'egg-tihun' | 'egg-beetle' | 'seed-yinyue' | 'seed-palm-vial';
+export type NodeAnomalyId = 'spirit-gorge' | 'ancient-fiend' | 'hermit-trove';
+
+export type TrueSpiritId =
+  | 'spirit-phoenix'
+  | 'spirit-peacock'
+  | 'spirit-roc'
+  | 'spirit-dragon'
+  | 'spirit-luohou'
+  | 'spirit-giant-ape'
+  | 'spirit-xuanwu'
+  | 'spirit-sky-fox';
+
+export type SupremeLawId =
+  | 'supreme-time'
+  | 'supreme-space'
+  | 'supreme-samsara'
+  | 'supreme-thunder'
+  | 'supreme-creation'
+  | 'supreme-devour'
+  | 'supreme-sword';
 
 export interface TrueSpiritDef {
   id: TrueSpiritId;
@@ -50,17 +73,23 @@ export interface CardEffect {
   draw?: number;
   gainQi?: number;
   heal?: number;
-  selfHpCost?: number;       // 燃血：消耗当前气血
-  maxHpCost?: number;        // 禁术献祭：扣除最大气血上限
-  gainMaxHp?: number;        // 夺元/驻颜：永久提升最大气血上限
+  selfHpCost?: number;
+  maxHpCost?: number;
+  gainMaxHp?: number;
   poison?: number;
   detonatePoison?: number;
+  multiplyPoison?: number;          // 丹毒倍增子流派
   vulnerable?: number;
   weak?: number;
   swordIntent?: number;
+  doubleSwordIntent?: boolean;      // 蓄剑一击核爆流：当前剑意直接翻倍
   consumeSwordIntent?: boolean;
   damagePerSwordIntent?: number;
   damagePerBlock?: number;
+  doubleBlock?: boolean;            // 镇岳叠盾流：当前护体罡气翻倍
+  damagePerCardPlayed?: number;     // 搓丸/飞剑连击流：按本回合已出牌数追加伤害
+  lowHpBonusMult?: number;          // 魔修压血狂战流：气血≤50%时伤害倍率
+  addCurseToHand?: string;          // 养魔吞咒流：往手牌塞入心魔换超模收益
   arrayPower?: {
     id: string;
     name: string;
@@ -109,6 +138,7 @@ export interface CardInstance {
   defId: string;
   upgraded: boolean;
   enchant?: EnchantId;
+  chaosCost?: number; // 大衍幻世瞳（混乱随机费用 0~2）
 }
 
 export interface RootDef {
@@ -144,7 +174,12 @@ export type SecondaryMethodId =
   | 'method-blood-blade'
   | 'method-thunder-array'
   | 'method-thorns-poison'
-  | 'method-demon-furnace';
+  | 'method-demon-furnace'
+  | 'method-pill-sword'
+  | 'method-array-sword'
+  | 'method-plague-demon'
+  | 'method-fortress-alchemy'
+  | 'method-blood-pill';
 
 export interface SecondaryMethodDef {
   id: SecondaryMethodId;
@@ -175,6 +210,43 @@ export interface TreasureDef {
   effect: CardEffect;
 }
 
+export type RelicHook =
+  | 'start-qi'
+  | 'start-block'
+  | 'start-draw'
+  | 'sword-cascade'
+  | 'poison-boost'
+  | 'maxhp-leech-kill'
+  | 'abode-heal'
+  | 'resonance-amp'
+  | 'block-retain-half'
+  | 'curse-power'
+  | 'gold-magnet'
+  | 'tribulation-ward'
+  | 'heal-after-battle'
+  | 'maxhp-pickup'
+  | 'array-echo'
+  | 'counter-start'
+  | 'exhaust-qi'
+  | 'pill-master'
+  | 'dying-fury'
+  | 'turn-start-block'
+  | 'first-atk-bonus'
+  | 'even-turn-qi'
+  // === v12.0.0 改写底层规则型邪道奇物 (Build-Warping Relics) ===
+  | 'corrupt-skills'     // 《腐化血魔典》：所有运转牌 0 费，但打出后消耗
+  | 'dead-branch'        // 【枯木逢春枝】：每消耗 1 张牌，随机生成 1 张神通入手牌
+  | 'chaos-eye'          // 【大衍幻世瞳】：每回合多抽 2 牌，抽到的牌本回合费用随机变为 0~2
+  | 'lone-sword-13'      // 【孤鸿剑心佩】：总牌库 ≤14 张时，所有攻防数值 +50%
+  | 'fifth-card-echo'    // 【万宝乾坤囊】：每回合第 5 张牌双倍结算并回 1 真元（无法在洞府删牌）
+  | 'curse-incinerator'  // 【玄阴尸火珠】：抽到心魔/道伤牌自动焚毁，造成 18 点穿甲伤并补抽 1 牌
+  | 'overheal-shield'    // 【长生青木鼎】：战斗中溢出的回血量双倍转化为护体罡气与丹毒
+  | 'conserve-qi'        // 【太乙聚元珠】：回合结束未用完的真元保留至下一回合（最多保留 3 点）
+  | 'opening-tempest'    // 【惊雷破阵鼓】：每战第 1 回合所有神通费用 -1，但第 1 回合后少抽 1 牌（被抵消或爆发速杀）
+  | 'blood-wealth'       // 【散修夺金令】：每持有 60 灵石，直接攻击伤害 +6%
+  | 'array-overclock'    // 【天星超载盘】：场上阵盘每回合结算 2 次，但阵盘上限锁为 2 座
+  | 'venom-siphon';      // 【百足噬髓蛊】：敌方丹毒结算时，恢复等同毒伤 20% 的气血（上限 14）
+
 export interface RelicDef {
   id: string;
   name: string;
@@ -182,29 +254,7 @@ export interface RelicDef {
   minAct?: number;
   unlockAchievement?: string;
   description: string;
-  hook:
-    | 'start-qi'
-    | 'start-block'
-    | 'start-draw'
-    | 'sword-cascade'
-    | 'poison-boost'
-    | 'maxhp-leech-kill'
-    | 'abode-heal'
-    | 'resonance-amp'
-    | 'block-retain-half'
-    | 'curse-power'
-    | 'gold-magnet'
-    | 'tribulation-ward'
-    | 'heal-after-battle'
-    | 'maxhp-pickup'
-    | 'array-echo'
-    | 'counter-start'
-    | 'exhaust-qi'
-    | 'pill-master'
-    | 'dying-fury'
-    | 'turn-start-block'
-    | 'first-atk-bonus'
-    | 'even-turn-qi';
+  hook: RelicHook;
   value: number;
 }
 
@@ -269,7 +319,13 @@ export type EnemyTraitId =
   | 'mirror-karma'
   | 'celestial-shackle'
   | 'nine-suns-scorch'
-  | 'time-river-lord';
+  | 'time-river-lord'
+  // 第九平行卷（金源百造仙域）新增 5 项独立法则，使全游 50 强敌 50 独立法则！
+  | 'gold-puppet-armor'
+  | 'forge-heat-wave'
+  | 'star-chain-lock'
+  | 'myriad-blade-wheel'
+  | 'reincarnation-gaze';
 
 export interface EnemyTrait {
   id: EnemyTraitId;
@@ -331,6 +387,7 @@ export type MapNodeType =
   | 'battle'
   | 'elite'
   | 'fury-elite'
+  | 'mystery'
   | 'event'
   | 'abode'
   | 'shop'
@@ -344,6 +401,8 @@ export interface MapNode {
   row: number;
   col: number;
   type: MapNodeType;
+  revealedType?: Exclude<MapNodeType, 'mystery' | 'boss'>;
+  anomaly?: NodeAnomalyId;
   label: string;
   nextIds: string[];
   visited: boolean;
@@ -366,6 +425,7 @@ export interface ResonanceEvent {
 export interface CombatState {
   enemy: EnemyInstance;
   nodeType: MapNodeType;
+  nodeAnomaly?: NodeAnomalyId;
   turn: number;
   qi: number;
   maxQi: number;
@@ -393,6 +453,7 @@ export interface CombatState {
   phoenixTriggeredThisTurn?: boolean;
   peacockQiTriggerCount?: number;
   samsaraQiTriggerCount?: number;
+  deadBranchCountThisTurn?: number;
   qiSpentThisTurn?: number;
   staticOverloadTriggeredThisTurn?: boolean;
   lastPlayedCardType?: CardType | null;
@@ -402,40 +463,56 @@ export interface CombatState {
   shackleTriggeredThisTurn?: boolean;
   firstNonExhaustEchoDone?: boolean;
   samsaraReviveUsed?: boolean;
+  foxDodgeUsed?: boolean;
   lastResonance: ResonanceEvent | null;
   phase2Banner: string | null;
   combatLog: string[];
   outcome: 'ongoing' | 'victory' | 'tribulation-survived' | 'defeat';
 }
 
+export interface EncounterEffect {
+  gold?: number;
+  hp?: number;
+  maxHp?: number;
+  addRandomCard?: CardRarity;
+  addSpecificCard?: string;
+  upgradeRandomCards?: number;
+  transformStarterCards?: number;
+  addCurse?: string;
+  addRelic?: boolean;
+  addWarpingRelic?: boolean;
+  addMaterial?: EnchantId;
+  addConsumable?: boolean;
+  offerSecondaryMethod?: boolean;
+  removeRandomCard?: boolean;
+  gainDaoToken?: boolean;
+  grantHeavenKey?: HeavenKeyId;
+  plantKarmaSeed?: KarmaSeedId;
+  triggerAmbushTier?: 'elite' | 'fury';
+}
+
 export interface EncounterChoice {
   id: string;
   label: string;
   detail: string;
+  reqLineage?: LineageId;
+  reqRootElement?: SealType;
   goldCost?: number;
   hpCost?: number;
   maxHpCost?: number;
   rewardText: string;
-  effect: {
-    gold?: number;
-    hp?: number;
-    maxHp?: number;
-    addRandomCard?: CardRarity;
-    addSpecificCard?: string;
-    addCurse?: string;
-    addRelic?: boolean;
-    addMaterial?: EnchantId;
-    addConsumable?: boolean;
-    offerSecondaryMethod?: boolean;
-    removeRandomCard?: boolean;
-    gainDaoToken?: boolean;
-  };
+  effect: EncounterEffect;
+  gambleChance?: number;
+  gambleFailText?: string;
+  failEffect?: EncounterEffect;
 }
 
 export interface EncounterDef {
   id: string;
   title: string;
-  acts: number[];
+  worlds?: WorldId[];
+  acts?: number[];
+  reqKarmaSeed?: KarmaSeedId;
   prose: string;
   choices: EncounterChoice[];
 }
@@ -484,6 +561,7 @@ export interface RewardState {
   pickedLaw?: boolean;
   maxHpGained?: number;
   daoTokenGained?: boolean;
+  heavenKeyGained?: HeavenKeyId;
 }
 
 export interface ShopStock {
@@ -491,6 +569,9 @@ export interface ShopStock {
   relics: { def: RelicDef; price: number; sold: boolean }[];
   materials: { def: EnchantDef; price: number; sold: boolean }[];
   consumables: { def: ConsumableDef; price: number; sold: boolean }[];
+  isBlackMarket?: boolean;
+  heavenKeyShardPrice?: number;
+  heavenKeyBought?: boolean;
   purgePrice: number;
   purgeCount: number;
   purged: boolean;
@@ -508,16 +589,35 @@ export interface AuctionLot {
   name: string;
   description: string;
   price: number;
-  kind: 'card' | 'relic' | 'consumable' | 'maxhp';
+  kind: 'card' | 'relic' | 'consumable' | 'maxhp' | 'mystery-box' | 'dao-token';
   refId: string;
   claimed: boolean;
 }
 
+export type BlessingId =
+  | 'gold'
+  | 'purge-two'
+  | 'gamble-relic'
+  | 'mythic-treasure'
+  | 'pandora-recast'
+  | 'dual-school-start'
+  | 'chaos-warping-relic'
+  | 'palm-vial-ripen'
+  | 'blood-pact-wealth'
+  | 'hermit-pouch'
+  | 'spirit-egg-companion'
+  | 'ancient-mythic-scroll'
+  | 'longevity-jade'
+  | 'minimalist-blade'
+  | 'enchant-master'
+  | 'heaven-key-pioneer';
+
 export interface BlessingOption {
-  id: 'gold' | 'purge-two' | 'gamble-relic' | 'mythic-treasure';
+  id: BlessingId;
   title: string;
   costText: string;
   rewardText: string;
+  category: 'steady' | 'bold' | 'wild';
 }
 
 export interface DailyMutatorDef {
@@ -537,10 +637,17 @@ export interface PastLifeRemnant {
   generation: number;
   name: string;
   lineage: LineageId;
+  stage?: StageNumber;
   act: ActNumber;
   deathCause: string;
   leftCard?: CardInstance;
   leftTreasureId?: string;
+}
+
+export interface KarmaSeedState {
+  id: KarmaSeedId;
+  plantedStage: StageNumber;
+  hatched?: boolean;
 }
 
 export interface RunState {
@@ -549,6 +656,7 @@ export interface RunState {
   rngState: number;
   generation: number;
   ascension: number;
+  runMode?: RunMode;
   name: string;
   lineage: LineageId;
   secondaryMethod: SecondaryMethodId | null;
@@ -560,7 +668,16 @@ export interface RunState {
   maxConsumables?: number;
   shaCorruption?: number;
   rootId: string;
+  /** 当前所处大幕：1=人界幕, 2=灵界幕, 3=仙界幕, 4=凌霄天庭终幕 */
+  stage: StageNumber;
+  /** 当前大幕随机抽中的平行地域卷轴编号 (1~3 / 4~6 / 7~9 / 10) */
   act: ActNumber;
+  /** 本局已抽中并经历的地域卷轴轨迹 */
+  routeActs: ActNumber[];
+  /** 掌天三秘钥（赤血·青木·玄金），集齐 3 枚击败第 3 幕后开启第 4 幕决战古或今 */
+  heavenKeys: HeavenKeyId[];
+  /** 跨幕因果孵化种子 */
+  karmaSeeds: KarmaSeedState[];
   realm: RealmId;
   hp: number;
   maxHp: number;
@@ -629,6 +746,7 @@ export interface MetaSave {
   dailyBestScores: Record<string, number>;
   maxAscensionUnlocked: number;
   bestActReached: number;
+  bestStageReached?: number;
   victories: number;
   trueVictories: number;
   rerollCharges: number;

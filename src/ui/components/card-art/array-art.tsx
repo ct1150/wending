@@ -246,4 +246,64 @@ export const ARRAY_CARD_SCENES: Record<string, CardSceneRenderer> = {
       <Sparkles color="#ffffff" points={[[110, 24, 3.4], [58, 38, 2.4], [162, 38, 2.4]]} />
     </g>
   ),
+
+  // 89. 乾坤叠嶂诀：三重鎏金玄武护盾光壁层层倍增叠起，坚逾神铁
+  'ar-double-bastion': ({ pal }) => (
+    <g>
+      <InkMountains pal={pal} />
+      {[30, 44, 58].map((r, idx) => (
+        <polygon
+          key={idx}
+          points={`110,${68 - r} ${110 + r * 1.1},${68 - r * 0.45} ${110 + r * 0.9},${68 + r * 0.75} 110,${68 + r} ${110 - r * 0.9},${68 + r * 0.75} ${110 - r * 1.1},${68 - r * 0.45}`}
+          fill={idx === 0 ? 'rgba(223, 169, 96, 0.35)' : 'none'}
+          stroke={idx === 2 ? '#ffffff' : '#ffd875'}
+          stroke-width={2.4 - idx * 0.4}
+        />
+      ))}
+      <Sparkles color="#ffffff" points={[[110, 14, 3.4], [54, 48, 2.4], [166, 48, 2.4]]} />
+    </g>
+  ),
+
+  // 90. 飞星布阵旗：三杆流光金羽阵旗破空钉落地面，瞬间连成三角星阵
+  'ar-quick-flags': ({ pal }) => (
+    <g>
+      <InkMountains pal={pal} variant={1} />
+      <polygon points="56,104 110,82 164,104" fill="rgba(255, 216, 117, 0.2)" stroke="#ffd875" stroke-width="2" />
+      {[[56, 46], [110, 26], [164, 46]].map(([fx, fy], idx) => (
+        <g key={idx}>
+          <line x1={fx} y1={fy} x2={fx} y2={idx === 1 ? 84 : 104} stroke="#ffffff" stroke-width="2.4" />
+          <polygon points={`${fx},${fy} ${fx + 22},${fy + 8} ${fx},${fy + 18}`} fill={pal.main} stroke="#fff5cc" stroke-width="1.3" />
+        </g>
+      ))}
+      <Sparkles color="#ffffff" points={[[110, 26, 3.2], [56, 104, 2.2], [164, 104, 2.2]]} />
+    </g>
+  ),
+
+  // 91. 大五行元磁山：悬浮灰金元磁神山放射五色磁暴光环镇压万物
+  'ar-magnetic-crush': ({ pal }) => (
+    <g>
+      <ellipse cx="110" cy="84" rx="76" ry="22" fill="none" stroke="#ffd875" stroke-width="2" stroke-dasharray="8 4" />
+      <ellipse cx="110" cy="64" rx="58" ry="16" fill="none" stroke="#8ef5e2" stroke-width="1.8" />
+      <polygon points="64,92 92,34 112,52 128,22 158,92 110,108" fill="#2c2620" stroke="#ffd875" stroke-width="2.4" />
+      <path d="M92 34 L110 108 L128 22" fill="none" stroke={pal.glow} stroke-width="1.8" />
+      <Sparkles color="#ffffff" points={[[128, 20, 3.4], [54, 78, 2.4], [166, 78, 2.4]]} />
+    </g>
+  ),
+
+  // 92. 周天星斗枢：浩瀚银河星盘围绕中央白玉阵枢旋转，七星连珠生辉
+  'ar-astral-nexus': ({ pal }) => (
+    <g>
+      <SacredWheel cx={110} cy={68} r={50} color={pal.main} glow="#ffffff" opacity={0.82} />
+      {/* 北斗七星连线 */}
+      <polyline
+        points="54,48 76,42 94,54 112,68 138,62 158,78 142,96"
+        fill="none"
+        stroke="#ffffff"
+        stroke-width="2.2"
+      />
+      {[[54, 48], [76, 42], [94, 54], [112, 68], [138, 62], [158, 78], [142, 96]].map(([sx, sy], idx) => (
+        <circle key={idx} cx={sx} cy={sy} r={idx === 3 ? '6' : '3.6'} fill={idx === 3 ? '#ffd875' : '#8ef5e2'} stroke="#ffffff" stroke-width="1.2" />
+      ))}
+    </g>
+  ),
 };

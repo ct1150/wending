@@ -484,6 +484,20 @@ html, body {
   border-color: #b68cff;
   background: radial-gradient(circle at 35% 30%, #3e2563, #180f29 75%);
 }
+.medallion-node.mystery .medallion-disc {
+  border-color: #7fe3d6;
+  border-style: dashed;
+  background: radial-gradient(circle at 35% 30%, #2f3f6e, #10132a 72%);
+  box-shadow: 0 0 14px rgba(127, 227, 214, 0.35), inset 0 0 12px rgba(160, 120, 255, 0.35);
+  animation: mystery-breathe 3.2s ease-in-out infinite;
+}
+@keyframes mystery-breathe {
+  0%, 100% { box-shadow: 0 0 10px rgba(127, 227, 214, 0.25), inset 0 0 10px rgba(160, 120, 255, 0.3); }
+  50% { box-shadow: 0 0 20px rgba(160, 120, 255, 0.5), inset 0 0 16px rgba(127, 227, 214, 0.45); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .medallion-node.mystery .medallion-disc { animation: none; }
+}
 .medallion-node.boss .medallion-disc {
   width: 66px;
   height: 66px;
@@ -2698,3 +2712,45 @@ button.status-tag {
   font-size: 22px;
   color: var(--gold-bright);
 }
+
+/* ==================== v12 肉鸽：掌天秘钥 / 鬼市 / 宿命秘选 / 狂野异变 ==================== */
+.mutator-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.mutator-chip { font-size: 12px; }
+.heaven-key-btn {
+  border-color: #7fe3d6 !important;
+  background: linear-gradient(135deg, rgba(30, 64, 60, 0.85), rgba(46, 34, 70, 0.85)) !important;
+  color: #dffcf6 !important;
+  box-shadow: 0 0 12px rgba(127, 227, 214, 0.25);
+}
+.heaven-key-gain { color: #9ff3e6; }
+.black-market-banner {
+  padding: 8px 12px;
+  border: 1px solid #ff7c52;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(94, 36, 29, 0.75), rgba(33, 14, 18, 0.6));
+  color: #ffd2b8;
+  font-weight: 700;
+  font-size: 13.5px;
+  letter-spacing: 0.5px;
+}
+.choice-btn.secret-choice {
+  border-color: #ffd875 !important;
+  box-shadow: 0 0 12px rgba(255, 216, 117, 0.28);
+}
+.secret-badge,
+.gamble-badge {
+  display: inline-block;
+  margin: 0 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.secret-badge { background: rgba(255, 216, 117, 0.18); color: #ffe599; border: 1px solid #ffd875; }
+.gamble-badge { background: rgba(127, 227, 214, 0.14); color: #9ff3e6; border: 1px solid #7fe3d6; }

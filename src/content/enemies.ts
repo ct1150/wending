@@ -502,9 +502,68 @@ export const ENEMIES: Record<string, EnemyDef> = {
     ],
   },
 
-  // ==================== 第九卷：仙界篇终章 · 混沌道祖（中土天庭终战 · 3位至尊强敌） ====================
+  // ==================== 第九卷（仙界平行卷·丙）：金源百造（真仙 ➔ 大罗 · 5位独有强敌） ====================
+  'e9-gold-guard': {
+    id: 'e9-gold-guard', name: '金源仙宫 · 庚金法则仙卫', title: '镇守金源仙宫宝库的金仙统领', act: 9, tier: 'normal', maxHp: 3100, artStyle: 'celestial',
+    trait: { id: 'gold-puppet-armor', name: '庚金同调', description: '每当你获得护体罡气时，庚金仙卫借仙宫金脉同步凝结 28 点庚金护甲！', value: 28 },
+    intents: [
+      { kind: 'attack', label: '庚金破甲仙戈', damage: 122, shredBlockPct: 40 },
+      { kind: 'multi-attack', label: '万剑金芒双斩', damage: 64, hits: 2 },
+      { kind: 'defend', label: '金仙壁垒震击', damage: 98, block: 195, strengthGain: 9 },
+    ],
+  },
+  'e9-baizao-golem': {
+    id: 'e9-baizao-golem', name: '百造山 · 天工熔火仙傀', title: '百造山主以仙火精金祭炼的战傀', act: 9, tier: 'normal', maxHp: 3220, artStyle: 'beast',
+    trait: { id: 'forge-heat-wave', name: '天工炉火', description: '仙傀炉心过热：每回合结束时向全场喷发天工火浪，灼烧你 8 点气血并为自身 +4 杀意！', value: 8 },
+    intents: [
+      { kind: 'attack', label: '熔仙巨锤轰击', damage: 132, vulnerable: 2 },
+      { kind: 'defend', label: '精金重炉护体', damage: 102, block: 210 },
+      { kind: 'multi-attack', label: '百炼火流星', damage: 48, hits: 3 },
+    ],
+  },
+  'e9-elite-dongfang': {
+    id: 'e9-elite-dongfang', name: '金源监察司 · 太乙仙使东方白', title: '天庭派驻金源仙域的太乙剑仙', act: 9, tier: 'elite', maxHp: 4950, artStyle: 'cultivator',
+    trait: { id: 'star-chain-lock', name: '周天星锁', description: '太乙星链压制：每回合你打出的第 1 张攻击牌伤害降低 40%，且令东方白凝结 60 点星辰剑盾！', value: 60 },
+    intents: [
+      { kind: 'multi-attack', label: '太乙周天三剑', damage: 52, hits: 3 },
+      { kind: 'debuff', label: '监察仙敕封魂', damage: 118, shredBlockPct: 45, weak: 2, vulnerable: 2 },
+      { kind: 'buff', label: '白虹贯日斩仙剑', damage: 158, block: 220, strengthGain: 11 },
+    ],
+  },
+  'e9-fury-kuangshi': {
+    id: 'e9-fury-kuangshi', name: '太岁仙府 · 万刃黑风古魔主', title: '太岁仙尊遗迹中复苏的大罗魔枭', act: 9, tier: 'fury', maxHp: 6200, artStyle: 'demon',
+    trait: { id: 'myriad-blade-wheel', name: '万刃魔轮', description: '每次承受你的直接攻击后，万刃魔轮高速旋转获得 +2 杀意并反削你 6 点护体罡气！', value: 6 },
+    intents: [
+      { kind: 'multi-attack', label: '万刃黑风四连绞', damage: 42, hits: 4, shredBlockPct: 35 },
+      { kind: 'debuff', label: '太岁夺元魔咒', damage: 136, poison: 10, addCurse: 'curse-flaw' },
+      { kind: 'attack', label: '碎界魔神斩', damage: 174, block: 240, strengthGain: 12 },
+    ],
+  },
+  'e9-boss-jiaosan': {
+    id: 'e9-boss-jiaosan', name: '轮回暗主 · 六道蛟三法则身', title: '轮回殿核心统领 · 大罗轮回法则化身', act: 9, tier: 'boss', maxHp: 7800, artStyle: 'demon',
+    trait: { id: 'reincarnation-gaze', name: '六道因果镜', description: '轮回倒影：你每回合首次使用【回血】或【抽牌】效果时，蛟三同步抽取你 10 点气血并为自身叠 85 点轮回盾！', value: 85 },
+    phase2: {
+      title: '蛟三 · 六道轮回血色仙域全开',
+      announcement: '🌀 蛟三催动六道轮回盘，血色仙域笼罩天穹！护盾 +680，轮回道威暴涨！',
+      shieldGain: 680,
+      strengthGain: 15,
+      intents: [
+        { kind: 'multi-attack', label: '六道轮回三灭击', damage: 64, hits: 3 },
+        { kind: 'debuff', label: '修罗道碎罡敕令', damage: 144, shredBlockPct: 50, weak: 2, vulnerable: 2, addCurse: 'curse-flaw' },
+        { kind: 'attack', label: '大罗轮回归墟光', damage: 194 },
+      ],
+    },
+    intents: [
+      { kind: 'multi-attack', label: '轮回暗戟双杀', damage: 76, hits: 2 },
+      { kind: 'buff', label: '血海轮回盘护身', damage: 118, block: 245, strengthGain: 11 },
+      { kind: 'debuff', label: '饿鬼道剥灵印', damage: 132, shredBlockPct: 45, vulnerable: 2, addCurse: 'curse-whisper' },
+      { kind: 'attack', label: '天道崩灭斩', damage: 172 },
+    ],
+  },
+
+  // ==================== 隐藏第四幕（act=10）：凌霄菩提宴 · 决战时间道祖（3位天庭至尊强敌） ====================
   'e9-elite-jiuyuan': {
-    id: 'e9-elite-jiuyuan', name: '中土天庭 · 镇狱大罗天尊', title: '镇守凌霄南天门的七君之首', act: 9, tier: 'elite', maxHp: 6400, artStyle: 'celestial',
+    id: 'e9-elite-jiuyuan', name: '中土天庭 · 镇狱大罗天尊', title: '镇守凌霄南天门的七君之首', act: 10, tier: 'elite', maxHp: 6400, artStyle: 'celestial',
     trait: { id: 'celestial-shackle', name: '镇狱禁宝律', description: '首击减伤 50%（空间法则无视）；且每回合你首次动用【法宝】或【丹符】会引来 18 点镇狱雷罚！', value: 18 },
     intents: [
       { kind: 'multi-attack', label: '镇狱神戟三连', damage: 60, hits: 3 },
@@ -513,7 +572,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     ],
   },
   'e9-fury-chirong': {
-    id: 'e9-fury-chirong', name: '凌霄菩提宴 · 九阳道祖赤融', title: '统御大罗火道法则的天庭道祖', act: 9, tier: 'fury', maxHp: 8200, artStyle: 'celestial',
+    id: 'e9-fury-chirong', name: '凌霄菩提宴 · 九阳道祖赤融', title: '统御大罗火道法则的天庭道祖', act: 10, tier: 'fury', maxHp: 8200, artStyle: 'celestial',
     trait: { id: 'nine-suns-scorch', name: '九阳焚仙域', description: '火道法则炙烤：你每打出 1 张实耗 ≥2 点仙灵力的重招，或回合末残留未用完的仙灵力，都会被九阳真火灼伤 12 点！', value: 12 },
     intents: [
       { kind: 'multi-attack', label: '九阳金乌三连坠', damage: 64, hits: 3 },
@@ -522,7 +581,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     ],
   },
   'e9-boss-guhuojin': {
-    id: 'e9-boss-guhuojin', name: '天庭之主 · 时间道祖古或今', title: '三千大道至尊 · 混沌时间之主', act: 9, tier: 'boss', maxHp: 10400, artStyle: 'celestial',
+    id: 'e9-boss-guhuojin', name: '天庭之主 · 时间道祖古或今', title: '三千大道至尊 · 混沌时间之主', act: 10, tier: 'boss', maxHp: 10400, artStyle: 'celestial',
     trait: { id: 'time-river-lord', name: '万古光阴逆流', description: '你每打 1 张【运转】牌令道祖 +6 杀意；且每逢第 3、6… 回合初，道祖倒流自身光阴，回溯恢复 260 点气血并洗去负面！', value: 6 },
     phase2: {
       title: '古或今 · 混沌万古时间长河真身',

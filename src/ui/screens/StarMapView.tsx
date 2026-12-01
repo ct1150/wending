@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ACT_TITLES } from '../../content/lineages';
 import { getReachableNodeIds } from '../../core/map-generator';
-import type { MapNode, MapNodeType, RunState } from '../../core/types';
+import { HEAVEN_KEY_LABELS } from '../../core/run-manager';
+import type { HeavenKeyId, MapNode, MapNodeType, NodeAnomalyId, RunState } from '../../core/types';
 
 const NODE_ICONS: Record<MapNodeType, string> = {
   battle: '⚔',
   elite: '👹',
   'fury-elite': '🔥',
+  mystery: '❓',
   event: '☯',
   abode: '⚗',
   shop: '💰',
@@ -18,13 +20,20 @@ const NODE_ICONS: Record<MapNodeType, string> = {
 const NODE_ROLE_TAGS: Record<MapNodeType, string> = {
   battle: '斗法',
   elite: '精英·古宝',
-  'fury-elite': '凶煞·道果',
+  'fury-elite': '凶煞·赤钥',
+  mystery: '天机迷雾',
   event: '红尘奇遇',
-  abode: '洞府闭关',
-  shop: '仙城坊市',
-  auction: '拍卖夺宝',
+  abode: '洞府·青钥',
+  shop: '坊市·金钥',
+  auction: '盲拍夺宝',
   remnant: '前世遗蜕',
-  boss: '卷末渡劫',
+  boss: '镇幕大劫',
+};
+
+const ANOMALY_BADGES: Record<NodeAnomalyId, { label: string; color: string }> = {
+  'spirit-gorge': { label: '⚡灵眼+1元', color: '#8ff5e2' },
+  'ancient-fiend': { label: '🩸古魔必掉宝', color: '#ff8da6' },
+  'hermit-trove': { label: '💰遗藏双倍金', color: '#ffe599' },
 };
 
 interface StarMapViewProps {
@@ -61,7 +70,6 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
   const nodeById = new Map(run.map.map((n) => [n.id, n]));
   const currentNode = run.currentNodeId ? nodeById.get(run.currentNodeId) ?? null : null;
 
-  // 计算从当前位置出发，后续仍可抵达的所有下游节点（已错过的岔路自动归入迷雾，绝不混淆路线！）
   const downstreamSet = new Set<string>();
   const queue = [...reachableIds];
   while (queue.length > 0) {
@@ -76,16 +84,14 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
     }
   }
 
-  // 画布采用自上而下展开的「山海寻仙灵脉卷」：山门起点在顶，蜿蜒灵脉一路向下直抵渡劫仙台！
-  const rowStepPx = 114;
+  const rowStepPx = 112;
   const originX = 50;
   const originY = 54;
-  const firstRowY = 166;
+  const firstRowY = 164;
   const totalHeightPx = firstRowY + maxRow * rowStepPx + 96;
   const svgW = 1000;
   const svgH = totalHeightPx;
 
-  // 为每个节点生成自然错落的山海灵窍坐标（告别死板方格，呈现蜿蜒龙脉气韵）
   const rowCounts = new Map<number, number>();
   for (const n of run.map) {
     rowCounts.set(n.row, (rowCounts.get(n.row) ?? 0) + 1);
@@ -100,16 +106,14 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
       xPct = 50;
     } else {
       const base = n.col === 0 ? 22 : n.col === 1 ? 50 : 78;
-      // 确定性山势蜿蜒偏移，兼顾窄屏牌匾完整显示与山水灵动感
-      const wave = Math.sin((n.row + 1) * 1.7 + n.col * 2.3) * 3.6;
+      const wave = Math.sin((n.row + 1) * 1.7 + n.col * 2.3) * 3.8;
       xPct = Math.max(19, Math.min(81, base + wave));
-      yJitter = n.col === 1 ? -6 : (n.row % 2 === 0 ? 7 : -5);
+      yJitter = n.col === 1 ? -6 : n.row % 2 === 0 ? 7 : -5;
     }
     const yPx = firstRowY + n.row * rowStepPx + yJitter;
     posMap.set(n.id, { node: n, xPct, yPx });
   }
 
-  // 构建全部灵脉连线（含山门起点 -> 第1重仙缘）
   const edges: MapEdge[] = [];
   const row0Nodes = run.map.filter((n) => n.row === 0);
   for (const r0 of row0Nodes) {
@@ -157,7 +161,6 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
     }
   }
 
-  // 进入路线图时，若已深入第 2 重以后，自动平滑滚动到当前道躯所在附近
   useEffect(() => {
     if (currentNode && currentNode.row >= 2 && focusNodeRef.current) {
       focusNodeRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -168,8 +171,8 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
   const hpHealthy = run.hp >= run.maxHp * 0.5;
   const stepNum = currentNode ? currentNode.row + 2 : 1;
   const totalSteps = maxRow + 1;
+  const keys = run.heavenKeys ?? [];
 
-  // 生成水墨远山层峦剪影
   const mountainBands = Array.from({ length: Math.max(2, Math.ceil(svgH / 320)) }, (_, idx) => {
     const baseY = 230 + idx * 310;
     const flip = idx % 2 === 1;
@@ -179,34 +182,33 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
     return { key: `mt-${idx}`, d, baseY };
   });
 
+  const stageItems = [
+    { stage: 1, label: '🌏 第一幕·人界', routeAct: run.routeActs?.[0] },
+    { stage: 2, label: '🌌 第二幕·灵界', routeAct: run.routeActs?.[1] },
+    { stage: 3, label: '☀️ 第三幕·仙界', routeAct: run.routeActs?.[2] },
+    { stage: 4, label: '⚡ 终幕·凌霄天庭', routeAct: run.routeActs?.[3] },
+  ];
+
   return (
     <main class="map-stage">
       <div class="map-header">
-        {/* 凡人三部曲 · 三界九卷总览横卷 */}
+        {/* 3+1 大幕平行抽卷进度条 + 掌天三秘钥状态 */}
         <div class="world-progress-bar">
-          {[
-            { label: '🌏 人界篇', acts: [1, 2, 3] },
-            { label: '🌌 灵界篇', acts: [4, 5, 6] },
-            { label: '☀️ 仙界篇', acts: [7, 8, 9] },
-          ].map((grp) => {
-            const inWorld = grp.acts.includes(run.act);
-            const passedWorld = run.act > grp.acts[grp.acts.length - 1];
+          {stageItems.map((st) => {
+            const isCurrent = run.stage === st.stage;
+            const isPassed = run.stage > st.stage;
+            const subTag = st.routeAct
+              ? ACT_TITLES[st.routeAct].partName.split(' · ')[1]
+              : st.stage === 4
+                ? `三钥 ${keys.length}/3`
+                : '待抽卷';
             return (
               <div
-                key={grp.label}
-                class={`world-stage-pill${inWorld ? ' active' : passedWorld ? ' passed' : ''}`}
+                key={st.stage}
+                class={`world-stage-pill${isCurrent ? ' active' : isPassed ? ' passed' : ''}`}
               >
-                <strong>{grp.label}</strong>
-                <span class="world-act-dots">
-                  {grp.acts.map((a) => (
-                    <i
-                      key={a}
-                      class={`act-dot${a === run.act ? ' current' : a < run.act ? ' done' : ''}`}
-                    >
-                      {a}
-                    </i>
-                  ))}
-                </span>
+                <strong>{st.label}</strong>
+                <span style={{ fontSize: '11px', opacity: 0.9 }}>（{subTag}）</span>
               </div>
             );
           })}
@@ -215,14 +217,58 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
         <h2>{actInfo.name}</h2>
         <p>{actInfo.subtitle}</p>
 
-        {/* 寻仙罗盘指引条：一眼看清当前在哪、下一步点哪 */}
+        {/* 本幕抽中的平行地域法则 + 守关首领预告横幅 + 三钥进度 */}
+        <div
+          class="panel"
+          style={{
+            width: '100%',
+            padding: '10px 14px',
+            marginBottom: '8px',
+            borderColor: 'rgba(255, 224, 140, 0.5)',
+            background: 'linear-gradient(90deg, rgba(22, 42, 48, 0.9), rgba(14, 24, 32, 0.92))',
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '8px',
+            fontSize: '12.5px',
+          }}
+        >
+          <div>
+            <strong style={{ color: '#ffe599' }}>✦ {actInfo.lawName}：</strong>
+            <span style={{ color: 'var(--text)' }}>{actInfo.lawDesc}</span>
+          </div>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={{ color: '#ffb3a7' }}>
+              ⛈ 本幕镇守：<strong>{actInfo.bossName}</strong>
+            </span>
+            <span class="hud-pill" style={{ padding: '2px 8px', fontSize: '11.5px' }}>
+              秘钥：
+              {(['crimson', 'verdant', 'golden'] as HeavenKeyId[]).map((kid) => {
+                const owned = keys.includes(kid);
+                const info = HEAVEN_KEY_LABELS[kid];
+                return (
+                  <span
+                    key={kid}
+                    title={`${info.name}：${info.hint}`}
+                    style={{ opacity: owned ? 1 : 0.28, marginLeft: '3px' }}
+                  >
+                    {info.icon}
+                  </span>
+                );
+              })}
+            </span>
+          </div>
+        </div>
+
+        {/* 寻仙罗盘指引条 */}
         <div class="map-compass-bar panel">
           <div class="compass-main">
             <span class="compass-loc">
               📍 当前：{currentNode ? `${currentNode.label}（已历 ${currentNode.row + 1}/${totalSteps} 重）` : `初入山门（待选第 ${stepNum}/${totalSteps} 重仙缘）`}
             </span>
             <span class="compass-hint">
-              ➔ 点击<strong>金色流光灵脉</strong>指向的<strong>「可前往」</strong>灵窍继续仙途
+              ➔ 点击<strong>金色流光灵脉</strong>指向的<strong>「可前往」</strong>灵窍（❓迷雾踏入即揭晓奇遇/秘匣/七五折鬼市/伏击）
             </span>
           </div>
           <div class="compass-legend">
@@ -241,7 +287,6 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
       </div>
 
       <section class="panel map-canvas xianxia-scroll" style={{ height: `${totalHeightPx}px` }}>
-        {/* 水墨山海流云 + 蜿蜒灵脉 SVG 图层 */}
         <svg
           class="map-lines"
           viewBox={`0 0 ${svgW} ${svgH}`}
@@ -266,13 +311,11 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
             </linearGradient>
           </defs>
 
-          {/* 背景八卦星盘水印 */}
           <g opacity="0.08" stroke="#dfc495" fill="none">
             <circle cx="500" cy={svgH * 0.48} r="220" stroke-width="1.5" stroke-dasharray="8 8" />
             <circle cx="500" cy={svgH * 0.48} r="155" stroke-width="1" />
           </g>
 
-          {/* 层叠水墨远山与祥云气韵 */}
           {mountainBands.map((m) => (
             <g key={m.key}>
               <path d={m.d} fill="url(#inkMountain)" />
@@ -286,12 +329,10 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
             </g>
           ))}
 
-          {/* 灵脉路径：S 型三次贝塞尔曲线，分四层状态清晰指路 */}
           {edges.map((e) => {
             const dy = e.y2 - e.y1;
             const cy1 = e.y1 + dy * 0.46;
             const cy2 = e.y2 - dy * 0.46;
-            // 起止点略收进圆印边缘，让箭头精准落在圆环外侧
             const trimStart = e.fromId === 'origin' ? 20 : 28;
             const trimEnd = e.status === 'next-active' ? 38 : 30;
             const sy1 = e.y1 + trimStart;
@@ -302,7 +343,6 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
             if (e.status === 'next-active') {
               return (
                 <g key={e.key} class="edge-group is-next">
-                  {/* 外层灵光晕染 */}
                   <path
                     d={d}
                     class="map-edge-glow"
@@ -311,7 +351,6 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
                     stroke-width="12"
                     stroke-linecap="round"
                   />
-                  {/* 主干流光飞剑灵脉 */}
                   <path
                     d={d}
                     class="map-edge-path is-next"
@@ -375,16 +414,7 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
           style={{ left: `${originX}%`, top: `${originY}px` }}
         >
           <span class="origin-pill">
-            ⛩{' '}
-            {run.act === 1
-              ? '七玄山门 · 踏入人界仙途'
-              : run.act === 4
-                ? '飞仙台 · 初临浩瀚灵界'
-                : run.act === 7
-                  ? '北寒仙域 · 飞升真仙界'
-                  : run.act === 9
-                    ? '中土南天门 · 决战凌霄天庭'
-                    : `${actInfo.partName} · 寻仙起点`}
+            ⛩ {actInfo.originGate}
             {currentNode === null ? '（当前所在）' : ''}
           </span>
         </div>
@@ -395,6 +425,8 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
           const isCurrent = run.currentNodeId === node.id;
           const isFuture = downstreamSet.has(node.id);
           const isBypassed = !node.visited && !isCurrent && !isFuture;
+          const displayType: MapNodeType = node.revealedType ?? node.type;
+          const anomalyInfo = node.anomaly ? ANOMALY_BADGES[node.anomaly] : null;
 
           return (
             <button
@@ -404,7 +436,7 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
               class={[
                 'map-node-btn',
                 'medallion-node',
-                node.type,
+                displayType,
                 canPick ? 'reachable' : '',
                 node.visited ? 'visited' : '',
                 isCurrent ? 'current' : '',
@@ -421,21 +453,22 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
                 else setHoveredNodeId((prev) => (prev === node.id ? null : node.id));
               }}
             >
-              {/* 顶部当前所在 / 可前往悬浮小令旗 */}
               {isCurrent && <span class="node-flag current-flag">📍 当前道躯</span>}
               {canPick && <span class="node-flag next-flag">⚡ 可前往</span>}
 
-              {/* 核心八卦仙印圆盘 */}
               <span class="medallion-disc">
                 <span class="medallion-ring" />
-                <span class="node-icon">{NODE_ICONS[node.type]}</span>
+                <span class="node-icon">{NODE_ICONS[displayType]}</span>
               </span>
 
-              {/* 水墨书卷地名牌匾 */}
               <span class="medallion-plaque">
                 <span class="node-title">{node.label}</span>
-                <span class="node-cost">
-                  {node.visited && !isCurrent ? '✓ 已历' : NODE_ROLE_TAGS[node.type]}
+                <span class="node-cost" style={anomalyInfo && !node.visited ? { color: anomalyInfo.color, fontWeight: 700 } : undefined}>
+                  {node.visited && !isCurrent
+                    ? '✓ 已历'
+                    : anomalyInfo
+                      ? `${NODE_ROLE_TAGS[displayType]} · ${anomalyInfo.label}`
+                      : NODE_ROLE_TAGS[displayType]}
                 </span>
               </span>
             </button>

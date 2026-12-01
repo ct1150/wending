@@ -20,21 +20,56 @@ export const SECONDARY_METHODS: Record<SecondaryMethodId, SecondaryMethodDef> = 
     name: '《九宫引雷诀》',
     unlockLineage: 'sword',
     badge: '雷阵',
-    description: '场上每座【阵盘】回合末触发时，额外降下 6 点穿甲落雷并注入【雷印】；解锁剑宗牌池掉落。',
+    description: '场上每座【阵盘】回合末触发时，额外降下 7 点穿甲落雷并注入【雷印】；解锁剑宗牌池掉落。',
   },
   'method-thorns-poison': {
     id: 'method-thorns-poison',
     name: '《玄冥反毒甲》',
     unlockLineage: 'alchemy',
     badge: '毒甲',
-    description: '敌方每次攻击被你的【护体罡气】抵挡时，反染 4 层【丹毒】；解锁丹谷牌池掉落。',
+    description: '敌方每次攻击被你的【护体罡气】抵挡时，反染 5 层【丹毒】；解锁丹谷牌池掉落。',
   },
   'method-demon-furnace': {
     id: 'method-demon-furnace',
     name: '《焚心炼阵功》',
     unlockLineage: 'array',
     badge: '魔阵',
-    description: '每消耗 1 张牌，获得 7 点【护体罡气】并令场上所有阵盘伤害 +2；解锁阵山牌池掉落。',
+    description: '每消耗 1 张牌，获得 8 点【护体罡气】并令场上所有阵盘伤害 +2；解锁阵山牌池掉落。',
+  },
+  'method-pill-sword': {
+    id: 'method-pill-sword',
+    name: '《百草御剑真解》',
+    unlockLineage: 'sword',
+    badge: '丹剑',
+    description: '每次恢复气血或打出 0 费牌时，获得 1 层【剑意】并对敌射出 5 点飞剑穿刺；解锁剑宗牌池掉落。',
+  },
+  'method-array-sword': {
+    id: 'method-array-sword',
+    name: '《天星剑壁录》',
+    unlockLineage: 'array',
+    badge: '阵剑',
+    description: '每层【剑意】额外使你获得的护体罡气 +1；每布下 1 座阵盘立即获得 3 层【剑意】；解锁阵山牌池掉落。',
+  },
+  'method-plague-demon': {
+    id: 'method-plague-demon',
+    name: '《九幽腐骨魔功》',
+    unlockLineage: 'demon',
+    badge: '瘟魔',
+    description: '每次主动燃血或消耗卡牌，给敌方施加 5 层【丹毒】并引爆 1 次 50% 毒伤；解锁魔渊牌池掉落。',
+  },
+  'method-fortress-alchemy': {
+    id: 'method-fortress-alchemy',
+    name: '《玄黄药王阵经》',
+    unlockLineage: 'array',
+    badge: '丹阵',
+    description: '场上每座【阵盘】回合末额外为你恢复 3 点气血并给敌方附加 3 层【丹毒】；解锁阵山牌池掉落。',
+  },
+  'method-blood-pill': {
+    id: 'method-blood-pill',
+    name: '《血灵芝生肌术》',
+    unlockLineage: 'alchemy',
+    badge: '血丹',
+    description: '你的所有直接攻击附带 20% 吸血（单次上限 6 点），且敌方每有 10 层丹毒受击伤害 +10%；解锁丹谷牌池掉落。',
   },
 };
 
@@ -50,7 +85,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'ach-dying-boss',
     name: '向死而生',
-    conditionText: '剩余气血 ≤ 18 点时极限击败任意卷末 Boss',
+    conditionText: '剩余气血 ≤ 18 点时极限击败任意幕守关 Boss',
     unlockText: '解锁暗金古宝【逆命天珠】（气血≤45%时伤害+40%）',
   },
   {
@@ -74,21 +109,31 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'ach-true-ending',
     name: '凡人问鼎',
-    conditionText: '集齐 ≥5 枚掌天道果信物唤醒终极混沌态，在第九卷斩破时间道祖【古或今】达成超脱真结局',
+    conditionText: '集齐赤血·青木·玄金 3 枚【掌天秘钥】闯入隐藏第四幕，斩破时间道祖【古或今】达成完美真结局',
     unlockText: '永久铭刻生平碑 + 额外赐予 150 轮回道果',
   },
 ];
 
 export const DAILY_MUTATORS: DailyMutatorDef[] = [
   {
-    id: 'mut-spirit-tide',
-    name: '灵潮澎湃',
-    description: '每回合基础真元 +1，但所有敌方强敌气血提高 25%。',
-  },
-  {
     id: 'mut-all-schools',
     name: '万法皆通',
-    description: '打破门户之见，战利品从第 1 层起直接混入全部四大道统神通！',
+    description: '打破门户之见，战利品与坊市从第 1 幕起直接混入全部四大道统神通！',
+  },
+  {
+    id: 'mut-chaos-snecko',
+    name: '大衍幻世局',
+    description: '开局自带奇物【大衍幻世瞳】：每回合多抽 2 张牌，但抽上手的牌费用在 0~2 之间随机变化！',
+  },
+  {
+    id: 'mut-corrupt-branch',
+    name: '腐化狂飙',
+    description: '开局自带《腐化血魔典》与【枯木逢春枝】：所有运转牌 0 费消耗，且每次消耗随机生成新神通！',
+  },
+  {
+    id: 'mut-spirit-tide',
+    name: '灵潮澎湃',
+    description: '每回合基础真元上限 +1，但所有敌方强敌最大气血提高 25%。',
   },
   {
     id: 'mut-short-candle',
@@ -104,6 +149,16 @@ export const DAILY_MUTATORS: DailyMutatorDef[] = [
     id: 'mut-alchemy-boom',
     name: '丹符盛世',
     description: '开局乾坤丹符袋装满 3 件随机丹符，且坊市全场 7 折。',
+  },
+  {
+    id: 'mut-bounty-fiend',
+    name: '天煞悬赏',
+    description: '所有战斗灵石与古宝掉率翻倍，但所有精英与 Boss 初始护甲与杀意提升！',
+  },
+  {
+    id: 'mut-pioneer-keys',
+    name: '掌天先驱',
+    description: '开局自带 1 枚【掌天道果】与随机 1 枚【掌天秘钥】，但第 1 幕关底强敌提前进入狂化！',
   },
 ];
 

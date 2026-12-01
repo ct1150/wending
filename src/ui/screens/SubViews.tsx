@@ -10,6 +10,7 @@ import { getCardDef } from '../../core/combat-engine';
 import type {
   BlessingOption,
   EnchantId,
+  HeavenKeyId,
   LineageId,
   MetaSave,
   RunState,
@@ -20,6 +21,12 @@ import type {
 import { CardView } from '../components/CardView';
 import { ENEMY_FALLBACK_PORTRAITS, ENEMY_PORTRAITS_BY_ID } from '../components/Portraits';
 import { sfx } from '../sfx';
+
+const HEAVEN_KEY_LABEL: Record<HeavenKeyId, string> = {
+  crimson: '🩸 斩获【掌天赤血秘钥】',
+  verdant: '🌿 凝成【掌天青木秘钥】',
+  golden: '✨ 寻得【掌天玄金秘钥】',
+};
 
 // ==================== 开局：轮回天命赐福四选一 ====================
 export function BlessingView({
@@ -190,11 +197,17 @@ export function RewardView({
         </div>
       )}
 
-      {(rew.gold > 0 || rew.maxHpGained || rew.daoTokenGained) && (
+      {(rew.gold > 0 || rew.maxHpGained || rew.daoTokenGained || rew.heavenKeyGained) && (
         <p style={{ margin: 0, color: 'var(--muted)' }}>
           {rew.gold > 0 ? <>获得 <strong>{rew.gold} 灵石</strong></> : null}
           {rew.maxHpGained ? ` · 气血上限 +${rew.maxHpGained}（破境甘霖已大幅调养道躯）` : ''}
           {rew.daoTokenGained ? ' · ✦ 斩获【掌天道果信物】×1！' : ''}
+          {rew.heavenKeyGained ? (
+            <strong class="heaven-key-gain">
+              {' · '}
+              {HEAVEN_KEY_LABEL[rew.heavenKeyGained]} ×1！（已集 {run.heavenKeys?.length ?? 0}/3）
+            </strong>
+          ) : null}
         </p>
       )}
 
@@ -225,7 +238,7 @@ export function RewardView({
       {/* 仙界飞升：三大至尊法则三选一 */}
       {rew.supremeLawChoices && rew.supremeLawChoices.length > 0 && !rew.pickedSupremeLaw && (
         <div>
-          <h3 style={{ color: '#ffe599', margin: '0 0 8px' }}>⏳ 仙界法则升维：参悟【三大至尊法则】（必选）</h3>
+          <h3 style={{ color: '#ffe599', margin: '0 0 8px' }}>⏳ 仙界法则升维：参悟【仙界大道法则】（必选）</h3>
           <div class="choice-list">
             {rew.supremeLawChoices.map((sl) => (
               <button
@@ -351,7 +364,7 @@ export function RewardView({
             onContinue();
           }}
         >
-          {rew.isBossReward ? '踏入下一卷仙途 ➔' : '进入山海灵脉图 ➔'}
+          {rew.isBossReward ? '踏入下一幕仙途 ➔' : '进入山海灵脉图 ➔'}
         </button>
       </div>
     </main>
@@ -365,6 +378,7 @@ export function AbodeView({
   onBrew,
   onPurge,
   onCleanseSha,
+  onForgeVerdantKey,
   onSpendDaoToken,
   onLeave,
 }: {
@@ -373,6 +387,7 @@ export function AbodeView({
   onBrew: (mode: 'steady' | 'bold') => string;
   onPurge: (cardUid: string) => void;
   onCleanseSha: () => string;
+  onForgeVerdantKey: () => string;
   onSpendDaoToken: (mode: 'empower-three' | 'second-method') => string;
   onLeave: () => void;
 }) {
@@ -380,6 +395,7 @@ export function AbodeView({
   const [selectedMat, setSelectedMat] = useState<EnchantId | undefined>(run.materials[0]);
   const [brewMsg, setBrewMsg] = useState('');
   const [tokenMsg, setTokenMsg] = useState('');
+  const purgeLocked = run.relics.includes('rel-fifth-pouch');
 
   return (
     <main class="panel sub-stage">
@@ -392,7 +408,7 @@ export function AbodeView({
       {run.daoTokens > 0 && (
         <div class="panel" style={{ padding: '12px 14px', borderColor: '#ffd875', background: 'rgba(48, 38, 16, 0.5)' }}>
           <div style={{ fontSize: '13px', fontWeight: 700, color: '#ffe599', marginBottom: '6px' }}>
-            ✦ 掌天绿液参悟（额外免费行动 · 当前持有 {run.daoTokens} 枚道果，留满 5 枚可开启终极真结局）
+            ✦ 掌天绿液参悟（额外免费行动 · 当前持有 {run.daoTokens} 枚道果，可随取随用）
           </div>
           {tokenMsg && <div style={{ fontSize: '12.5px', color: 'var(--green)', marginBottom: '6px' }}>{tokenMsg}</div>}
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -443,14 +459,27 @@ export function AbodeView({
             <button type="button" class={`btn${tab === 'purge' ? ' btn-primary' : ''}`} onClick={() => setTab('purge')}>
               ✂️ 斩三尸（删废牌/心魔）
             </button>
-            {run.act >= 7 && (
+            {!run.heavenKeys?.includes('verdant') && (
+              <button
+                type="button"
+                class="btn heaven-key-btn"
+                onClick={() => {
+                  sfx.breakthrough();
+                  setBrewMsg(onForgeVerdantKey());
+                }}
+                title="消耗本次闭关机会，凝练掌天青木秘钥并小幅回血（集齐三钥可破南天门，进入隐藏第四幕）"
+              >
+                🌿 凝练【掌天青木秘钥】（已集 {run.heavenKeys?.length ?? 0}/3）
+              </button>
+            )}
+            {run.stage >= 3 && (
               <button type="button" class={`btn${tab === 'sha' ? ' btn-primary' : ''}`} onClick={() => setTab('sha')}>
                 🌊 洗煞池淬窍（当前煞气 {run.shaCorruption ?? 0}%）
               </button>
             )}
           </div>
 
-          {tab === 'sha' && run.act >= 7 && (
+          {tab === 'sha' && run.stage >= 3 && (
             <div class="choice-list">
               <button
                 type="button"
@@ -546,14 +575,16 @@ export function AbodeView({
           {tab === 'purge' && (
             <div>
               <p style={{ fontSize: '13px', color: 'var(--muted)' }}>
-                点击永久删除一张牌（顺带调息恢复 6 点气血，牌库最少保留 5 张）：
+                {purgeLocked
+                  ? '【万宝乾坤连环囊】禁锢牌库：此世无法斩三尸删牌，请改用升级或炼丹。'
+                  : '点击永久删除一张牌（顺带调息恢复 6 点气血，牌库最少保留 5 张）：'}
               </p>
               <div class="hand-grid">
                 {run.deck.map((inst) => (
                   <CardView
                     key={inst.uid}
                     instance={inst}
-                    disabled={run.deck.length <= 5}
+                    disabled={purgeLocked || run.deck.length <= 5}
                     onClick={() => {
                       sfx.slash();
                       onPurge(inst.uid);
@@ -596,18 +627,25 @@ export function EventView({
         <div class="choice-list">
           {ev.choices.map((ch) => {
             const cantAfford = Boolean(ch.goldCost && run.gold < ch.goldCost);
+            const isSecret = Boolean(ch.reqLineage || ch.reqRootElement);
             return (
               <button
                 key={ch.id}
                 type="button"
-                class="btn choice-btn"
+                class={`btn choice-btn${isSecret ? ' secret-choice' : ''}`}
                 disabled={cantAfford}
                 onClick={() => {
                   sfx.click();
                   onChoose(ch.id);
                 }}
               >
-                <strong>{ch.label}</strong>
+                <strong>
+                  {isSecret && <span class="secret-badge">✦ 宿命秘选</span>}
+                  {ch.label}
+                  {typeof ch.gambleChance === 'number' && (
+                    <span class="gamble-badge">🎲 成功率 {Math.round(ch.gambleChance * 100)}%</span>
+                  )}
+                </strong>
                 <span class="choice-cost">{ch.detail}{cantAfford ? '（灵石不足）' : ''}</span>
                 <span class="choice-reward">可得：{ch.rewardText}</span>
               </button>
@@ -631,6 +669,7 @@ export function ShopView({
   onRestock,
   onForgeTreasure,
   onExpandPouch,
+  onBuyHeavenKey,
   onLeave,
 }: {
   run: RunState;
@@ -643,6 +682,7 @@ export function ShopView({
   onRestock: () => void;
   onForgeTreasure: () => void;
   onExpandPouch: () => void;
+  onBuyHeavenKey: () => void;
   onLeave: () => void;
 }) {
   const [purging, setPurging] = useState(false);
@@ -658,6 +698,25 @@ export function ShopView({
           离开坊市 ➔
         </button>
       </div>
+
+      {shop.isBlackMarket && (
+        <div class="black-market-banner">🔥 迷雾鬼市 · 全场七五折特惠（错过此村再无此店）</div>
+      )}
+
+      {shop.heavenKeyShardPrice && !run.heavenKeys?.includes('golden') ? (
+        <button
+          type="button"
+          class="btn heaven-key-btn"
+          disabled={shop.heavenKeyBought || run.gold < shop.heavenKeyShardPrice}
+          onClick={() => {
+            sfx.treasure();
+            onBuyHeavenKey();
+          }}
+        >
+          ✨ 收购蒙尘【掌天玄金秘钥】（{shop.heavenKeyShardPrice} 灵石 · 已集 {run.heavenKeys?.length ?? 0}/3）
+          {shop.heavenKeyBought ? ' [已购]' : ''}
+        </button>
+      ) : null}
 
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <button
@@ -864,7 +923,7 @@ export function SettlementView({
         <span class="hud-pill">✦ 共鸣 {run.stats.resonancesTriggered} 次</span>
       </div>
       <p style={{ fontSize: '13px', color: '#d2b8ff', margin: 0 }}>
-        🪦 此世最强神通与法宝已化作【前世遗蜕】，将在下一世对应卷的星宿地图中静候重逢。
+        🪦 此世最强神通与法宝已化作【前世遗蜕】，将在下一世踏入同一平行卷时于星脉灵图中静候重逢。
       </p>
       <div>
         <button type="button" class="btn btn-primary" onClick={onReturnTitle}>
@@ -1144,7 +1203,7 @@ export function CodexScreen({
               </div>
               <strong style={{ color: 'var(--gold-bright)', fontSize: '15px' }}>{foe.name}</strong>
               <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
-                {WORLD_INFO[getWorldByAct(foe.act)].badge} · 第 {foe.act} 卷 · {foe.title} · 气血 {foe.maxHp}
+                {WORLD_INFO[getWorldByAct(foe.act)].badge} · {foe.act === 10 ? '终幕·天庭' : `第 ${foe.act} 平行卷`} · {foe.title} · 气血 {foe.maxHp}
               </div>
               {foe.trait && (
                 <div style={{ fontSize: '12px', color: '#ffb88c', marginTop: '4px' }}>

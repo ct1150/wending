@@ -71,7 +71,7 @@ export function BattleArena({
   const lineage = LINEAGES[run.lineage];
   const worldId = getWorldByAct(run.act);
   const worldEnergyName = WORLD_INFO[worldId].energyName;
-  const intent = getEnemyCurrentIntent(enemy.defId, enemy.intentIdx, enemy.phase2Triggered);
+  const intent = getEnemyCurrentIntent(enemy.defId, enemy.intentIdx, enemy.phase2Triggered, run.act);
 
   const playerHpPct = Math.max(0, Math.min(100, Math.round((run.hp / run.maxHp) * 100)));
   const enemyHpPct = Math.max(0, Math.min(100, Math.round((enemy.hp / enemy.maxHp) * 100)));
@@ -280,7 +280,7 @@ export function BattleArena({
   const worldMult = WORLD_INFO[worldId].powerMult;
   const waveBonus =
     enemy.trait?.id === 'celestial-pressure' && enemy.tribulationWave
-      ? (enemy.tribulationWave - 1) * enemy.trait.value
+      ? (enemy.tribulationWave - 1) * 4
       : 0;
   const armorSpikeMult = enemy.trait?.id === 'armor-spikes' && enemy.block > 0 ? 1.25 : 1;
   const shaErodeMult = enemy.trait?.id === 'sha-erosion' && (run.shaCorruption ?? 0) >= 50 ? 1.2 : 1;
@@ -373,9 +373,7 @@ export function BattleArena({
     if (enemyTurnBusy || combat.outcome !== 'ongoing' || combat.turnLocked) return false;
     const inst = combat.hand.find((c) => c.uid === uid);
     if (!inst) return false;
-    const def = getCardDef(inst.defId);
-    if (def.type === 'curse') return false;
-    const cost = getCardCost(inst);
+    const cost = getCardCost(inst, run);
     return combat.qi >= cost;
   };
 
@@ -649,7 +647,7 @@ export function BattleArena({
               <div class="preview-title-group">
                 <strong class="preview-card-name">{getCardDisplayName(selectedInst)}</strong>
                 <span class="preview-cost-pill">
-                  {selectedDef.effect.xCost ? 'X 费' : `${getCardCost(selectedInst)} 真元`}
+                  {selectedDef.effect.xCost ? 'X 费' : `${getCardCost(selectedInst, run)} 真元`}
                 </span>
                 {selectedRes && <span class="preview-res-pill">✦ 连招：{selectedRes.name}</span>}
               </div>
@@ -660,7 +658,7 @@ export function BattleArena({
                   disabled={!selectedPlayable}
                   onClick={() => executePlayCard(selectedInst.uid)}
                 >
-                  {selectedDef.type === 'curse' ? '不可打出' : selectedPlayable ? '⚡ 立即打出' : '真元不足'}
+                  {selectedPlayable ? (selectedDef.type === 'curse' ? '☯ 耗元驱散' : '⚡ 立即打出') : '真元不足'}
                 </button>
                 <button type="button" class="btn btn-sm" onClick={() => setSelectedCardUid(null)}>
                   ✕
