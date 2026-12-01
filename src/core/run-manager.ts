@@ -1,11 +1,12 @@
 import { CARDS, getUnlockedRewardCardPool } from '../content/cards';
 import { CONSUMABLE_LIST, CONSUMABLES } from '../content/consumables';
 import { MYSTERY_RELIC_CHEST_EVENT, pickEncounter } from '../content/encounters';
-import { pickEnemyForNode } from '../content/enemies';
+import { ENEMIES, pickEnemyForNode } from '../content/enemies';
 import {
   ACT_REALM_MAP,
   ACT_TITLES,
   getRootById,
+  getStageByAct,
   getWorldByAct,
   LINEAGES,
   ROOTS,
@@ -24,7 +25,7 @@ import {
   WARPING_RELIC_LIST,
 } from '../content/treasures';
 import { initCombat } from './combat-engine';
-import { generateActMap, getReachableNodeIds } from './map-generator';
+import { generateActMap, generateBossRushMap, getReachableNodeIds } from './map-generator';
 import { recordActMilestoneInMeta, saveActiveRun } from './meta-save';
 import { hashSeed, SeededRng } from './rng';
 import type {
@@ -302,6 +303,8 @@ export function createNewRun(params: {
     shaCorruption: params.ascension >= 5 ? 15 : 0,
     pureMode,
     talentLevels: talents,
+    rewindsLeft: pureMode ? 0 : 3,
+    turnSnapshot: null,
     rootId: root.id,
     stage: 1,
     act: firstAct,
@@ -347,6 +350,54 @@ export function createNewRun(params: {
     },
     uidCounter: uid,
   };
+
+  if (runMode === 'boss-rush') {
+    run.stage = 2;
+    run.act = 4;
+    run.routeActs = [2, 5, 7, 10];
+    run.realm = 'mahayana';
+    run.baseQi = 4;
+    run.maxHp += 26;
+    run.hp = run.maxHp;
+    run.gold = 260 + tLvl('gold') * 15;
+    run.heavenKeys = ['crimson', 'verdant', 'golden'];
+    run.bossRushStep = 0;
+    run.bossRushQueue = ['e2-boss-demon', 'e5-boss-nirvana', 'e7-boss-xiaojinhan', 'e9-fury-chirong', 'e9-boss-guhuojin'];
+    for (const c of run.deck) c.upgraded = true;
+    const starterBoosts = [
+      ...rollCardChoices(run, rng, 1, 'rare', params.meta.achievements),
+      ...rollCardChoices(run, rng, 1, 'mythic', params.meta.achievements),
+    ];
+    for (const cd of starterBoosts) {
+      run.uidCounter += 1;
+      run.deck.push({ uid: `br-${run.uidCounter}`, defId: cd.id, upgraded: true });
+    }
+    const startRelic = pickNewRelic(run, rng, params.meta.achievements);
+    if (startRelic) grantRelicWithPickupEffect(run, startRelic.id);
+    run.map = generateBossRushMap();
+    run.blessingOptions = undefined;
+    run.phase = 'breakthrough';
+    run.reward = {
+      gold: 0,
+      cardChoices: rollCardChoices(run, rng, 3, 'rare', params.meta.achievements),
+      pickedCard: false,
+      pickedRelic: false,
+      pickedTreasure: false,
+      pickedMaterial: false,
+      pickedConsumable: false,
+      isBossReward: false,
+      worldAscensionTitle: '⚔️ 三界大能连战 · 巅峰开局成型！',
+      worldAscensionDesc:
+        '开局自带 260 灵石与满阶起手卡组！请先觉醒真灵血脉、参悟仙界至尊法则并选定辅修心法，逛完超级坊市即直面五位跨界顶级大能！',
+      trueSpiritChoices: rng.shuffle(TRUE_SPIRIT_LIST).slice(0, 3),
+      pickedTrueSpirit: false,
+      supremeLawChoices: rng.shuffle(SUPREME_LAW_LIST).slice(0, 3),
+      pickedSupremeLaw: false,
+      methodChoices: rollSecondaryMethodChoices(run, rng),
+      pickedMethod: false,
+    };
+    run.rngState = rng.state;
+  }
 
   if (muts.includes('mut-short-candle')) {
     run.gold += 100;
@@ -816,6 +867,18 @@ export function enterMapNode(run: RunState, nodeId: string, achievements: string
   }
 
   if (node.type === 'battle' || node.type === 'elite' || node.type === 'fury-elite' || node.type === 'boss') {
+    if (nextRun.runMode === 'boss-rush' && nextRun.bossRushQueue && node.row >= 1) {
+      const foeId = nextRun.bossRushQueue[node.row - 1];
+      const foe = (foeId && ENEMIES[foeId]) || pickEnemyForNode(node.act, 'boss', () => rng.next());
+      nextRun.act = node.act;
+      nextRun.stage = getStageByAct(node.act);
+      if (node.row >= 3 && nextRun.baseQi < 5) nextRun.baseQi = 5;
+      nextRun.bossRushStep = node.row;
+      nextRun.rngState = rng.state;
+      const inCombat = initCombat(nextRun, foe, node.type, { nodeRow: 7 });
+      saveActiveRun(inCombat);
+      return inCombat;
+    }
     const tier = node.type === 'battle' ? 'normal' : node.type === 'fury-elite' ? 'fury' : node.type;
     const enemy = pickEnemyForNode(nextRun.act, tier, () => rng.next());
     nextRun.rngState = rng.state;
@@ -893,6 +956,49 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
 
   if (nextRun.stage >= 3) {
     nextRun.shaCorruption = Math.min(100, (nextRun.shaCorruption ?? 0) + 18);
+  }
+
+  // 终局【三界大能连战 Boss Rush】专属结算：第 5 战斩古或今凯旋，前 4 战大回血+必掉古宝与仙品/玄天卡！
+  if (nextRun.runMode === 'boss-rush') {
+    if (combat.enemy.defId === 'e9-boss-guhuojin' || (nextRun.bossRushStep ?? 0) >= 5) {
+      nextRun.combat = null;
+      nextRun.stage = 4;
+      nextRun.act = 10;
+      nextRun.realm = 'dao-ancestor';
+      nextRun.phase = 'victory';
+      nextRun.endingTitle = '三界大能连战 · 五战连捷斩灭古或今（巅峰凯旋）';
+      saveActiveRun(nextRun);
+      return nextRun;
+    }
+    const hpBoost = 18;
+    nextRun.maxHp += hpBoost;
+    nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + Math.round(nextRun.maxHp * 0.65));
+    const highCards = [
+      ...rollCardChoices(nextRun, rng, 1, 'supreme', achievements),
+      ...rollCardChoices(nextRun, rng, 2, 'mythic', achievements),
+    ];
+    const brReward: RewardState = {
+      gold: gold + 60,
+      maxHpGained: hpBoost,
+      cardChoices: highCards.length >= 3 ? highCards : rollCardChoices(nextRun, rng, 3, undefined, achievements),
+      relicReward: pickNewRelic(nextRun, rng, achievements),
+      consumableReward: rng.pick(CONSUMABLE_LIST),
+      materialReward: rng.pick(ENCHANT_LIST),
+      pickedCard: false,
+      pickedRelic: false,
+      pickedTreasure: false,
+      pickedMaterial: false,
+      pickedConsumable: false,
+      isBossReward: false,
+      worldAscensionTitle: `⚔️ 大能连战 · 第 ${nextRun.bossRushStep ?? 1}/5 战告捷！`,
+      worldAscensionDesc: '道躯大幅调养，已奉上仙品/玄天钻晶绝学与传世古宝，整备迎战下一位三界大能！',
+    };
+    nextRun.combat = null;
+    nextRun.reward = brReward;
+    nextRun.phase = 'reward';
+    nextRun.rngState = rng.state;
+    saveActiveRun(nextRun);
+    return nextRun;
   }
 
   // 隐藏第四幕终极决战胜利：击败时间道祖【古或今】达成完美真结局！

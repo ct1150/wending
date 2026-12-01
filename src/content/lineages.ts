@@ -417,6 +417,24 @@ export const LINEAGES: Record<LineageId, LineageDef> = {
     ],
     unlockCost: 60,
   },
+  body: {
+    id: 'body',
+    name: '梵圣玄仙 · 体修',
+    sect: '明王炼体殿',
+    title: '肉身证玄仙',
+    description: '分化三条体途：① 金身反震荆棘流、② 护体罡气蓄力崩山重拳流、③ 仙窍锻体以血换盾越战越勇流。',
+    primaryElements: ['earth', 'metal'],
+    baseHp: 84,
+    starterMethodName: '《梵圣真魔锻体诀》',
+    starterMethodDesc: '每战开场自带 4 层金身反震，每次靠卡牌获得护体罡气额外叠加 1 层金身反震！',
+    starterTreasureId: 'tr-vansheng-armor',
+    starterDeck: [
+      'bd-iron-fist', 'bd-iron-fist', 'bd-iron-fist', 'bd-iron-fist',
+      'bd-golden-skin', 'bd-golden-skin', 'bd-golden-skin', 'bd-golden-skin',
+      'bd-thorns-stance', 'bd-mountain-breaker',
+    ],
+    unlockCost: 80,
+  },
 };
 
 export const ROOTS: RootDef[] = [

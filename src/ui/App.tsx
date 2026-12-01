@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { ACT_TITLES, getRootById, getWorldByAct, LINEAGE_LIST, REALM_NAMES } from '../content/lineages';
 import { ASCENSION_TIERS, DAILY_MUTATORS } from '../content/methods';
-import { activateTreasure, endPlayerTurn, playCard, useConsumable } from '../core/combat-engine';
+import { activateTreasure, endPlayerTurn, playCard, rewindCombatTurn, useConsumable } from '../core/combat-engine';
 import {
   buyMetaTalent,
   buyRerollUpgradeInMeta,
@@ -95,7 +95,7 @@ export function App() {
 
   const [charName, setCharName] = useState('韩立');
   const [selectedLineage, setSelectedLineage] = useState<LineageId>('sword');
-  const [runMode, setRunMode] = useState<'standard' | 'wild'>('standard');
+  const [runMode, setRunMode] = useState<'standard' | 'wild' | 'boss-rush'>('standard');
   const [selectedMutators, setSelectedMutators] = useState<string[]>([]);
   const [seed, setSeed] = useState(() => Date.now() & 0xfffffff);
   const [rootId, setRootId] = useState(() => rollRandomRoot(Date.now() & 0xfffffff));
@@ -360,6 +360,12 @@ export function App() {
                       tag: '自选天道异变',
                       desc: '在标准仙途之上叠加任意天道异变（混沌费用、腐化灵枝、悬赏凶煞……），规则彻底扭曲，结算道果更丰厚。',
                     },
+                    {
+                      id: 'boss-rush' as const,
+                      name: '三界大能连战',
+                      tag: '10分钟巅峰爽局',
+                      desc: '跳过跑图直接成型！开局带 260 灵石、满阶卡组、自选真灵与法则，逛完超级坊市即连战五位跨界顶级大能直至古或今！',
+                    },
                   ]
                 ).map((mode) => {
                   const isSelected = runMode === mode.id;
@@ -569,7 +575,8 @@ export function App() {
 
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <button type="button" class="btn btn-primary" onClick={startNewRun}>
-                破壳降生 · 开启{runMode === 'wild' ? '狂野天道试炼' : '新一世仙途'} ➔
+                破壳降生 · 开启
+                {runMode === 'wild' ? '狂野天道试炼' : runMode === 'boss-rush' ? '三界大能连战' : '新一世仙途'} ➔
               </button>
             </div>
           </main>
@@ -657,6 +664,7 @@ export function App() {
                 onPlayCard={(uid) => setRun((prev) => (prev ? playCard(prev, uid) : prev))}
                 onActivateTreasure={(tid) => setRun((prev) => (prev ? activateTreasure(prev, tid) : prev))}
                 onEndTurn={() => setRun((prev) => (prev ? endPlayerTurn(prev) : prev))}
+                onRewindTurn={() => setRun((prev) => (prev ? rewindCombatTurn(prev) : prev))}
                 onClaimVictory={() => {
                   const next = resolveCombatVictory(run, meta.achievements);
                   if (next.phase === 'victory') finalizeRun(next);

@@ -35,6 +35,7 @@ const LINEAGE_SCHOOL: Record<CardDef['lineage'], { label: string; glyph: string 
   demon: { label: '魔道', glyph: '魔' },
   alchemy: { label: '丹道', glyph: '丹' },
   array: { label: '阵道', glyph: '阵' },
+  body: { label: '体道', glyph: '体' },
   neutral: { label: '万法', glyph: '道' },
   curse: { label: '心魔', glyph: '劫' },
 };

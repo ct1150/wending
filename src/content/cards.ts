@@ -650,6 +650,112 @@ export const CARDS: Record<string, CardDef> = {
     upgradeEffect: { block: 10, gainQi: 1, draw: 2, extraSeal: 'earth' },
   },
 
+  // ==================== 体修 · 梵圣炼体道（16 张专属神通，含 2 张玄天钻晶） ====================
+  'bd-iron-fist': {
+    id: 'bd-iron-fist', name: '铁山靠拳', lineage: 'body', type: 'attack', rarity: 'starter', element: 'earth', cost: 1,
+    description: '轰出刚猛体拳，造成 7 点伤害。',
+    effect: { damage: 7 },
+    upgradeName: '铁山崩拳+', upgradeDescription: '轰出刚猛体拳，造成 11 点伤害。', upgradeEffect: { damage: 11 },
+  },
+  'bd-golden-skin': {
+    id: 'bd-golden-skin', name: '明王铜身', lineage: 'body', type: 'defense', rarity: 'starter', element: 'earth', cost: 1,
+    description: '运转明王诀，获得 6 点护体罡气与 2 层【反震金身】。',
+    effect: { block: 6, counterAura: 2 },
+    upgradeName: '明王金身+', upgradeDescription: '获得 9 点护体罡气与 4 层【反震金身】。', upgradeEffect: { block: 9, counterAura: 4 },
+  },
+  'bd-thorns-stance': {
+    id: 'bd-thorns-stance', name: '金身反震势', lineage: 'body', type: 'skill', rarity: 'common', element: 'metal', cost: 1,
+    description: '铜筋铁骨反震外敌，获得 5 点护体罡气与 6 层【反震金身】。',
+    effect: { block: 5, counterAura: 6 },
+    upgradeName: '金身反震势+', upgradeDescription: '获得 8 点护体罡气与 9 层【反震金身】。', upgradeEffect: { block: 8, counterAura: 9 },
+  },
+  'bd-mountain-breaker': {
+    id: 'bd-mountain-breaker', name: '崩山重拳', lineage: 'body', type: 'attack', rarity: 'common', element: 'earth', cost: 2,
+    description: '造成 10 点伤害，并附加等同当前【护体罡气】60% 的重拳伤害。',
+    effect: { damage: 10, damagePerBlock: 0.6 },
+    upgradeName: '崩山裂地拳+', upgradeDescription: '造成 14 点伤害，并附加当前【护体罡气】80% 的重拳伤害。', upgradeEffect: { damage: 14, damagePerBlock: 0.8 },
+  },
+  'bd-blood-temper': {
+    id: 'bd-blood-temper', name: '气血锻骨', lineage: 'body', type: 'skill', rarity: 'common', element: 'fire', cost: 0,
+    description: '自损 4 点气血淬炼筋骨，获得 10 点护体罡气、1 点真元并抽 1 张牌。',
+    effect: { selfHpCost: 4, block: 10, gainQi: 1, draw: 1 },
+    upgradeName: '气血锻骨+', upgradeDescription: '自损 3 点气血，获得 14 点护体罡气、1 点真元并抽 1 张牌。', upgradeEffect: { selfHpCost: 3, block: 14, gainQi: 1, draw: 1 },
+  },
+  'bd-vajra-palm': {
+    id: 'bd-vajra-palm', name: '金刚伏魔掌', lineage: 'body', type: 'attack', rarity: 'common', element: 'metal', cost: 1,
+    description: '造成 8 点伤害，并震慑敌方施加 2 层【虚弱】。',
+    effect: { damage: 8, weak: 2 },
+    upgradeName: '金刚伏魔掌+', upgradeDescription: '造成 12 点伤害并施加 3 层【虚弱】。', upgradeEffect: { damage: 12, weak: 3 },
+  },
+  'bd-earth-stomp': {
+    id: 'bd-earth-stomp', name: '震岳踏地', lineage: 'body', type: 'defense', rarity: 'common', element: 'earth', cost: 1,
+    description: '重踏大地，获得 9 点护体罡气并令敌方暴露 1 层【破绽】。',
+    effect: { block: 9, vulnerable: 1 },
+    upgradeName: '震岳踏地+', upgradeDescription: '获得 13 点护体罡气并施加 2 层【破绽】。', upgradeEffect: { block: 13, vulnerable: 2 },
+  },
+  'bd-qi-meridian': {
+    id: 'bd-qi-meridian', name: '玄窍贯通', lineage: 'body', type: 'skill', rarity: 'common', element: 'water', cost: 1,
+    description: '打通仙窍经脉，抽 2 张牌，获得 5 点护体罡气与 4 层【反震金身】。',
+    effect: { draw: 2, block: 5, counterAura: 4 },
+    upgradeName: '玄窍贯通+', upgradeDescription: '抽 3 张牌，获得 7 点护体罡气与 6 层【反震金身】。', upgradeEffect: { draw: 3, block: 7, counterAura: 6 },
+  },
+  'bd-jade-marrow': {
+    id: 'bd-jade-marrow', name: '洗髓玉骨', lineage: 'body', type: 'defense', rarity: 'rare', element: 'water', cost: 1,
+    description: '获得 12 点护体罡气，恢复 6 点气血，本回合【保留】全部未消耗罡气！',
+    effect: { block: 12, heal: 6, retainBlock: true },
+    upgradeName: '洗髓玉骨+', upgradeDescription: '获得 16 点护体罡气，恢复 9 点气血并【保留】本回合罡气！', upgradeEffect: { block: 16, heal: 9, retainBlock: true },
+  },
+  'bd-thunder-knuckle': {
+    id: 'bd-thunder-knuckle', name: '雷霆碎空拳', lineage: 'body', type: 'attack', rarity: 'rare', element: 'thunder', cost: 2,
+    description: '双拳引雷，连续轰出 2 段 9 点【无视护盾】伤害并施加 2 层【破绽】。',
+    effect: { damage: 9, hits: 2, pierce: true, vulnerable: 2 },
+    upgradeName: '雷霆碎空拳+', upgradeDescription: '连续轰出 2 段 13 点【无视护盾】伤害并施加 3 层【破绽】。', upgradeEffect: { damage: 13, hits: 2, pierce: true, vulnerable: 3 },
+  },
+  'bd-demon-gorilla': {
+    id: 'bd-demon-gorilla', name: '巨猿搬山势', lineage: 'body', type: 'array', rarity: 'rare', element: 'earth', cost: 2,
+    description: '显化【太古巨猿法相】：每回合结束自动获得 8 点护体罡气并轰击敌方 7 点体伤！',
+    effect: { arrayPower: { id: 'arr-body-gorilla', name: '太古巨猿法相', damagePerTurn: 7, blockPerTurn: 8 } },
+    upgradeName: '巨猿搬山法相+', upgradeDescription: '每回合结束自动获得 12 点护体罡气并轰击敌方 10 点体伤！',
+    upgradeEffect: { arrayPower: { id: 'arr-body-gorilla', name: '太古巨猿法相+', damagePerTurn: 10, blockPerTurn: 12 } },
+  },
+  'bd-counter-surge': {
+    id: 'bd-counter-surge', name: '以力破巧', lineage: 'body', type: 'attack', rarity: 'rare', element: 'metal', cost: 1,
+    description: '造成 9 点伤害，获得 8 层【反震金身】并抽 1 张牌。',
+    effect: { damage: 9, counterAura: 8, draw: 1 },
+    upgradeName: '以力破巧+', upgradeDescription: '造成 13 点伤害，获得 12 层【反震金身】并抽 2 张牌。', upgradeEffect: { damage: 13, counterAura: 12, draw: 2 },
+  },
+  'bd-immortal-vein': {
+    id: 'bd-immortal-vein', name: '玄仙百窍开', lineage: 'body', type: 'skill', rarity: 'mythic', element: 'fire', cost: 1,
+    exhaust: true,
+    description: '消耗。自损 6 点气血冲开仙窍：获得 2 点真元、16 点护体罡气、10 层【反震金身】并抽 2 张牌！',
+    effect: { selfHpCost: 6, gainQi: 2, block: 16, counterAura: 10, draw: 2 },
+    upgradeName: '玄仙百窍开+', upgradeDescription: '消耗。自损 4 点气血：获得 2 点真元、22 点罡气、14 层【反震金身】并抽 2 张牌！',
+    upgradeEffect: { selfHpCost: 4, gainQi: 2, block: 22, counterAura: 14, draw: 2 },
+  },
+  'bd-six-arms': {
+    id: 'bd-six-arms', name: '三头六臂乱打', lineage: 'body', type: 'attack', rarity: 'mythic', element: 'thunder', cost: 2,
+    description: '幻化三头六臂狂轰 6 段 4 点伤害，并获得 6 层【反震金身】！',
+    effect: { damage: 4, hits: 6, counterAura: 6 },
+    upgradeName: '三头六臂乱打+', upgradeDescription: '幻化三头六臂狂轰 6 段 6 点伤害，并获得 9 层【反震金身】！', upgradeEffect: { damage: 6, hits: 6, counterAura: 9 },
+  },
+  'bd-vansheng-form': {
+    id: 'bd-vansheng-form', name: '玄天 · 梵圣真魔变', lineage: 'body', type: 'defense', rarity: 'supreme', element: 'earth', cost: 2,
+    exhaust: true,
+    description: '消耗。化身梵圣真魔：当前【护体罡气】直接翻倍，获得 16 层【反震金身】且本回合保留全部罡气！',
+    effect: { doubleBlock: true, counterAura: 16, retainBlock: true },
+    upgradeName: '玄天·梵圣真魔变+', upgradeCost: 1,
+    upgradeDescription: '1 费消耗。当前【护体罡气】直接翻倍，获 22 层【反震金身】并保留全部罡气！',
+    upgradeEffect: { doubleBlock: true, counterAura: 22, retainBlock: true },
+  },
+  'bd-pangu-fist': {
+    id: 'bd-pangu-fist', name: '玄天 · 盘古开天拳', lineage: 'body', type: 'forbidden', rarity: 'supreme', element: 'metal', cost: 2,
+    description: '肉身极境一击：【无视护盾】造成 16 点基础伤 + 当前全部【护体罡气】125% 的开天巨伤！',
+    effect: { damage: 16, damagePerBlock: 1.25, pierce: true },
+    upgradeName: '玄天·盘古开天拳+',
+    upgradeDescription: '【无视护盾】造成 22 点基础伤 + 当前全部【护体罡气】150% 的开天巨伤！',
+    upgradeEffect: { damage: 22, damagePerBlock: 1.5, pierce: true },
+  },
+
   // ==================== 心魔与道伤 ====================
   'curse-whisper': {
     id: 'curse-whisper', name: '心魔低语', lineage: 'curse', type: 'curse', rarity: 'curse', element: 'none', cost: 1,

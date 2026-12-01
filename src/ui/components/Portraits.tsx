@@ -2,6 +2,7 @@ import playerSwordImg from '../../../assets/portraits/player-sword.jpg';
 import playerDemonImg from '../../../assets/portraits/player-demon.jpg';
 import playerAlchemyImg from '../../../assets/portraits/player-alchemy.jpg';
 import playerArrayImg from '../../../assets/portraits/player-array.jpg';
+import playerBodyImg from '../../../assets/portraits/player-body.jpg';
 
 import e1WolfImg from '../../../assets/portraits/enemy-beast.jpg';
 import e1BanditImg from '../../../assets/portraits/enemy-cultivator.jpg';
@@ -47,6 +48,7 @@ export const PLAYER_PORTRAITS: Record<LineageId, string> = {
   demon: playerDemonImg,
   alchemy: playerAlchemyImg,
   array: playerArrayImg,
+  body: playerBodyImg,
 };
 
 export const ENEMY_PORTRAITS_BY_ID: Record<string, string> = {

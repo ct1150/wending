@@ -1,6 +1,7 @@
 import type { CardDef, CardRarity, CardType, ElementTag } from '../../core/types';
 import { ALCHEMY_CARD_SCENES } from './card-art/alchemy-art';
 import { ARRAY_CARD_SCENES } from './card-art/array-art';
+import { BODY_CARD_SCENES } from './card-art/body-art';
 import { DEMON_CARD_SCENES } from './card-art/demon-art';
 import { NEUTRAL_CARD_SCENES } from './card-art/neutral-art';
 import { type CardSceneRenderer, ELEMENT_PALETTES, InkMountains, SacredWheel } from './card-art/palettes';
@@ -11,6 +12,7 @@ export const ALL_CARD_SCENES: Record<string, CardSceneRenderer> = {
   ...DEMON_CARD_SCENES,
   ...ALCHEMY_CARD_SCENES,
   ...ARRAY_CARD_SCENES,
+  ...BODY_CARD_SCENES,
   ...NEUTRAL_CARD_SCENES,
 };
 

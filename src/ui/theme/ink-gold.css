@@ -3029,3 +3029,19 @@ button.status-tag {
   font-size: 11.5px;
   color: var(--muted);
 }
+
+/* ==================== v13.0 体修金身气韵 & 掌天瓶光阴回溯按钮 ==================== */
+.rewind-btn {
+  width: 100%;
+  border-color: rgba(159, 243, 230, 0.52);
+  color: #9ff3e6;
+  background: rgba(18, 46, 52, 0.85);
+}
+.rewind-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.portrait-art-frame.lineage-body {
+  border-color: rgba(236, 186, 102, 0.72);
+  box-shadow: 0 0 22px rgba(232, 168, 72, 0.28);
+}

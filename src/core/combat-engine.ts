@@ -649,7 +649,7 @@ export function initCombat(
     block: startBlock,
     retainBlockThisTurn: false,
     swordIntent: (glassSword ? 3 : 0) + rocSword + drumSword,
-    counterAura: hasRelicHook(run, 'counter-start'),
+    counterAura: hasRelicHook(run, 'counter-start') + (run.lineage === 'body' ? 4 : 0),
     damageBoostPct: 0,
     nextResonanceDouble: false,
     enemyDmgWeakenPct: 0,
@@ -720,7 +720,31 @@ export function initCombat(
   }
 
   nextRun.rngState = rng.state;
+  nextRun.turnSnapshot = captureTurnSnapshot(nextRun);
   return nextRun;
+}
+
+function captureTurnSnapshot(run: RunState): string {
+  const copy: RunState = { ...run, turnSnapshot: null };
+  return JSON.stringify(copy);
+}
+
+/** 掌天瓶 · 光阴回溯：退回本回合初刚抽完手牌的状态（纯净模式不可用） */
+export function rewindCombatTurn(run: RunState): RunState {
+  if (run.pureMode || (run.rewindsLeft ?? 0) <= 0 || !run.turnSnapshot || run.phase !== 'combat') {
+    return run;
+  }
+  try {
+    const restored = JSON.parse(run.turnSnapshot) as RunState;
+    restored.rewindsLeft = Math.max(0, (run.rewindsLeft ?? 0) - 1);
+    restored.turnSnapshot = captureTurnSnapshot(restored);
+    if (restored.combat) {
+      restored.combat.combatLog.unshift(`⏳【掌天瓶 · 光阴回溯】时光倒流至本回合初！（剩余 ${restored.rewindsLeft} 次）`);
+    }
+    return restored;
+  } catch {
+    return run;
+  }
 }
 
 function checkEnemySurvivalAndPhase2(combat: CombatState, act: ActNumber): void {
@@ -1413,6 +1437,13 @@ export function playCard(run: RunState, cardUid: string): RunState {
     enchant: inst.enchant,
     sourceName: getCardDisplayName(inst),
   });
+  if (nextRun.lineage === 'body' && (effect.block || effect.doubleBlock)) {
+    combat.counterAura += 1;
+  }
+  if (hasSecondaryMethod(nextRun, 'method-iron-body') && def.type === 'defense') {
+    combat.block += 3;
+    combat.counterAura += 3;
+  }
 
   if (def.type === 'attack') {
     combat.attacksPlayedThisTurn = (combat.attacksPlayedThisTurn ?? 0) + 1;
@@ -2085,6 +2116,7 @@ export function endPlayerTurn(run: RunState): RunState {
   drawCards(nextRun, combat, turnDraw, rng);
   combat.combatLog = combat.combatLog.slice(0, 14);
   nextRun.rngState = rng.state;
+  nextRun.turnSnapshot = captureTurnSnapshot(nextRun);
   return nextRun;
 }
 

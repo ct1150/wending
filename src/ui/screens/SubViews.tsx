@@ -29,6 +29,7 @@ import type {
 } from '../../core/types';
 import { CardView } from '../components/CardView';
 import { ENEMY_FALLBACK_PORTRAITS, ENEMY_PORTRAITS_BY_ID } from '../components/Portraits';
+import { exportRunPosterPng } from '../poster-export';
 import { sfx } from '../sfx';
 
 const HEAVEN_KEY_LABEL: Record<HeavenKeyId, string> = {
@@ -906,8 +907,14 @@ export function SettlementView({
   newAchievements: string[];
   onReturnTitle: () => void;
 }) {
+  const [deckExpanded, setDeckExpanded] = useState(false);
+  const [posterNotice, setPosterNotice] = useState('');
   const isWin = run.phase === 'victory';
   const chronicle = buildDaoChronicle(run);
+  const rarityRank: Record<string, number> = { supreme: 5, mythic: 4, rare: 3, common: 2, starter: 1, curse: 0 };
+  const sortedDeck = [...run.deck].sort(
+    (a, b) => (rarityRank[CARDS[b.defId]?.rarity ?? 'starter'] ?? 0) - (rarityRank[CARDS[a.defId]?.rarity ?? 'starter'] ?? 0),
+  );
   return (
     <main class="panel sub-stage" style={{ textAlign: 'center', borderColor: isWin ? 'var(--gold-bright)' : 'var(--red)' }}>
       <h2>{isWin ? `✦ ${run.endingTitle ?? '问道飞升'}` : '⏳ 尘缘已尽 · 步入轮回'}</h2>
@@ -948,7 +955,43 @@ export function SettlementView({
       <p style={{ fontSize: '13px', color: '#d2b8ff', margin: 0 }}>
         🪦 此世最强神通与法宝已化作【前世遗蜕】，将在下一世踏入同一平行卷时于星脉灵图中静候重逢。
       </p>
-      <div>
+
+      {/* 终局构筑全景复盘（可展开全部卡组） */}
+      <div class="panel" style={{ padding: '12px 14px', textAlign: 'left' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+          <strong style={{ color: 'var(--gold-bright)', fontSize: '13.5px' }}>
+            🃏 终局成型构筑复盘（牌库 {run.deck.length} 张 · 古宝 {run.relics.length} 件 · 种子 #{run.seed}）
+          </strong>
+          <button type="button" class="btn btn-sm" onClick={() => setDeckExpanded((v) => !v)}>
+            {deckExpanded ? '收起牌墙' : '展开全部卡组'}
+          </button>
+        </div>
+        {run.relics.length > 0 && (
+          <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: '6px' }}>
+            ◈ 随身古宝：{run.relics.map((id) => RELICS[id]?.name).filter(Boolean).join(' · ')}
+          </div>
+        )}
+        <div class="hand-grid" style={{ marginTop: '8px' }}>
+          {(deckExpanded ? sortedDeck : sortedDeck.slice(0, 6)).map((inst) => (
+            <CardView key={inst.uid} instance={inst} run={run} />
+          ))}
+        </div>
+      </div>
+
+      {posterNotice && <div style={{ fontSize: '12.5px', color: 'var(--green)' }}>{posterNotice}</div>}
+
+      <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          class="btn"
+          onClick={() => {
+            sfx.breakthrough();
+            const ok = exportRunPosterPng(run, karmaEarned);
+            setPosterNotice(ok ? '✓ 已生成高清国风战绩画卷 PNG 并开始下载！' : '导出失败，请检查浏览器下载权限。');
+          }}
+        >
+          🖼️ 导出国风战绩海报 (PNG)
+        </button>
         <button type="button" class="btn btn-primary" onClick={onReturnTitle}>
           重回轮回盘 · 开启下一世
         </button>
@@ -1238,6 +1281,7 @@ export function CodexScreen({
                   ['demon', '魔修'],
                   ['alchemy', '丹修'],
                   ['array', '阵修'],
+                  ['body', '体修'],
                   ['neutral', '五行通池'],
                 ] as const
               ).map(([key, label]) => (

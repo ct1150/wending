@@ -54,6 +54,7 @@ interface BattleArenaProps {
   onPlayCard: (cardUid: string) => void;
   onActivateTreasure: (treasureId: string) => void;
   onEndTurn: () => void;
+  onRewindTurn?: () => void;
   onClaimVictory: () => void;
   onAcceptDefeat: () => void;
 }
@@ -64,6 +65,7 @@ export function BattleArena({
   onPlayCard,
   onActivateTreasure,
   onEndTurn,
+  onRewindTurn,
   onClaimVictory,
   onAcceptDefeat,
 }: BattleArenaProps) {
@@ -635,12 +637,18 @@ export function BattleArena({
           </div>
         )}
 
-        {/* 首次进战一句话轻提示 */}
+        {/* 首战三步互动高亮引导（零阻塞，随操作自动推进，随时可跳过） */}
         {showOnboardTip && combat.outcome === 'ongoing' && (
           <div class="onboard-banner">
-            <span>💡 轻触手牌（或按数字键 1~9）预览白话词条，再点一次打出；E 键结束回合</span>
+            <span>
+              {combat.turn === 1 && combat.cardsPlayedThisTurn === 0
+                ? '📘 新手引导 1/3：轻触手牌（或按 1~9）预览白话词条，再点一次打出！凑对五行灵印可触发强力共鸣。'
+                : combat.turn === 1 && combat.block === 0
+                  ? '📘 新手引导 2/3：留意右上角敌方红色意图！先打【守御】神通叠护体罡气，再按 E 或「结束回合」。'
+                  : '📘 新手引导 3/3：每次出牌都会为右下角【本命法宝】充能，满能后免费祭出扭转战局！'}
+            </span>
             <button type="button" class="btn btn-sm" onClick={dismissOnboardTip}>
-              明白
+              {combat.turn >= 2 || combat.block > 0 ? '我已掌握' : '跳过引导'}
             </button>
           </div>
         )}
@@ -1206,6 +1214,21 @@ export function BattleArena({
               耗{combat.exhaustPile.length}
             </button>
           </div>
+          {onRewindTurn && !run.pureMode && (run.rewindsLeft ?? 0) > 0 && run.turnSnapshot && (
+            <button
+              type="button"
+              class="pile-mini-btn rewind-btn"
+              disabled={combat.outcome !== 'ongoing' || enemyTurnBusy || combat.cardsPlayedThisTurn === 0}
+              title="掌天瓶 · 光阴回溯：退回本回合初刚抽完手牌时的状态（纠正出牌顺序或手滑，纯净模式不可用）"
+              onClick={() => {
+                sfx.resonance();
+                setSelectedCardUid(null);
+                onRewindTurn();
+              }}
+            >
+              ⏳ 回溯({run.rewindsLeft})
+            </button>
+          )}
           {run.treasures.map((tid, tIdx) => {
             const tDef = TREASURES[tid];
             if (!tDef) return null;

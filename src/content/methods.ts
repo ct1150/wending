@@ -71,6 +71,13 @@ export const SECONDARY_METHODS: Record<SecondaryMethodId, SecondaryMethodDef> = 
     badge: '血丹',
     description: '你的所有直接攻击附带 20% 吸血（单次上限 6 点），且敌方每有 10 层丹毒受击伤害 +10%；解锁丹谷牌池掉落。',
   },
+  'method-iron-body': {
+    id: 'method-iron-body',
+    name: '《金刚不坏玄体》',
+    unlockLineage: 'body',
+    badge: '炼体',
+    description: '解锁体修牌池！每次打出【守御】神通额外获得 3 层【反震金身】与 3 点护体罡气！',
+  },
 };
 
 export const SECONDARY_METHOD_LIST = Object.values(SECONDARY_METHODS);

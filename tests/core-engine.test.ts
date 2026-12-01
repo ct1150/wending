@@ -467,7 +467,7 @@ describe('三幕飞升、掌天秘钥与隐藏第四幕斩时间道祖结局', (
     const { ACT_PROLOGUES, buildDaoChronicle, getEnemyBark } = await import('../src/content/story');
 
     const supremeCards = Object.values(CARDS).filter((c) => c.rarity === 'supreme');
-    expect(supremeCards.length).toBe(10);
+    expect(supremeCards.length).toBe(12);
 
     for (let a = 1; a <= 10; a++) {
       const p = ACT_PROLOGUES[a as ActNumber];
@@ -528,5 +528,52 @@ describe('三幕飞升、掌天秘钥与隐藏第四幕斩时间道祖结局', (
     expect(prev).not.toBeNull();
     expect(prev!.totalDamage).toBeGreaterThanOrEqual(10);
     expect(prev!.willKill).toBe(true);
+  });
+
+  it('第五大道统体修、Boss Rush 五战模式与掌天瓶光阴回溯完整运作', async () => {
+    const { CARDS } = await import('../src/content/cards');
+    const { rewindCombatTurn } = await import('../src/core/combat-engine');
+    expect(Object.keys(CARDS).length).toBeGreaterThanOrEqual(108);
+
+    const meta = defaultMetaSave();
+    let bodyRun = createNewRun({
+      name: '梵圣韩立',
+      lineage: 'body',
+      rootId: 'root-xuanwu',
+      seed: 777,
+      ascension: 0,
+      meta,
+      skipBlessing: true,
+    });
+    expect(bodyRun.rewindsLeft).toBe(3);
+    bodyRun = initCombat(bodyRun, pickEnemyForNode(bodyRun.act, 'normal', () => 0.1), 'battle');
+    expect(bodyRun.combat!.counterAura).toBeGreaterThanOrEqual(4);
+    const qiStart = bodyRun.combat!.qi;
+    const firstCard = bodyRun.combat!.hand.find((c) => getCardCost(c, bodyRun) <= qiStart)!;
+    bodyRun = playCard(bodyRun, firstCard.uid);
+    expect(bodyRun.combat!.cardsPlayedThisTurn).toBe(1);
+
+    // 触发掌天瓶光阴回溯：退回本回合初
+    bodyRun = rewindCombatTurn(bodyRun);
+    expect(bodyRun.rewindsLeft).toBe(2);
+    expect(bodyRun.combat!.cardsPlayedThisTurn).toBe(0);
+    expect(bodyRun.combat!.qi).toBe(qiStart);
+
+    // Boss Rush 模式：开局 6 节点（1超级坊市 + 5巅峰大能）且自带真灵/法则/辅修成型选择
+    const br = createNewRun({
+      name: '巅峰试炼',
+      lineage: 'body',
+      rootId: 'root-xuanwu',
+      seed: 888,
+      ascension: 0,
+      meta,
+      runMode: 'boss-rush',
+    });
+    expect(br.runMode).toBe('boss-rush');
+    expect(br.map.length).toBe(6);
+    expect(br.gold).toBeGreaterThanOrEqual(260);
+    expect(br.phase).toBe('breakthrough');
+    expect(br.reward?.trueSpiritChoices?.length).toBe(3);
+    expect(br.reward?.supremeLawChoices?.length).toBe(3);
   });
 });

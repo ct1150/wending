@@ -5,7 +5,7 @@ export type SealType = Exclude<ElementTag, 'none'>;
 export type ActNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 export type StageNumber = 1 | 2 | 3 | 4;
 export type WorldId = 'mortal' | 'spirit' | 'immortal';
-export type RunMode = 'standard' | 'wild' | 'daily';
+export type RunMode = 'standard' | 'wild' | 'daily' | 'boss-rush';
 export type HeavenKeyId = 'crimson' | 'verdant' | 'golden';
 export type KarmaSeedId = 'egg-tihun' | 'egg-beetle' | 'seed-yinyue' | 'seed-palm-vial' | 'seed-quhun' | 'seed-xiedao';
 export type NodeAnomalyId = 'spirit-gorge' | 'ancient-fiend' | 'hermit-trove';
@@ -44,7 +44,7 @@ export interface SupremeLawDef {
   description: string;
 }
 
-export type LineageId = 'sword' | 'demon' | 'alchemy' | 'array';
+export type LineageId = 'sword' | 'demon' | 'alchemy' | 'array' | 'body';
 export type CardType = 'attack' | 'defense' | 'skill' | 'array' | 'forbidden' | 'curse';
 export type CardRarity = 'starter' | 'common' | 'rare' | 'mythic' | 'supreme' | 'curse';
 
@@ -180,7 +180,8 @@ export type SecondaryMethodId =
   | 'method-array-sword'
   | 'method-plague-demon'
   | 'method-fortress-alchemy'
-  | 'method-blood-pill';
+  | 'method-blood-pill'
+  | 'method-iron-body';
 
 export interface SecondaryMethodDef {
   id: SecondaryMethodId;
@@ -696,6 +697,10 @@ export interface RunState {
   mutators?: string[];
   pureMode?: boolean;
   talentLevels?: Partial<Record<MetaTalentId, number>>;
+  rewindsLeft?: number;
+  turnSnapshot?: string | null;
+  bossRushStep?: number;
+  bossRushQueue?: string[];
   map: MapNode[];
   currentNodeId: string | null;
   phase:

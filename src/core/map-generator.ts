@@ -96,6 +96,17 @@ const SCENIC_NAMES_BY_ACT: Record<Exclude<ActNumber, 10>, Record<Exclude<ScenicN
 
 type LaneArchetype = 'slayer' | 'mystic' | 'steady';
 
+export function generateBossRushMap(): MapNode[] {
+  return [
+    { id: 'br-r0-c1', act: 4, row: 0, col: 1, type: 'shop', label: '巅峰整备 · 超级仙城坊市', nextIds: ['br-r1-c1'], visited: false },
+    { id: 'br-r1-c1', act: 2, row: 1, col: 1, type: 'boss', label: '第一战 · 乱星海虚天魔尊', nextIds: ['br-r2-c1'], visited: false },
+    { id: 'br-r2-c1', act: 5, row: 2, col: 1, type: 'boss', label: '第二战 · 灵界六极圣祖', nextIds: ['br-r3-c1'], visited: false },
+    { id: 'br-r3-c1', act: 7, row: 3, col: 1, type: 'boss', label: '第三战 · 北寒仙宫主萧晋寒', nextIds: ['br-r4-c1'], visited: false },
+    { id: 'br-r4-c1', act: 10, row: 4, col: 1, type: 'fury-elite', label: '第四战 · 九阳道祖赤融', nextIds: ['br-r5-c1'], visited: false },
+    { id: 'br-r5-c1', act: 10, row: 5, col: 1, type: 'boss', label: '终局决战 · 时间道祖古或今', nextIds: [], visited: false },
+  ];
+}
+
 export function generateActMap(
   act: ActNumber,
   rng: SeededRng,

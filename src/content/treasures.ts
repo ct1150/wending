@@ -143,6 +143,15 @@ export const TREASURES: Record<string, TreasureDef> = {
     description: '充能 5：造成 32 点穿甲剑伤，获 4 层【剑意】与 6 层【剑罡反击】，注入【雷印】。',
     effect: { damage: 32, pierce: true, swordIntent: 4, counterAura: 6, extraSeal: 'thunder' },
   },
+  'tr-vansheng-armor': {
+    id: 'tr-vansheng-armor',
+    name: '梵圣真魔甲',
+    rarity: 'rare',
+    lineage: 'body',
+    maxCharge: 5,
+    description: '充能 5：获得 24 点护体罡气与 10 层【反震金身】，本回合保留全部护体罡气，注入【土印】。',
+    effect: { block: 24, counterAura: 10, retainBlock: true, extraSeal: 'earth' },
+  },
 };
 
 export const TREASURE_LIST = Object.values(TREASURES);
