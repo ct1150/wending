@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { ENCHANTS } from '../../content/treasures';
 import {
   getCardCost,
@@ -29,6 +30,45 @@ const TYPE_LABELS: Record<CardDef['type'], string> = {
   curse: '心魔',
 };
 
+const LINEAGE_SCHOOL: Record<CardDef['lineage'], { label: string; glyph: string }> = {
+  sword: { label: '剑道', glyph: '剑' },
+  demon: { label: '魔道', glyph: '魔' },
+  alchemy: { label: '丹道', glyph: '丹' },
+  array: { label: '阵道', glyph: '阵' },
+  neutral: { label: '万法', glyph: '道' },
+  curse: { label: '心魔', glyph: '劫' },
+};
+
+function classifyKeywordTone(kw: string): string {
+  if (kw.includes('剑意') || kw.includes('金印') || kw.includes('御剑') || kw.includes('剑阵')) return 'kw-gold';
+  if (kw.includes('丹毒') || kw.includes('木印') || kw.includes('毒丸')) return 'kw-jade';
+  if (kw.includes('护体罡气') || kw.includes('水印') || kw.includes('反击')) return 'kw-azure';
+  if (kw.includes('破绽') || kw.includes('火印') || kw.includes('爆丸') || kw.includes('心魔')) return 'kw-crimson';
+  if (kw.includes('虚弱') || kw.includes('阵盘') || kw.includes('土印')) return 'kw-amber';
+  return 'kw-violet';
+}
+
+function renderRichCardDesc(text: string): ComponentChildren[] {
+  const tokens = text.split(/(【[^】]+】|\bX\+\d+\b|\b\d+(?:\.\d+)?%?)/g);
+  return tokens.filter(Boolean).map((tok, idx) => {
+    if (tok.startsWith('【') && tok.endsWith('】')) {
+      return (
+        <span key={idx} class={`tcg-kw ${classifyKeywordTone(tok)}`}>
+          {tok}
+        </span>
+      );
+    }
+    if (/^(?:X\+\d+|\d+(?:\.\d+)?%?)$/.test(tok)) {
+      return (
+        <span key={idx} class="tcg-num">
+          {tok}
+        </span>
+      );
+    }
+    return tok;
+  });
+}
+
 interface CardViewProps {
   instance?: CardInstance;
   def?: CardDef;
@@ -58,28 +98,40 @@ export function CardView({
 }: CardViewProps) {
   const def = rawDef ?? getCardDef(instance!.defId);
   const isX = Boolean(def.effect.xCost);
+  const isUpgraded = Boolean(instance?.upgraded);
   const cost = instance ? getCardCost(instance) : def.cost;
   const name = instance ? getCardDisplayName(instance) : def.name;
   const dyn = getDynamicCardDescription(instance, rawDef, run);
   const enchant = instance?.enchant ? ENCHANTS[instance.enchant] : null;
   const elColor = ELEMENT_COLORS[def.element];
+  const school = LINEAGE_SCHOOL[def.lineage];
+  const costClass = isX ? 'cost-x' : cost === 0 ? 'cost-zero' : 'cost-std';
 
   return (
     <button
       type="button"
-      class={`tcg-card rarity-${def.rarity}${resonanceHint ? ' resonates' : ''}${selected ? ' is-selected' : ''}${unplayable ? ' is-unplayable' : ''}`}
+      class={`tcg-card rarity-${def.rarity} lineage-${def.lineage} ${costClass}${isUpgraded ? ' is-upgraded' : ''}${resonanceHint ? ' resonates' : ''}${selected ? ' is-selected' : ''}${unplayable ? ' is-unplayable' : ''}`}
       style={fanStyle}
       disabled={disabled}
       onClick={onClick}
     >
       <span class="tcg-foil-sheen" aria-hidden="true" />
-      <span class="tcg-cost-orb" title={isX ? '倾泻当前全部真元 X' : `消耗 ${cost} 点真元`}>
+
+      {/* 四角漆金回纹装饰折角 */}
+      <svg class="tcg-corner-filigree" viewBox="0 0 168 242" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M5 24 V9 Q5 5 9 5 H26 M9 13 H17 V9" fill="none" stroke="currentColor" stroke-width="1.15" />
+        <path d="M163 24 V9 Q163 5 159 5 H142 M159 13 H151 V9" fill="none" stroke="currentColor" stroke-width="1.15" />
+        <path d="M5 218 V233 Q5 237 9 237 H26 M9 229 H17 V233" fill="none" stroke="currentColor" stroke-width="1.15" />
+        <path d="M163 218 V233 Q163 237 159 237 H142 M159 229 H151 V233" fill="none" stroke="currentColor" stroke-width="1.15" />
+      </svg>
+
+      <span class={`tcg-cost-orb ${costClass}`} title={isX ? '倾泻当前全部真元 X' : `消耗 ${cost} 点真元`}>
         {isX ? 'X' : cost}
       </span>
       {hotkeyLabel && <span class="tcg-hotkey-tag">{hotkeyLabel}</span>}
 
       <div class="tcg-header">
-        <span class="tcg-name">{name}</span>
+        <span class={`tcg-name${isUpgraded ? ' is-upg-name' : ''}`}>{name}</span>
         {def.element !== 'none' && (
           <span class="tcg-seal-stamp" style={{ color: elColor, borderColor: elColor }}>
             {SEAL_LABELS[def.element]}
@@ -88,7 +140,19 @@ export function CardView({
       </div>
 
       <div class="tcg-art-frame">
-        <CardArt cardId={def.id} type={def.type} element={def.element} rarity={def.rarity} />
+        <CardArt
+          cardId={def.id}
+          type={def.type}
+          element={def.element}
+          rarity={def.rarity}
+          lineage={def.lineage}
+          upgraded={isUpgraded}
+        />
+        {(def.exhaust || def.ethereal) && (
+          <span class="tcg-trait-chip">
+            {def.ethereal ? '虚无' : '消耗'}
+          </span>
+        )}
         {enchant && (
           <span class="tcg-enchant-badge" title={`${enchant.name}：${enchant.description}`}>
             {enchant.badge}
@@ -97,11 +161,17 @@ export function CardView({
       </div>
 
       <div class="tcg-ribbon">
-        <span>— {TYPE_LABELS[def.type]}{def.element !== 'none' ? ` · ${SEAL_LABELS[def.element]}` : ''} —</span>
+        <span class="tcg-ribbon-orn">◆</span>
+        <span>
+          {school.label} · {TYPE_LABELS[def.type]}
+          {def.element !== 'none' ? ` · ${SEAL_LABELS[def.element]}` : ''}
+        </span>
+        <span class="tcg-ribbon-orn">◆</span>
       </div>
 
       <div class="tcg-body">
-        <p class={`tcg-desc${dyn.boosted ? ' is-boosted' : ''}`}>{dyn.text}</p>
+        <span class="tcg-watermark" aria-hidden="true">{school.glyph}</span>
+        <p class={`tcg-desc${dyn.boosted ? ' is-boosted' : ''}`}>{renderRichCardDesc(dyn.text)}</p>
         {enchant && (
           <div class="tcg-enchant-line">
             ❖ {enchant.name}：{enchant.description}

@@ -362,4 +362,17 @@ describe('破界飞升灵界/仙界、跨界起点解锁与第九卷斩时间道
     run = abodePurgeCard(run, run.deck[1].uid);
     expect(run.deck.length).toBe(lenBefore - 1);
   });
+
+  it('全卡组 76 张神通/衍生丸/心魔卡 100% 拥有一对一专属重绘插画，零兜底缺漏', async () => {
+    const { CARDS } = await import('../src/content/cards');
+    const { ALL_CARD_SCENES } = await import('../src/ui/components/CardArt');
+    const allCardIds = Object.keys(CARDS);
+    expect(allCardIds.length).toBeGreaterThanOrEqual(76);
+    for (const cid of allCardIds) {
+      expect(typeof ALL_CARD_SCENES[cid], `missing bespoke card art for ${cid}`).toBe('function');
+    }
+    // 校验每张插画函数源码不完全雷同（无直接共用同一函数引用）
+    const uniqueFns = new Set(allCardIds.map((cid) => ALL_CARD_SCENES[cid]));
+    expect(uniqueFns.size).toBe(allCardIds.length);
+  });
 });
