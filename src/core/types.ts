@@ -7,7 +7,7 @@ export type StageNumber = 1 | 2 | 3 | 4;
 export type WorldId = 'mortal' | 'spirit' | 'immortal';
 export type RunMode = 'standard' | 'wild' | 'daily';
 export type HeavenKeyId = 'crimson' | 'verdant' | 'golden';
-export type KarmaSeedId = 'egg-tihun' | 'egg-beetle' | 'seed-yinyue' | 'seed-palm-vial';
+export type KarmaSeedId = 'egg-tihun' | 'egg-beetle' | 'seed-yinyue' | 'seed-palm-vial' | 'seed-quhun' | 'seed-xiedao';
 export type NodeAnomalyId = 'spirit-gorge' | 'ancient-fiend' | 'hermit-trove';
 
 export type TrueSpiritId =
@@ -45,7 +45,7 @@ export interface SupremeLawDef {
 
 export type LineageId = 'sword' | 'demon' | 'alchemy' | 'array';
 export type CardType = 'attack' | 'defense' | 'skill' | 'array' | 'forbidden' | 'curse';
-export type CardRarity = 'starter' | 'common' | 'rare' | 'mythic' | 'curse';
+export type CardRarity = 'starter' | 'common' | 'rare' | 'mythic' | 'supreme' | 'curse';
 
 export type EnchantId =
   | 'swift'

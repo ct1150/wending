@@ -461,4 +461,31 @@ describe('三幕飞升、掌天秘钥与隐藏第四幕斩时间道祖结局', (
       expect(cost).toBeLessThanOrEqual(3);
     }
   });
+
+  it('五阶玄天钻晶卡体系与轻量演义剧情（开卷判词 / Boss台词 / 百世道纪）完整运作', async () => {
+    const { CARDS } = await import('../src/content/cards');
+    const { ACT_PROLOGUES, buildDaoChronicle, getEnemyBark } = await import('../src/content/story');
+
+    const supremeCards = Object.values(CARDS).filter((c) => c.rarity === 'supreme');
+    expect(supremeCards.length).toBe(10);
+
+    for (let a = 1; a <= 10; a++) {
+      const p = ACT_PROLOGUES[a as ActNumber];
+      expect(p.couplet.length).toBeGreaterThan(6);
+      expect(p.lore.length).toBeGreaterThan(15);
+    }
+
+    expect(getEnemyBark('e9-boss-guhuojin', 'boss', 'intro', 'sword')).toContain('青竹蜂云剑');
+    expect(getEnemyBark('e9-boss-guhuojin', 'boss', 'phase2')).toContain('时间法则');
+
+    const meta = defaultMetaSave();
+    const run = createNewRun({ name: '韩立', lineage: 'sword', rootId: 'root-heaven-sword', seed: 99, ascension: 0, meta, skipBlessing: true });
+    run.phase = 'victory';
+    run.stage = 4;
+    run.act = 10;
+    run.realm = 'dao-ancestor';
+    const chronicle = buildDaoChronicle(run);
+    expect(chronicle.length).toBeGreaterThanOrEqual(2);
+    expect(chronicle.join('')).toContain('古或今');
+  });
 });

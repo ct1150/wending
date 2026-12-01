@@ -589,6 +589,7 @@ export function rollCardChoices(
             ? 24
             : 12;
       if (c.element !== 'none' && root.elements.includes(c.element)) w += 12;
+      if (c.rarity === 'supreme') w *= run.stage >= 3 ? 0.55 : run.stage === 2 ? 0.26 : 0.08;
       if (c.rarity === 'mythic') w *= run.stage >= 3 ? 0.95 : run.stage === 2 ? 0.65 : 0.3;
       if (c.rarity === 'rare') w *= run.stage >= 2 ? 1.0 : 0.72;
       return w;
@@ -631,7 +632,7 @@ function buildShopStock(
 
   const cards = rollCardChoices(run, rng, 4, undefined, achievements).map((def) => ({
     def,
-    price: priceOf(def.rarity === 'mythic' ? 125 : def.rarity === 'rare' ? 82 : 48),
+    price: priceOf(def.rarity === 'supreme' ? 168 : def.rarity === 'mythic' ? 125 : def.rarity === 'rare' ? 82 : 48),
     sold: false,
   }));
   const availRelics = getUnlockedRelicList(achievements, run.act).filter((r) => !run.relics.includes(r.id));
@@ -993,6 +994,16 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
           nextRun.maxHp += 12;
           nextRun.hp += 12;
           hatchNotes.push('🦍【啼魂冥兽觉醒】最大气血 +12，每战开场震慑敌方 2 层破绽与虚弱！');
+        } else if (seed.id === 'seed-quhun') {
+          seed.hatched = true;
+          nextRun.maxHp += 14;
+          nextRun.hp += 14;
+          const mythicPick = rollCardChoices(nextRun, rng, 1, 'mythic', achievements)[0];
+          if (mythicPick) {
+            nextRun.uidCounter += 1;
+            nextRun.deck.push({ uid: `hatch-${nextRun.uidCounter}`, defId: mythicPick.id, upgraded: true });
+          }
+          hatchNotes.push(`⚔️【曲魂煞傀护主】最大气血 +14，并获赠升阶仙品神通《${mythicPick?.name ?? '魔道绝学'}+》！`);
         }
       }
 
@@ -1011,9 +1022,24 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
     }
 
     if (ascendingToImmortal) {
+      const immortalHatchNotes: string[] = [];
+      for (const seed of nextRun.karmaSeeds) {
+        if (seed.hatched) continue;
+        if (seed.id === 'seed-xiedao') {
+          seed.hatched = true;
+          nextRun.maxHp += 20;
+          nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + 20);
+          const supPick = rollCardChoices(nextRun, rng, 1, 'supreme', achievements)[0];
+          if (supPick) {
+            nextRun.uidCounter += 1;
+            nextRun.deck.push({ uid: `hatch-${nextRun.uidCounter}`, defId: supPick.id, upgraded: true });
+          }
+          immortalHatchNotes.push(`⚡【蟹道人苏醒】道祖雷威护体！最大气血 +20，获赠玄天钻晶神通《${supPick?.name ?? '玄天绝学'}+》！`);
+        }
+      }
       reward.worldAscensionTitle = '☀️ 九九仙劫散尽 · 飞升第三幕【真仙界】！';
       reward.worldAscensionDesc =
-        '元气蜕变为大罗仙灵力（威力倍率 1.78×，每回合仙灵力上限晋升为 5 点）！请从七大仙界法则中随机参悟其一，若在本幕结束前集齐 3 枚【掌天秘钥】，将轰开南天门杀入隐藏第四幕！';
+        `元气蜕变为大罗仙灵力（威力倍率 1.78×，每回合仙灵力上限晋升为 5 点）！请从七大仙界法则中随机参悟其一，若在本幕结束前集齐 3 枚【掌天秘钥】，将轰开南天门杀入隐藏第四幕！${immortalHatchNotes.length ? ' ' + immortalHatchNotes.join(' ') : ''}`;
       if (!nextRun.supremeLaw) {
         reward.supremeLawChoices = rng.shuffle(SUPREME_LAW_LIST).slice(0, 3);
         reward.pickedSupremeLaw = false;

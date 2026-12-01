@@ -1386,27 +1386,63 @@ html, body {
   filter: grayscale(0.35);
   cursor: not-allowed;
 }
-.tcg-card.rarity-common { border-color: #9e8a66; }
+.tcg-card.rarity-starter {
+  border-color: #6b7379;
+  background: linear-gradient(175deg, #212529 0%, #14171a 55%, #0c0e11 100%);
+}
+.tcg-card.rarity-starter .tcg-corner-filigree {
+  color: rgba(154, 165, 174, 0.36);
+}
+.tcg-card.rarity-common {
+  border-color: #52b886;
+  background:
+    radial-gradient(circle at 50% 14%, rgba(82, 184, 134, 0.14), transparent 56%),
+    linear-gradient(175deg, #162e24 0%, #10201a 55%, #0a1411 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(102, 212, 158, 0.24),
+    0 8px 20px rgba(14, 68, 46, 0.24);
+}
+.tcg-card.rarity-common .tcg-corner-filigree {
+  color: rgba(114, 222, 168, 0.56);
+}
 .tcg-card.rarity-rare {
   border-color: #6cc3f7;
+  background:
+    radial-gradient(circle at 50% 16%, rgba(108, 195, 247, 0.18), transparent 58%),
+    linear-gradient(175deg, #172e45 0%, #101e2e 55%, #0a121c 100%);
   box-shadow:
-    inset 0 0 0 1px rgba(138, 214, 255, 0.34),
-    0 10px 24px rgba(18, 92, 145, 0.25);
+    inset 0 0 0 1px rgba(138, 214, 255, 0.38),
+    0 10px 24px rgba(18, 92, 145, 0.32);
 }
 .tcg-card.rarity-rare .tcg-corner-filigree {
-  color: rgba(143, 218, 255, 0.68);
+  color: rgba(143, 218, 255, 0.74);
 }
 .tcg-card.rarity-mythic {
   border-color: #ffd978;
   background:
-    radial-gradient(circle at 50% 16%, rgba(255, 216, 117, 0.22), transparent 58%),
+    radial-gradient(circle at 50% 16%, rgba(255, 216, 117, 0.24), transparent 58%),
     linear-gradient(175deg, #433217 0%, #221b11 50%, #120f0b 100%);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 230, 150, 0.52),
-    0 10px 28px rgba(255, 206, 92, 0.28);
+    inset 0 0 0 1px rgba(255, 230, 150, 0.54),
+    0 10px 28px rgba(255, 206, 92, 0.3);
 }
 .tcg-card.rarity-mythic .tcg-corner-filigree {
   color: rgba(255, 228, 138, 0.88);
+}
+.tcg-card.rarity-supreme {
+  border-color: #a8f4ff;
+  background:
+    radial-gradient(circle at 50% 12%, rgba(174, 246, 255, 0.32), transparent 52%),
+    radial-gradient(circle at 82% 88%, rgba(226, 166, 255, 0.24), transparent 55%),
+    linear-gradient(165deg, #213752 0%, #1c1938 48%, #0f1629 100%);
+  box-shadow:
+    inset 0 0 0 1.2px rgba(206, 250, 255, 0.72),
+    0 0 22px rgba(134, 232, 255, 0.42),
+    0 12px 30px rgba(176, 128, 255, 0.34);
+}
+.tcg-card.rarity-supreme .tcg-corner-filigree {
+  color: rgba(208, 250, 255, 0.96);
+  filter: drop-shadow(0 0 4px rgba(154, 238, 255, 0.75));
 }
 .tcg-card.rarity-curse {
   border-color: #d64564;
@@ -2652,6 +2688,49 @@ button.status-tag {
   background-size: 240% 240%;
   animation: foilSweep 4.2s ease-in-out infinite;
 }
+.tcg-card.rarity-supreme .tcg-foil-sheen {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+  background: linear-gradient(
+    122deg,
+    transparent 16%,
+    rgba(130, 240, 255, 0.24) 36%,
+    rgba(255, 255, 255, 0.44) 47%,
+    rgba(232, 168, 255, 0.28) 56%,
+    rgba(255, 232, 152, 0.22) 64%,
+    transparent 82%
+  );
+  background-size: 260% 260%;
+  animation: foilSweep 3s ease-in-out infinite;
+}
+.tcg-rarity-gem {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  line-height: 1.35;
+  border: 1px solid currentColor;
+}
+.tcg-rarity-gem.rarity-starter { color: #a7b1b8; background: rgba(110, 118, 124, 0.18); }
+.tcg-rarity-gem.rarity-common { color: #7ae4ae; background: rgba(82, 184, 134, 0.18); }
+.tcg-rarity-gem.rarity-rare { color: #8ad6ff; background: rgba(108, 195, 247, 0.18); }
+.tcg-rarity-gem.rarity-mythic { color: #ffe184; background: rgba(255, 217, 120, 0.2); }
+.tcg-rarity-gem.rarity-supreme {
+  color: #e4fbff;
+  border-color: #a8f4ff;
+  background: linear-gradient(90deg, rgba(96, 224, 255, 0.34), rgba(214, 152, 255, 0.34));
+  box-shadow: 0 0 8px rgba(154, 238, 255, 0.55);
+}
+.tcg-rarity-gem.rarity-curse { color: #ff8ea4; background: rgba(214, 69, 100, 0.22); }
 @keyframes foilSweep {
   0%, 100% { background-position: 140% 0%; }
   50% { background-position: -40% 100%; }
@@ -2754,3 +2833,110 @@ button.status-tag {
 }
 .secret-badge { background: rgba(255, 216, 117, 0.18); color: #ffe599; border: 1px solid #ffd875; }
 .gamble-badge { background: rgba(127, 227, 214, 0.14); color: #9ff3e6; border: 1px solid #7fe3d6; }
+
+/* ==================== v12.1 轻量演义剧情 + 玄天钻晶横幅 ==================== */
+.prologue-scroll {
+  width: 100%;
+  padding: 8px 14px;
+  margin-bottom: 8px;
+  border-color: rgba(168, 224, 214, 0.36);
+  background: linear-gradient(95deg, rgba(16, 28, 36, 0.92), rgba(28, 24, 18, 0.88));
+}
+.prologue-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.prologue-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #9ff3e6;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(159, 243, 230, 0.4);
+  background: rgba(24, 54, 56, 0.55);
+}
+.prologue-couplet {
+  flex: 1;
+  color: #ffe8a6;
+  font-size: 13.5px;
+  letter-spacing: 0.6px;
+}
+.prologue-lore {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #cfdcd8;
+}
+
+.enemy-bark-bubble {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  z-index: 9;
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: 10px 10px 2px 10px;
+  border: 1px solid rgba(255, 222, 138, 0.65);
+  background: rgba(14, 19, 26, 0.92);
+  color: #fff2cc;
+  font-family: inherit;
+  font-size: 11.5px;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  animation: barkPop 0.28s ease-out;
+}
+@keyframes barkPop {
+  from { opacity: 0; transform: translateY(6px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 860px) {
+  .enemy-bark-bubble {
+    max-width: 175px;
+    font-size: 10.5px;
+    padding: 4px 8px;
+    top: 2px;
+    right: 4px;
+  }
+}
+
+.supreme-drop-banner {
+  margin-bottom: 8px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid #a8f4ff;
+  background: linear-gradient(90deg, rgba(42, 92, 118, 0.72), rgba(74, 42, 108, 0.72));
+  color: #e6fcff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  box-shadow: 0 0 18px rgba(154, 238, 255, 0.35);
+}
+
+.dao-chronicle-box {
+  text-align: left;
+  padding: 14px 16px;
+  border-color: rgba(255, 222, 138, 0.45);
+  background: linear-gradient(165deg, rgba(24, 30, 36, 0.92), rgba(16, 18, 22, 0.94));
+}
+.dao-chronicle-title {
+  color: #ffe599;
+  font-weight: 800;
+  font-size: 14px;
+  margin-bottom: 8px;
+  letter-spacing: 0.8px;
+}
+.dao-chronicle-line {
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 1.72;
+  color: #dbe5e0;
+  text-indent: 2em;
+}
+.dao-chronicle-line:last-child {
+  margin-bottom: 0;
+}

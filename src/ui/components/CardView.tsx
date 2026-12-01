@@ -39,6 +39,15 @@ const LINEAGE_SCHOOL: Record<CardDef['lineage'], { label: string; glyph: string 
   curse: { label: '心魔', glyph: '劫' },
 };
 
+const RARITY_META: Record<CardDef['rarity'], { label: string; gem: string }> = {
+  starter: { label: '凡品', gem: '◇' },
+  common: { label: '灵品', gem: '◆' },
+  rare: { label: '宝品', gem: '◈' },
+  mythic: { label: '仙品', gem: '✦' },
+  supreme: { label: '玄天', gem: '❖' },
+  curse: { label: '心魔', gem: '✖' },
+};
+
 function classifyKeywordTone(kw: string): string {
   if (kw.includes('剑意') || kw.includes('金印') || kw.includes('御剑') || kw.includes('剑阵')) return 'kw-gold';
   if (kw.includes('丹毒') || kw.includes('木印') || kw.includes('毒丸')) return 'kw-jade';
@@ -105,6 +114,7 @@ export function CardView({
   const enchant = instance?.enchant ? ENCHANTS[instance.enchant] : null;
   const elColor = ELEMENT_COLORS[def.element];
   const school = LINEAGE_SCHOOL[def.lineage];
+  const rarityMeta = RARITY_META[def.rarity];
   const costClass = isX ? 'cost-x' : cost === 0 ? 'cost-zero' : 'cost-std';
 
   return (
@@ -161,12 +171,13 @@ export function CardView({
       </div>
 
       <div class="tcg-ribbon">
-        <span class="tcg-ribbon-orn">◆</span>
-        <span>
-          {school.label} · {TYPE_LABELS[def.type]}
-          {def.element !== 'none' ? ` · ${SEAL_LABELS[def.element]}` : ''}
+        <span class={`tcg-rarity-gem rarity-${def.rarity}`} title={`${rarityMeta.label}品阶`}>
+          {rarityMeta.gem}{rarityMeta.label}
         </span>
-        <span class="tcg-ribbon-orn">◆</span>
+        <span>
+          {school.label}·{TYPE_LABELS[def.type]}
+          {def.element !== 'none' ? `·${SEAL_LABELS[def.element]}` : ''}
+        </span>
       </div>
 
       <div class="tcg-body">

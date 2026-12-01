@@ -5,6 +5,7 @@ import { ENEMIES } from '../../content/enemies';
 import { extractCardGlossary } from '../../content/glossary';
 import { getWorldByAct, LINEAGE_LIST, LINEAGES, REALM_NAMES, WORLD_INFO } from '../../content/lineages';
 import { ACHIEVEMENTS } from '../../content/methods';
+import { buildDaoChronicle } from '../../content/story';
 import { ENCHANTS, RELICS, TREASURES } from '../../content/treasures';
 import { getCardDef } from '../../core/combat-engine';
 import type {
@@ -335,6 +336,9 @@ export function RewardView({
       {rew.cardChoices.length > 0 && (
         !rew.pickedCard ? (
           <div>
+            {rew.cardChoices.some((d) => d.rarity === 'supreme') && (
+              <div class="supreme-drop-banner">❖ 祥瑞贯日！天降【玄天钻晶】绝世神通！</div>
+            )}
             <h3 style={{ margin: '0 0 8px', color: 'var(--gold-bright)' }}>择一神通收入牌库（可跳过保持精简）</h3>
             <div class="hand-grid">
               {rew.cardChoices.map((def) => (
@@ -342,7 +346,8 @@ export function RewardView({
                   key={def.id}
                   def={def}
                   onClick={() => {
-                    sfx.click();
+                    if (def.rarity === 'supreme') sfx.breakthrough();
+                    else sfx.click();
                     onPickCard(def.id);
                   }}
                 />
@@ -894,6 +899,7 @@ export function SettlementView({
   onReturnTitle: () => void;
 }) {
   const isWin = run.phase === 'victory';
+  const chronicle = buildDaoChronicle(run);
   return (
     <main class="panel sub-stage" style={{ textAlign: 'center', borderColor: isWin ? 'var(--gold-bright)' : 'var(--red)' }}>
       <h2>{isWin ? `✦ ${run.endingTitle ?? '问道飞升'}` : '⏳ 尘缘已尽 · 步入轮回'}</h2>
@@ -901,6 +907,15 @@ export function SettlementView({
         第 {run.generation} 世 · {run.name} · {LINEAGES[run.lineage].name} · 止步 {REALM_NAMES[run.realm]}（气血上限 {run.maxHp}）
       </p>
       <p style={{ margin: 0 }}>{isWin ? '你的道名已刻入三界碑，并解锁更高重【天道劫数】！' : run.deathCause}</p>
+
+      <div class="panel dao-chronicle-box">
+        <div class="dao-chronicle-title">📜 《百世道纪 · 第 {run.generation} 世传》</div>
+        {chronicle.map((line, i) => (
+          <p key={i} class="dao-chronicle-line">
+            {line}
+          </p>
+        ))}
+      </div>
 
       {newAchievements.length > 0 && (
         <div class="panel" style={{ padding: '12px', borderColor: '#ffd875' }}>
@@ -1250,7 +1265,7 @@ export function CodexScreen({
                       type: inspectDef.type,
                       hits: inspectDef.effect.hits ?? 1,
                       comboCount: 2,
-                      isHeavy: inspectDef.rarity === 'mythic' || inspectDef.cost >= 2,
+                      isHeavy: inspectDef.rarity === 'mythic' || inspectDef.rarity === 'supreme' || inspectDef.cost >= 2,
                       selfHpBurn: Boolean(inspectDef.effect.selfHpCost || inspectDef.effect.maxHpCost),
                     })
                   }

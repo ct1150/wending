@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ACT_TITLES } from '../../content/lineages';
+import { ACT_PROLOGUES } from '../../content/story';
 import { getReachableNodeIds } from '../../core/map-generator';
 import { HEAVEN_KEY_LABELS } from '../../core/run-manager';
 import type { HeavenKeyId, MapNode, MapNodeType, NodeAnomalyId, RunState } from '../../core/types';
@@ -62,7 +63,9 @@ interface MapEdge {
 
 export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [prologueOpen, setPrologueOpen] = useState(true);
   const focusNodeRef = useRef<HTMLButtonElement | null>(null);
+  const prologue = ACT_PROLOGUES[run.act];
 
   const reachableIds = getReachableNodeIds(run.map, run.currentNodeId);
   const reachable = new Set(reachableIds);
@@ -216,6 +219,25 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
 
         <h2>{actInfo.name}</h2>
         <p>{actInfo.subtitle}</p>
+
+        {/* 水墨开卷判词（轻量非阻塞，可一键折起） */}
+        {prologue && (
+          <div class="prologue-scroll panel">
+            <div class="prologue-head">
+              <span class="prologue-tag">📜 {prologue.scrollTag}</span>
+              <strong class="prologue-couplet">「{prologue.couplet}」</strong>
+              <button
+                type="button"
+                class="btn btn-sm"
+                style={{ padding: '2px 8px', fontSize: '11px' }}
+                onClick={() => setPrologueOpen((v) => !v)}
+              >
+                {prologueOpen ? '收起卷首' : '展开判词'}
+              </button>
+            </div>
+            {prologueOpen && <p class="prologue-lore">{prologue.lore}</p>}
+          </div>
+        )}
 
         {/* 本幕抽中的平行地域法则 + 守关首领预告横幅 + 三钥进度 */}
         <div

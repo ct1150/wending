@@ -89,7 +89,7 @@ export const CARDS: Record<string, CardDef> = {
     upgradeName: '逆鳞反剑诀+', upgradeDescription: '获得 13 层【剑罡反击】、3 层【剑意】，抽 1 张牌。', upgradeEffect: { counterAura: 13, swordIntent: 3, draw: 1 },
   },
   'sw-x-zhuxian': {
-    id: 'sw-x-zhuxian', name: '太白诛仙剑', lineage: 'sword', type: 'attack', rarity: 'mythic', element: 'thunder', cost: 0,
+    id: 'sw-x-zhuxian', name: '太白诛仙剑', lineage: 'sword', type: 'attack', rarity: 'supreme', element: 'thunder', cost: 0,
     exhaust: true,
     description: 'X费（倾泻全部真元）：连斩 X+1 剑，每剑 9 点穿甲雷伤并获 2 层【剑意】。消耗。',
     effect: { xCost: true, xHitsBase: 1, damage: 9, pierce: true, swordIntent: 2 },
@@ -160,7 +160,7 @@ export const CARDS: Record<string, CardDef> = {
     upgradeName: '枯荣吸元诀+', upgradeDescription: '造成 16 点穿甲伤，恢复 14 点气血；若斩杀 +5 气血上限。消耗。', upgradeEffect: { damage: 16, pierce: true, heal: 14, gainMaxHp: 5 },
   },
   'dm-annihilation': {
-    id: 'dm-annihilation', name: '太古天魔解体', lineage: 'demon', type: 'forbidden', rarity: 'mythic', element: 'sha', cost: 2,
+    id: 'dm-annihilation', name: '太古天魔解体', lineage: 'demon', type: 'forbidden', rarity: 'supreme', element: 'sha', cost: 2,
     exhaust: true,
     description: '献祭 5 点气血上限：造成 46 点穿甲煞伤，施加 3 层【虚弱】与【破绽】。消耗。',
     effect: { maxHpCost: 5, damage: 46, pierce: true, weak: 3, vulnerable: 3 },
@@ -283,7 +283,7 @@ export const CARDS: Record<string, CardDef> = {
     upgradeName: '腐骨春风化雨+', upgradeDescription: '获得 15 点罡气，施加 9 层【丹毒】与 2 层【虚弱】。', upgradeEffect: { block: 15, poison: 9, weak: 2 },
   },
   'al-x-furnace': {
-    id: 'al-x-furnace', name: '神农焚天炉', lineage: 'alchemy', type: 'skill', rarity: 'mythic', element: 'fire', cost: 0,
+    id: 'al-x-furnace', name: '神农焚天炉', lineage: 'alchemy', type: 'skill', rarity: 'supreme', element: 'fire', cost: 0,
     exhaust: true,
     description: 'X费：先施加 6 层【丹毒】，再连续引爆丹毒 X+1 次，每次恢复 4 点气血！消耗。',
     effect: { xCost: true, poison: 6, xPoisonDetonate: true, heal: 4 },
@@ -322,7 +322,7 @@ export const CARDS: Record<string, CardDef> = {
     upgradeName: '镇岳盾反+', upgradeCost: 0, upgradeDescription: '造成等同于当前护体罡气 120% 的伤害。', upgradeEffect: { damagePerBlock: 1.2 },
   },
   'ar-nine-palace': {
-    id: 'ar-nine-palace', name: '九宫诛仙大阵', lineage: 'array', type: 'array', rarity: 'mythic', element: 'metal', cost: 2,
+    id: 'ar-nine-palace', name: '九宫诛仙大阵', lineage: 'array', type: 'array', rarity: 'supreme', element: 'metal', cost: 2,
     description: '布下阵盘：每回合末造成 12 点伤害并获得 10 点罡气。',
     effect: { arrayPower: { id: 'arr-nine-palace', name: '九宫诛仙大阵', damagePerTurn: 12, blockPerTurn: 10 } },
     upgradeName: '九宫诛仙大阵+', upgradeDescription: '每回合末造成 16 点伤害并获得 14 点罡气。', upgradeEffect: { arrayPower: { id: 'arr-nine-palace', name: '九宫诛仙大阵+', damagePerTurn: 16, blockPerTurn: 14 } },
@@ -429,7 +429,7 @@ export const CARDS: Record<string, CardDef> = {
     upgradeName: '玄金反震罡+', upgradeDescription: '获得 12 点护体罡气与 7 层【剑罡反击】。', upgradeEffect: { block: 12, counterAura: 7 },
   },
   'nu-four-swords-formation': {
-    id: 'nu-four-swords-formation', name: '太古诛仙四剑阵', lineage: 'neutral', type: 'forbidden', rarity: 'mythic', element: 'thunder', cost: 2,
+    id: 'nu-four-swords-formation', name: '太古诛仙四剑阵', lineage: 'neutral', type: 'forbidden', rarity: 'supreme', element: 'thunder', cost: 2,
     exhaust: true, unlockAchievement: 'ach-one-strike-80',
     description: '【成就暗金卡】燃血 8 点：连斩 4 剑各 14 点穿甲伤，并布下诛仙剑阵！消耗。',
     effect: {
@@ -445,7 +445,7 @@ export const CARDS: Record<string, CardDef> = {
 
   // ==================== 凡人灵界/仙界名场面绝世神通 ====================
   'sw-dageng-sword-array': {
-    id: 'sw-dageng-sword-array', name: '青元 · 大庚剑阵', lineage: 'sword', type: 'array', rarity: 'mythic', element: 'metal', cost: 2,
+    id: 'sw-dageng-sword-array', name: '青元 · 大庚剑阵', lineage: 'sword', type: 'array', rarity: 'supreme', element: 'metal', cost: 2,
     description: '获 3 层【剑意】，连斩 3 道 9 点庚金剑芒，并布下永续【大庚剑阵】（每回合 12 伤 + 6 盾）。',
     effect: {
       swordIntent: 3, damage: 9, hits: 3,
@@ -459,7 +459,7 @@ export const CARDS: Record<string, CardDef> = {
     },
   },
   'al-gold-devour-swarm': {
-    id: 'al-gold-devour-swarm', name: '噬金虫海催熟', lineage: 'alchemy', type: 'skill', rarity: 'mythic', element: 'wood', cost: 2,
+    id: 'al-gold-devour-swarm', name: '噬金虫海催熟', lineage: 'alchemy', type: 'skill', rarity: 'supreme', element: 'wood', cost: 2,
     exhaust: true,
     description: '放出成熟体噬金虫群：造成 2 次 11 点穿甲噬咬，施加 10 层【丹毒】并获 14 点护体罡气。消耗。',
     effect: { damage: 11, hits: 2, pierce: true, poison: 10, block: 14 },
@@ -468,7 +468,7 @@ export const CARDS: Record<string, CardDef> = {
     upgradeEffect: { damage: 14, hits: 2, pierce: true, poison: 14, block: 18 },
   },
   'ar-five-color-light': {
-    id: 'ar-five-color-light', name: '五色灭绝神光', lineage: 'array', type: 'attack', rarity: 'mythic', element: 'water', cost: 2,
+    id: 'ar-five-color-light', name: '五色灭绝神光', lineage: 'array', type: 'attack', rarity: 'supreme', element: 'water', cost: 2,
     description: '获得 18 点【护体罡气】（本回合不清空），并轰出等同当前护体罡气 100% 的穿甲五色神光！',
     effect: { block: 18, retainBlock: true, damagePerBlock: 1, pierce: true },
     upgradeName: '大五行灭绝神光+',
@@ -476,7 +476,7 @@ export const CARDS: Record<string, CardDef> = {
     upgradeEffect: { block: 24, retainBlock: true, damagePerBlock: 1.2, pierce: true },
   },
   'dm-xuantian-slash': {
-    id: 'dm-xuantian-slash', name: '玄天斩灵血剑', lineage: 'demon', type: 'forbidden', rarity: 'mythic', element: 'sha', cost: 1,
+    id: 'dm-xuantian-slash', name: '玄天斩灵血剑', lineage: 'demon', type: 'forbidden', rarity: 'supreme', element: 'sha', cost: 1,
     exhaust: true,
     description: '混沌万灵榜第一：燃血 8 点，造成 38 点穿甲斩击；若斩杀强敌，永久 +4 最大气血上限！消耗。',
     effect: { selfHpCost: 8, damage: 38, pierce: true, gainMaxHp: 4 },
@@ -485,7 +485,7 @@ export const CARDS: Record<string, CardDef> = {
     upgradeEffect: { selfHpCost: 6, damage: 48, pierce: true, gainMaxHp: 6 },
   },
   'nu-time-lantern': {
-    id: 'nu-time-lantern', name: '岁月神灯 · 光阴斩', lineage: 'neutral', type: 'skill', rarity: 'mythic', element: 'fire', cost: 1,
+    id: 'nu-time-lantern', name: '岁月神灯 · 光阴斩', lineage: 'neutral', type: 'skill', rarity: 'supreme', element: 'fire', cost: 1,
     exhaust: true,
     description: '燃起岁月法则之火：造成 22 点穿甲火伤，施加 2 层【破绽】与 2 层【虚弱】，抽 2 牌并回 1 真元！消耗。',
     effect: { damage: 22, pierce: true, vulnerable: 2, weak: 2, draw: 2, gainQi: 1 },

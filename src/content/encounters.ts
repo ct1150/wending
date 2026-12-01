@@ -655,6 +655,52 @@ export const ENCOUNTERS: EncounterDef[] = [
     ],
   },
   {
+    id: 'enc-karma-quhun',
+    title: '嘉元城外 · 煞丹曲魂',
+    worlds: ['mortal'],
+    prose: '破庙阴风阵阵，当年墨大夫炼制的铁奴曲魂正静立暗影之中，额间隐隐透出一丝金丹煞纹。若以神念温养带至灵界，必能炼成镇场煞傀！',
+    choices: [
+      {
+        id: 'tame-quhun',
+        label: '【跨幕人物线】以神念收服曲魂并温养煞丹',
+        detail: '损耗 8 点气血 · 种下【曲魂因果】',
+        hpCost: 8,
+        rewardText: '获 35 灵石并种下【曲魂金丹傀儡】因果（飞升第二幕灵界时觉醒，赠仙品神通+并永久+14气血上限！）',
+        effect: { hp: -8, gold: 35, plantKarmaSeed: 'seed-quhun' },
+      },
+      {
+        id: 'extract-sha',
+        label: '抽离其体内残余煞气淬炼本命神通',
+        detail: '无代价',
+        rewardText: '随机升阶 2 张神通牌',
+        effect: { upgradeRandomCards: 2 },
+      },
+    ],
+  },
+  {
+    id: 'enc-karma-xiedao',
+    title: '雷鸣大陆 · 沉睡蟹道人',
+    worlds: ['spirit'],
+    prose: '古魔遗迹深处盘坐着一尊通体暗金、双目紧闭的神秘傀儡——正是来历通天的【蟹道人】！只需以灵石注满其胸口雷核，便可带往真仙界苏醒道祖残威。',
+    choices: [
+      {
+        id: 'awaken-xiedao',
+        label: '【跨幕人物线】耗 65 灵石为蟹道人注满雷核',
+        detail: '花费 65 灵石 · 种下【蟹道人因果】',
+        goldCost: 65,
+        rewardText: '获 1 份雷纹附魔材并种下【蟹道人】因果（飞升第三幕仙界时苏醒：永久+20气血上限，并赠【玄天钻晶】神通！）',
+        effect: { gold: -65, addMaterial: 'thunder-mark', plantKarmaSeed: 'seed-xiedao' },
+      },
+      {
+        id: 'study-puppet',
+        label: '临摹其躯壳上的太古雷阵铭文',
+        detail: '无代价',
+        rewardText: '随机获得 1 张宝品神通并恢复 22 点气血',
+        effect: { addRandomCard: 'rare', hp: 22 },
+      },
+    ],
+  },
+  {
     id: 'enc-huazhi-garden',
     title: '花枝洞天 · 万年灵药大丰收',
     worlds: ['immortal'],

@@ -33,7 +33,8 @@ export function CardArt({
 }) {
   const pal = ELEMENT_PALETTES[element];
   const uid = `${cardId ?? 'g'}-${type}-${element}-${upgraded ? 'u' : 'b'}-${++artInstanceCounter % 9999}`;
-  const isMythic = rarity === 'mythic';
+  const isSupreme = rarity === 'supreme';
+  const isMythic = rarity === 'mythic' || isSupreme;
   const isRare = rarity === 'rare';
   const scene = cardId ? ALL_CARD_SCENES[cardId] : undefined;
 
@@ -78,10 +79,12 @@ export function CardArt({
         <line x1="28" y1="8" x2="192" y2="8" stroke-dasharray="2 8" opacity="0.55" />
       </g>
 
-      {/* 传世暗金神通：天道双金环背光；升阶神通：翠玉瑞气内环 */}
-      {isMythic && (
+      {/* 玄天钻晶 / 仙品鎏金：神圣天道轮背光；升阶神通：翠玉瑞气内环 */}
+      {isSupreme ? (
+        <SacredWheel cx={110} cy={68} r={60} color="#9cf2ff" glow="#f3c4ff" opacity={0.58} />
+      ) : isMythic ? (
         <SacredWheel cx={110} cy={68} r={58} color="#ffd875" glow="#fff5cc" opacity={0.42} />
-      )}
+      ) : null}
       {upgraded && (
         <circle cx="110" cy="68" r="61" fill="none" stroke="#8ef5be" stroke-width="0.9" stroke-dasharray="5 4" opacity="0.48" />
       )}
@@ -105,9 +108,9 @@ export function CardArt({
         height="129"
         rx="4"
         fill="none"
-        stroke={isMythic ? '#ffd875' : upgraded ? '#9cf5be' : pal.rimGold}
-        stroke-width="0.75"
-        opacity={isMythic ? '0.52' : '0.28'}
+        stroke={isSupreme ? '#aef6ff' : isMythic ? '#ffd875' : upgraded ? '#9cf5be' : pal.rimGold}
+        stroke-width={isSupreme ? '1.15' : '0.75'}
+        opacity={isSupreme ? '0.78' : isMythic ? '0.52' : '0.28'}
       />
     </svg>
   );

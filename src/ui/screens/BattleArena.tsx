@@ -5,6 +5,7 @@ import {
   extractCardGlossary,
 } from '../../content/glossary';
 import { getRootById, getWorldByAct, LINEAGES, WORLD_INFO } from '../../content/lineages';
+import { getEnemyBark } from '../../content/story';
 import { ENCHANTS, TREASURES } from '../../content/treasures';
 import {
   getCardCost,
@@ -86,6 +87,7 @@ export function BattleArena({
   const [enemyGhostPct, setEnemyGhostPct] = useState(enemyHpPct);
   const [particleBurst, setParticleBurst] = useState<ParticleBurstSignal | null>(null);
   const [bossIntroVisible, setBossIntroVisible] = useState(false);
+  const [enemyBark, setEnemyBark] = useState<string | null>(null);
   const [vfx, setVfx] = useState<ActiveVfx | null>(null);
   const [resonanceBanner, setResonanceBanner] = useState<string | null>(null);
   const [floats, setFloats] = useState<FloatText[]>([]);
@@ -250,16 +252,38 @@ export function BattleArena({
   }, [combat.turn]);
 
   useEffect(() => {
+    const line = getEnemyBark(enemy.defId, enemy.tier, 'intro', run.lineage);
+    if (!line) {
+      setEnemyBark(null);
+      return;
+    }
+    setEnemyBark(line);
+    const t = setTimeout(() => setEnemyBark((cur) => (cur === line ? null : cur)), 4600);
+    return () => clearTimeout(t);
+  }, [enemy.defId, enemy.tier, run.lineage]);
+
+  useEffect(() => {
+    if (combat.outcome === 'victory' || combat.outcome === 'tribulation-survived') {
+      const line = getEnemyBark(enemy.defId, enemy.tier, 'defeat', run.lineage);
+      if (line) setEnemyBark(line);
+    }
+  }, [combat.outcome, enemy.defId, enemy.tier, run.lineage]);
+
+  useEffect(() => {
     if (combat.phase2Banner) {
       sfx.phase2Roar();
       emitBurst('enemy', 'gold-surge', 1.6);
       setResonanceBanner(combat.phase2Banner);
+      const p2Bark = getEnemyBark(enemy.defId, enemy.tier, 'phase2', run.lineage);
+      if (p2Bark) setEnemyBark(p2Bark);
       setStageShake(true);
       const t1 = setTimeout(() => setStageShake(false), 380);
       const t2 = setTimeout(() => setResonanceBanner(null), 1550);
+      const t3 = setTimeout(() => setEnemyBark((cur) => (cur === p2Bark ? null : cur)), 4600);
       return () => {
         clearTimeout(t1);
         clearTimeout(t2);
+        clearTimeout(t3);
       };
     }
   }, [combat.phase2Banner]);
@@ -400,7 +424,7 @@ export function BattleArena({
       type: def.type,
       hits,
       comboCount: combat.cardsPlayedThisTurn + 1,
-      isHeavy: def.rarity === 'mythic' || getCardCost(inst) >= 2,
+      isHeavy: def.rarity === 'mythic' || def.rarity === 'supreme' || getCardCost(inst, run) >= 2,
       selfHpBurn: Boolean(eff.selfHpCost || eff.maxHpCost),
     });
 
@@ -997,6 +1021,17 @@ export function BattleArena({
                     ? `🛡+${intent.block}`
                     : '✦蓄势'}
               </strong>
+            </button>
+          )}
+
+          {enemyBark && combat.outcome === 'ongoing' && (
+            <button
+              type="button"
+              class="enemy-bark-bubble"
+              onClick={() => setEnemyBark(null)}
+              title="轻触收起台词"
+            >
+              “{enemyBark}”
             </button>
           )}
 
