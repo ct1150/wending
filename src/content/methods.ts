@@ -119,6 +119,12 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     conditionText: '集齐赤血·青木·玄金 3 枚【掌天秘钥】闯入隐藏第四幕，斩破时间道祖【古或今】达成完美真结局',
     unlockText: '永久铭刻生平碑 + 额外赐予 150 轮回道果',
   },
+  {
+    id: 'ach-iron-wall',
+    name: '肉身成圣',
+    conditionText: '单场战斗中累计【护体罡气】达到 ≥ 80 点，硬撼天劫不动如山',
+    unlockText: '解锁体修传世古宝【梵圣玄仙心】（开战自带 10 层反震金身与 14 点罡气）',
+  },
 ];
 
 export const DAILY_MUTATORS: DailyMutatorDef[] = [

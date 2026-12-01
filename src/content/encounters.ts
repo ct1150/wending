@@ -70,6 +70,14 @@ export const ENCOUNTERS: EncounterDef[] = [
     prose: '虚天殿高台之上，一缕极寒幽蓝冰焰环绕着古宝残片跳动，远处元婴老怪正在混战无暇他顾。',
     choices: [
       {
+        id: 'body-temper-ice',
+        label: '【体修专属】以梵圣肉身硬吞乾蓝冰煞锻骨！',
+        detail: '体修专属宿命秘选 · 无心魔反噬',
+        reqLineage: 'body',
+        rewardText: '永久 +14 最大气血上限、恢复 18 气血并随机升阶 2 张牌！',
+        effect: { maxHp: 14, hp: 18, upgradeRandomCards: 2 },
+      },
+      {
         id: 'water-tame',
         label: '【水灵根专属】引本源寒水无伤收服冰焰',
         detail: '需先天具备【水灵根】',
@@ -294,6 +302,14 @@ export const ENCOUNTERS: EncounterDef[] = [
     worlds: ['spirit'],
     prose: '云海古殿中央残留着半池乳白色「化仙池水」，浸泡其中可脱胎换骨、涤尽废招，亦可以本源精血祭炼真仙绝学。',
     choices: [
+      {
+        id: 'body-guanghan-marrow',
+        label: '【体修专属】潜入池底镇压太古灵压淬炼玄仙骨！',
+        detail: '体修专属宿命秘选',
+        reqLineage: 'body',
+        rewardText: '最大气血永久 +22、获 1 件【古宝遗物】并升阶 2 张牌！',
+        effect: { maxHp: 22, hp: 30, addRelic: true, upgradeRandomCards: 2 },
+      },
       {
         id: 'play',
         label: '献祭精血参悟广寒仙碑',
@@ -706,6 +722,14 @@ export const ENCOUNTERS: EncounterDef[] = [
     worlds: ['immortal'],
     prose: '洞天药园内早年栽下的仙草在绿液滋养下尽数成熟，异香扑鼻，霞光凝成龙虎之形。',
     choices: [
+      {
+        id: 'body-swallow-orchard',
+        label: '【体修专属】连根鲸吞万年龙血果，冲开十二玄仙窍！',
+        detail: '体修专属宿命秘选',
+        reqLineage: 'body',
+        rewardText: '最大气血永久 +36、满额回血 60 点并随机获得 1 张【玄天钻晶】神通！',
+        effect: { maxHp: 36, hp: 60, addRandomCard: 'supreme' },
+      },
       {
         id: 'swallow-raw',
         label: '鲸吞整株万年血杏改造仙躯',

@@ -562,9 +562,9 @@ export function initCombat(
     (enemyDef.tier === 'tribulation' || enemyDef.tier === 'boss' ? hasRelicHook(run, 'tribulation-ward') : 0);
   const cappedStartBlock = Math.min(Math.round(52 * worldMult), rawStartBlock);
   const startBlock =
-    enemyDef.trait?.id === 'styx-rot' && cappedStartBlock > 0
+    (enemyDef.trait?.id === 'styx-rot' && cappedStartBlock > 0
       ? Math.max(1, Math.round(cappedStartBlock * 0.8))
-      : cappedStartBlock;
+      : cappedStartBlock) + (run.relics.includes('rel-vansheng-heart') ? 14 : 0);
 
   const treasureCharges: Record<string, number> = {};
   for (const tid of run.treasures) treasureCharges[tid] = 0;
@@ -1026,6 +1026,7 @@ function addBlockToPlayer(run: RunState, combat: CombatState, amount: number, ap
     gained = Math.max(1, Math.round(gained * 0.8));
   }
   combat.block += gained;
+  run.stats.maxBlockReached = Math.max(run.stats.maxBlockReached ?? 0, combat.block);
 
   if (combat.enemy.trait?.id === 'gold-puppet-armor' && combat.enemy.hp > 0) {
     combat.enemy.block += 16;

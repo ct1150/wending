@@ -751,6 +751,7 @@ export interface RunState {
     maxCardsInSingleTurn: number;
     maxSingleHit: number;
     maxPoisonApplied: number;
+    maxBlockReached?: number;
     resonancesTriggered: number;
     hpSacrificed: number;
     tribulationsSlain: number;

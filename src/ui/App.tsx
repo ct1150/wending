@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { ACT_TITLES, getRootById, getWorldByAct, LINEAGE_LIST, REALM_NAMES } from '../content/lineages';
-import { ASCENSION_TIERS, DAILY_MUTATORS } from '../content/methods';
+import { ACHIEVEMENTS, ASCENSION_TIERS, DAILY_MUTATORS } from '../content/methods';
 import { activateTreasure, endPlayerTurn, playCard, rewindCombatTurn, switchCombatTarget, useConsumable } from '../core/combat-engine';
 import {
   buyMetaTalent,
@@ -336,7 +336,7 @@ export function App() {
               <span>历世：{meta.totalLives} 世</span>
               <span>最高抵达：{meta.bestActReached >= 10 ? '隐藏第四幕·凌霄天庭' : `第 ${meta.bestActReached} 卷`}</span>
               <span>证道通关：{meta.victories} 次（超脱真结局 {meta.trueVictories}）</span>
-              <span>名场面成就：{meta.achievements.length}/6</span>
+              <span>名场面成就：{meta.achievements.length}/{ACHIEVEMENTS.length}</span>
               {todayBest > 0 && <span style={{ color: 'var(--gold-bright)' }}>今日道榜最高：{todayBest} 分</span>}
               {meta.pastLifeRemnant && (
                 <span style={{ color: '#d2b8ff' }}>

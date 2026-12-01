@@ -623,5 +623,10 @@ describe('三幕飞升、掌天秘钥与隐藏第四幕斩时间道祖结局', (
     expect(fused.nextRun.deck.length).toBe(lenBefore - 1);
     expect(fused.nextRun.abodeUsed).toBe(true);
     expect(fused.message).toContain('熔炼出');
+
+    // 3. 体修成就【肉身成圣】与专属古宝【梵圣玄仙心】
+    const { checkNewAchievements } = await import('../src/core/meta-save');
+    fuseRun.stats.maxBlockReached = 88;
+    expect(checkNewAchievements(meta, fuseRun)).toContain('ach-iron-wall');
   });
 });

@@ -165,6 +165,15 @@ export const RELICS: Record<string, RelicDef> = {
     hook: 'start-qi',
     value: 1,
   },
+  'rel-vansheng-heart': {
+    id: 'rel-vansheng-heart',
+    name: '梵圣玄仙心',
+    rarity: 'mythic',
+    unlockAchievement: 'ach-iron-wall',
+    description: '【成就解锁】每场战斗开局自带 10 层【反震金身】与 14 点护体罡气！',
+    hook: 'counter-start',
+    value: 10,
+  },
   'rel-iron-turtle': {
     id: 'rel-iron-turtle',
     name: '玄龟甲片',

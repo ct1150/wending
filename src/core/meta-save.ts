@@ -214,6 +214,9 @@ export function checkNewAchievements(
   if ((run.stats.bossesWon ?? 0) >= 1 && run.hp > 0 && run.hp <= 18) {
     grant('ach-dying-boss');
   }
+  if ((run.stats.maxBlockReached ?? 0) >= 80) {
+    grant('ach-iron-wall');
+  }
   return unlocked;
 }
 

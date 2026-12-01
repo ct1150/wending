@@ -1079,6 +1079,25 @@ export function BattleArena({
               <div class="minion-head">
                 <strong>👹 {combat.minion.name}</strong>
                 <span>{combat.targetMode === 'minion' ? '🎯锁定' : '护法'}</span>
+                <span
+                  role="button"
+                  style={{ marginLeft: '4px', opacity: 0.85, textDecoration: 'underline' }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const m = combat.minion!;
+                    const perks: string[] = [`每回合协同发动 ${m.damage} 点攻击`];
+                    if (m.healBoss) perks.push(`为主敌恢复 ${m.healBoss} 点气血`);
+                    if (m.shieldBoss) perks.push(`为主敌凝结 ${m.shieldBoss} 点护盾`);
+                    if (m.buffBossStr) perks.push(`令主敌杀意永久 +${m.buffBossStr}`);
+                    if (m.applyVuln) perks.push(`对你施加 ${m.applyVuln} 层破绽`);
+                    openTip({
+                      title: `👹 护法随从 · ${m.name}`,
+                      body: `${perks.join('，')}。点击护法玉牌可锁定集火先清，或直接打出带【群攻】标签的神通同时轰击主敌与护法！`,
+                    });
+                  }}
+                >
+                  ?
+                </span>
               </div>
               <div class="minion-hp-bar">
                 <div style={{ width: `${Math.max(4, Math.round((combat.minion.hp / combat.minion.maxHp) * 100))}%` }} />

@@ -1,0 +1,11 @@
+{
+  "name": "百世问鼎 · 肉鸽修仙",
+  "short_name": "百世问鼎",
+  "description": "凡人三界平行长卷 × 五大道统 × 五阶玄天钻晶神通的国风肉鸽修仙卡牌游戏",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b141a",
+  "theme_color": "#101d24",
+  "lang": "zh-CN"
+}
