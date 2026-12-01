@@ -278,11 +278,21 @@ export function BattleArena({
   };
 
   const worldMult = WORLD_INFO[worldId].powerMult;
+  const waveBonus =
+    enemy.trait?.id === 'celestial-pressure' && enemy.tribulationWave
+      ? (enemy.tribulationWave - 1) * enemy.trait.value
+      : 0;
+  const armorSpikeMult = enemy.trait?.id === 'armor-spikes' && enemy.block > 0 ? 1.25 : 1;
+  const shaErodeMult = enemy.trait?.id === 'sha-erosion' && (run.shaCorruption ?? 0) >= 50 ? 1.2 : 1;
   const intentDamage = intent?.damage
     ? Math.max(
         1,
         Math.floor(
-          (intent.damage + enemy.strength + Math.ceil(run.ascension * 1.4 * worldMult)) *
+          Math.round(
+            (intent.damage + enemy.strength + Math.ceil(run.ascension * 1.4 * worldMult) + waveBonus) *
+              armorSpikeMult *
+              shaErodeMult,
+          ) *
             (enemy.weak > 0 ? 0.75 : 1) *
             (combat.enemyDmgWeakenPct > 0 ? 1 - combat.enemyDmgWeakenPct / 100 : 1) *
             (combat.vulnerable > 0 ? 1.5 : 1),
@@ -360,7 +370,7 @@ export function BattleArena({
   };
 
   const canPlayInstance = (uid: string): boolean => {
-    if (enemyTurnBusy || combat.outcome !== 'ongoing') return false;
+    if (enemyTurnBusy || combat.outcome !== 'ongoing' || combat.turnLocked) return false;
     const inst = combat.hand.find((c) => c.uid === uid);
     if (!inst) return false;
     const def = getCardDef(inst.defId);
@@ -593,7 +603,7 @@ export function BattleArena({
         {bossIntroVisible && combat.outcome === 'ongoing' && (
           <div class="boss-intro-banner" aria-hidden="true">
             <span class="boss-intro-sub">
-              — {combat.nodeType === 'boss' ? '镇卷首领 · 法相降临' : '狂暴护道 · 凶威滔天'} —
+              — {combat.nodeType === 'boss' ? '镇卷首领 · 法相降临' : '秘境凶煞 · 威压降临'} —
             </span>
             <strong class="boss-intro-name">{enemy.name}</strong>
             <span class="boss-intro-title">{enemy.title}</span>

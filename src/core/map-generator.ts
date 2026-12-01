@@ -77,7 +77,7 @@ const SCENIC_NAMES_BY_ACT: Record<ActNumber, Record<Exclude<MapNodeType, 'remnan
   9: {
     battle: ['中土仙域南天阶'],
     elite: ['中土天庭 · 镇狱天尊殿'],
-    'fury-elite': ['菩提宴 · 狂暴护道道兵'],
+    'fury-elite': ['凌霄菩提宴 · 九阳道域'],
     event: ['弥罗老祖遗泽'],
     abode: ['九元观洞天 · 终战整备'],
     shop: ['中土帝乡仙市'],

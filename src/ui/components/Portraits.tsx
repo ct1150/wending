@@ -29,6 +29,17 @@ import e8TimeSoldierImg from '../../../assets/portraits/e8-time-soldier.jpg';
 import e8CorpseSelfImg from '../../../assets/portraits/e8-boss-corpse-self.jpg';
 import e9GuhuojinImg from '../../../assets/portraits/e9-boss-guhuojin.jpg';
 
+import e1FuryMojiaImg from '../../../assets/portraits/e1-fury-mojia.jpg';
+import e2FuryManbeardImg from '../../../assets/portraits/e2-fury-manbeard.jpg';
+import e3FuryYuanshaImg from '../../../assets/portraits/e3-fury-yuansha.jpg';
+import e4FuryApeImg from '../../../assets/portraits/e4-fury-ape.jpg';
+import e5FuryYuanyanImg from '../../../assets/portraits/e5-fury-yuanyan.jpg';
+import e6FuryKunpengImg from '../../../assets/portraits/e6-fury-kunpeng.jpg';
+import e7FuryOuyangImg from '../../../assets/portraits/e7-fury-ouyang.jpg';
+import e8JilinBeastImg from '../../../assets/portraits/e8-jilin-beast.jpg';
+import e8FuryJiuyouImg from '../../../assets/portraits/e8-fury-jiuyou.jpg';
+import e9FuryChirongImg from '../../../assets/portraits/e9-fury-chirong.jpg';
+
 import type { EnemyDef, LineageId } from '../../core/types';
 
 export const PLAYER_PORTRAITS: Record<LineageId, string> = {
@@ -45,37 +56,47 @@ export const ENEMY_PORTRAITS_BY_ID: Record<string, string> = {
   'e1-centipede': e1CentipedeImg,
   'e1-elite-steward': e1StewardImg,
   'e1-elite-golem': e1GolemImg,
+  'e1-fury-mojia': e1FuryMojiaImg,
   'e1-boss-tribulation': e1TribulationImg,
   'e2-corpse': e2CorpseImg,
   'e2-sword-disciple': e2SwordDiscipleImg,
   'e2-elite-elder': e2ElderImg,
+  'e2-fury-manbeard': e2FuryManbeardImg,
   'e2-boss-demon': e2DemonBossImg,
   'e3-dragon': e3DragonImg,
   'e3-immortal-envoy': e3EnvoyImg,
   'e3-elite-phoenix': e3PhoenixImg,
+  'e3-fury-yuansha': e3FuryYuanshaImg,
   'e3-boss-ascension': e3AscensionImg,
   // 灵界篇 (Acts 4~6)
   'e4-horn-warrior': e2SwordDiscipleImg,
   'e4-thunder-beast': e1WolfImg,
   'e4-elite-guard': e4GuardImg,
+  'e4-fury-ape': e4FuryApeImg,
   'e4-boss-dao': e4DaoBossImg,
   'e5-demon-lord': e1StewardImg,
   'e5-beetle-king': e1CentipedeImg,
   'e5-elite-baohua': e3PhoenixImg,
+  'e5-fury-yuanyan': e5FuryYuanyanImg,
   'e5-boss-nirvana': e5NirvanaImg,
   'e6-thunder-dragon': e3DragonImg,
   'e6-corpse-emperor': e2CorpseImg,
   'e6-elite-locust': e6LocustImg,
+  'e6-fury-kunpeng': e6FuryKunpengImg,
   'e6-boss-immortal-tribulation': e3AscensionImg,
   // 仙界篇 (Acts 7~9)
   'e7-court-envoy': e3EnvoyImg,
   'e7-corpse-immortal': e2ElderImg,
   'e7-elite-zhulong': e1BanditImg,
+  'e7-fury-ouyang': e7FuryOuyangImg,
   'e7-boss-xiaojinhan': e7XiaojinhanImg,
   'e8-grey-lord': e1StewardImg,
+  'e8-jilin-beast': e8JilinBeastImg,
   'e8-time-soldier': e8TimeSoldierImg,
+  'e8-fury-jiuyou': e8FuryJiuyouImg,
   'e8-boss-corpse-self': e8CorpseSelfImg,
   'e9-elite-jiuyuan': e4GuardImg,
+  'e9-fury-chirong': e9FuryChirongImg,
   'e9-boss-guhuojin': e9GuhuojinImg,
 };
 

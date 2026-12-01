@@ -58,7 +58,20 @@ describe('凡人三部曲 · 三界九卷地图与敌群完整性', () => {
       expect(boss.act).toBe(act);
       const elite = pickEnemyForNode(act, 'elite', () => 0.3);
       expect(elite.act).toBe(act);
+      const fury = pickEnemyForNode(act, 'fury', () => 0.3);
+      expect(fury.act).toBe(act);
+      expect(fury.tier).toBe('fury');
     }
+
+    // 严格校验全游戏 45 位敌人：零重名、零克隆前缀、100% 拥有独一无二专属法则 ID！
+    const allEnemies = Object.values(ENEMIES);
+    expect(allEnemies.length).toBe(45);
+    const names = new Set(allEnemies.map((e) => e.name));
+    expect(names.size).toBe(allEnemies.length);
+    expect(allEnemies.every((e) => !e.name.startsWith('🔥狂暴·'))).toBe(true);
+    expect(allEnemies.every((e) => Boolean(e.trait))).toBe(true);
+    const traitIds = new Set(allEnemies.map((e) => e.trait!.id));
+    expect(traitIds.size).toBe(allEnemies.length);
   });
 
   it('开局天命四选一支持重铸绝世神话法宝，且支持灵界篇/仙界篇直通开局', () => {
@@ -153,8 +166,25 @@ describe('单一气血、真灵血脉、三大至尊法则与白话词条解析'
     run.secondaryMethod = 'method-venom-sword';
     run.consumables = ['con-berserk-pill', 'con-revive-doll'];
 
+    // 验证六道极圣分魂的【封灵魔瘴】锁灵印槽
+    const elderCombat = initCombat(run, ENEMIES['e2-elite-elder'], 'elite');
+    expect(elderCombat.combat!.maxSealSlots).toBe(2);
+
+    // 验证萧晋寒【玄冰冻元仙域】（首回合冻 1 费，打满 2 牌破冰返还）与岁月道兵【光阴六限】
+    const frostCombat = initCombat(run, ENEMIES['e7-boss-xiaojinhan'], 'boss');
+    expect(frostCombat.combat!.frostQiFrozen).toBe(true);
+
+    let timeCombat = initCombat(run, ENEMIES['e8-time-soldier'], 'elite');
+    timeCombat.combat!.qi = 10;
+    for (let k = 0; k < 7; k++) {
+      timeCombat.combat!.hand.push({ uid: `ts-${k}`, defId: 'sw-flying', upgraded: false });
+      timeCombat = playCard(timeCombat, `ts-${k}`);
+    }
+    expect(timeCombat.combat!.cardsPlayedThisTurn).toBe(6);
+    expect(timeCombat.combat!.turnLocked).toBe(true);
+
     run = initCombat(run, ENEMIES['e2-boss-demon'], 'boss');
-    expect(run.combat!.maxSealSlots).toBe(2);
+    expect(run.combat!.enemy.trait?.id).toBe('soul-parasite');
 
     const hpBefore = run.hp;
     const qiBefore = run.combat!.qi;

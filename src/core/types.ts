@@ -225,12 +225,51 @@ export interface EnemyIntent {
 }
 
 export type EnemyTraitId =
+  | 'pack-howl'
+  | 'blood-leech'
+  | 'thorns'
   | 'anti-skill'
   | 'stone-shell'
-  | 'thorns'
+  | 'molt-scales'
+  | 'thunder-temper'
+  | 'corpse-miasma'
   | 'sword-guard'
   | 'seal-lock'
-  | 'phoenix-rebirth';
+  | 'totian-rage'
+  | 'soul-parasite'
+  | 'twin-heads'
+  | 'qi-tax'
+  | 'phoenix-rebirth'
+  | 'black-wind-seal'
+  | 'void-turbulence'
+  | 'armor-spikes'
+  | 'static-overload'
+  | 'golden-aegis'
+  | 'seven-eyes-gaze'
+  | 'blood-sacrifice-aura'
+  | 'sunder-fang'
+  | 'devour-ward'
+  | 'lotus-charm'
+  | 'abyss-vortex'
+  | 'nirvana-body'
+  | 'thunder-scales'
+  | 'styx-rot'
+  | 'swarm-brood'
+  | 'gale-inversion'
+  | 'celestial-pressure'
+  | 'heavenly-edict'
+  | 'undying-marrow'
+  | 'spirit-eye-pierce'
+  | 'purple-thunder-chain'
+  | 'frost-crystal-domain'
+  | 'sha-erosion'
+  | 'scale-reflect'
+  | 'time-stasis'
+  | 'nether-siphon'
+  | 'mirror-karma'
+  | 'celestial-shackle'
+  | 'nine-suns-scorch'
+  | 'time-river-lord';
 
 export interface EnemyTrait {
   id: EnemyTraitId;
@@ -252,7 +291,7 @@ export interface EnemyDef {
   name: string;
   title: string;
   act: ActNumber;
-  tier: 'normal' | 'elite' | 'boss' | 'tribulation';
+  tier: 'normal' | 'elite' | 'fury' | 'boss' | 'tribulation';
   maxHp: number;
   tribulationWaves?: number;
   trait?: EnemyTrait;
@@ -280,7 +319,10 @@ export interface EnemyInstance {
   phase2Triggered?: boolean;
   phase2WardThisTurn?: boolean;
   rebirthUsed?: boolean;
+  moltUsed?: boolean;
   firstHitTakenThisTurn?: boolean;
+  directHitsTakenThisTurn?: number;
+  hpLostThisTurn?: boolean;
   tribulationWave?: number;
   tribulationMaxWaves?: number;
 }
@@ -351,6 +393,13 @@ export interface CombatState {
   phoenixTriggeredThisTurn?: boolean;
   peacockQiTriggerCount?: number;
   samsaraQiTriggerCount?: number;
+  qiSpentThisTurn?: number;
+  staticOverloadTriggeredThisTurn?: boolean;
+  lastPlayedCardType?: CardType | null;
+  drawLockedThisTurn?: boolean;
+  frostQiFrozen?: boolean;
+  turnLocked?: boolean;
+  shackleTriggeredThisTurn?: boolean;
   firstNonExhaustEchoDone?: boolean;
   samsaraReviveUsed?: boolean;
   lastResonance: ResonanceEvent | null;

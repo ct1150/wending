@@ -109,7 +109,7 @@ export function AuctionView({
           <div>
             <strong style={{ color: '#ffada4' }}>🗡️ 灵石不够？散场后蒙面截杀得主！</strong>
             <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
-              立即免费强夺 1 件未售出的压轴拍品，随后直接迎战【狂暴护宝大修】（击败额外掉三界道果！）
+              立即免费强夺 1 件未售出的压轴拍品，随后直接迎战本卷【夺宝巨枭/秘境凶煞】（击败必掉古宝与三界道果！）
             </div>
           </div>
           <button

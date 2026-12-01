@@ -18,7 +18,7 @@ const NODE_ICONS: Record<MapNodeType, string> = {
 const NODE_ROLE_TAGS: Record<MapNodeType, string> = {
   battle: '斗法',
   elite: '精英·古宝',
-  'fury-elite': '狂暴·道果',
+  'fury-elite': '凶煞·道果',
   event: '红尘奇遇',
   abode: '洞府闭关',
   shop: '仙城坊市',

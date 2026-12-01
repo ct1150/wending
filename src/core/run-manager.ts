@@ -493,7 +493,7 @@ export function enterMapNode(run: RunState, nodeId: string, achievements: string
   const rng = new SeededRng(nextRun.rngState);
 
   if (node.type === 'battle' || node.type === 'elite' || node.type === 'fury-elite' || node.type === 'boss') {
-    const tier = node.type === 'battle' ? 'normal' : node.type === 'fury-elite' ? 'elite' : node.type;
+    const tier = node.type === 'battle' ? 'normal' : node.type === 'fury-elite' ? 'fury' : node.type;
     const enemy = pickEnemyForNode(nextRun.act, tier, () => rng.next());
     nextRun.rngState = rng.state;
     const inCombat = initCombat(nextRun, enemy, node.type);
@@ -839,7 +839,7 @@ export function auctionAmbushBuyer(run: RunState): RunState {
     }
   }
   nextRun.auction = null;
-  const enemy = pickEnemyForNode(nextRun.act, 'elite', () => rng.next());
+  const enemy = pickEnemyForNode(nextRun.act, 'fury', () => rng.next());
   nextRun.rngState = rng.state;
   const inCombat = initCombat(nextRun, enemy, 'fury-elite');
   saveActiveRun(inCombat);
