@@ -1,4 +1,69 @@
-import type { ActNumber, LineageId, MetaSave, PastLifeRemnant, RunState, WorldId } from './types';
+import { buildDaoChronicle } from '../content/story';
+import type { ActNumber, LineageId, MetaSave, MetaTalentId, PastLifeRemnant, RunState, WorldId } from './types';
+
+export interface MetaTalentDef {
+  id: MetaTalentId;
+  name: string;
+  icon: string;
+  maxLevel: number;
+  costs: [number, number, number];
+  levelDescs: [string, string, string];
+}
+
+export const META_TALENTS: MetaTalentDef[] = [
+  {
+    id: 'gold',
+    name: '灵石底蕴',
+    icon: '💎',
+    maxLevel: 3,
+    costs: [45, 85, 140],
+    levelDescs: ['开局灵石 +15', '开局灵石 +30', '开局灵石 +45'],
+  },
+  {
+    id: 'hp',
+    name: '先天道躯',
+    icon: '❤',
+    maxLevel: 3,
+    costs: [45, 85, 140],
+    levelDescs: ['初始气血上限 +4', '初始气血上限 +8', '初始气血上限 +12'],
+  },
+  {
+    id: 'abode',
+    name: '洞府灵脉',
+    icon: '🔥',
+    maxLevel: 3,
+    costs: [50, 95, 150],
+    levelDescs: ['洞府文火炼丹回血 +5%', '洞府文火炼丹回血 +10%', '洞府文火炼丹回血 +15%'],
+  },
+  {
+    id: 'shop',
+    name: '百造商缘',
+    icon: '🏮',
+    maxLevel: 3,
+    costs: [50, 95, 150],
+    levelDescs: ['坊市首次刷新费用 -35%', '坊市首次刷新费用 -70%', '每座坊市首次刷新免费'],
+  },
+  {
+    id: 'pouch',
+    name: '乾坤备丹',
+    icon: '🧪',
+    maxLevel: 3,
+    costs: [55, 105, 165],
+    levelDescs: ['开局自带 1 枚随机丹符', '开局自带 1 枚高阶奇丹', '开局自带 2 枚战中丹符'],
+  },
+  {
+    id: 'luck',
+    name: '气运玄天',
+    icon: '❖',
+    maxLevel: 3,
+    costs: [60, 115, 180],
+    levelDescs: ['宝品/仙品/玄天卡爆率 +8%', '宝品/仙品/玄天卡爆率 +16%', '宝品/仙品/玄天卡爆率 +25%'],
+  },
+];
+
+export function getMetaTalentLevel(meta: MetaSave | null | undefined, id: MetaTalentId): number {
+  return Math.max(0, Math.min(3, meta?.talents?.[id] ?? 0));
+}
 
 const META_KEY = 'baishi-wending-roguelike-meta-v1';
 const RUN_KEY = 'baishi-wending-roguelike-run-v4';
@@ -22,6 +87,7 @@ export function defaultMetaSave(): MetaSave {
     victories: 0,
     trueVictories: 0,
     rerollCharges: 2,
+    talents: {},
     pastLifeRemnant: null,
     hallOfFame: [],
   };
@@ -208,7 +274,7 @@ export function settleRunIntoMeta(
     trueVictories: synced.trueVictories + (outcome === 'true-victory' ? 1 : 0),
     maxAscensionUnlocked:
       outcome === 'victory' || outcome === 'true-victory'
-        ? Math.min(9, Math.max(synced.maxAscensionUnlocked, run.ascension + 1))
+        ? Math.min(10, Math.max(synced.maxAscensionUnlocked, run.ascension + 1))
         : synced.maxAscensionUnlocked,
     pastLifeRemnant: remnant,
     hallOfFame: [
@@ -221,9 +287,13 @@ export function settleRunIntoMeta(
         outcome,
         cause: run.deathCause ?? run.endingTitle ?? '问道飞升',
         karmaEarned,
+        chronicle: buildDaoChronicle(run),
+        routeActs: run.routeActs ?? [run.act],
+        maxSingleHit: run.stats.maxSingleHit ?? 0,
+        ascension: run.ascension,
       },
       ...synced.hallOfFame,
-    ].slice(0, 30),
+    ].slice(0, 25),
   };
 
   saveMetaSave(nextMeta);
@@ -252,4 +322,60 @@ export function buyRerollUpgradeInMeta(meta: MetaSave): MetaSave | null {
   };
   saveMetaSave(next);
   return next;
+}
+
+export function buyMetaTalent(meta: MetaSave, talentId: MetaTalentId): MetaSave | null {
+  const def = META_TALENTS.find((t) => t.id === talentId);
+  if (!def) return null;
+  const cur = getMetaTalentLevel(meta, talentId);
+  if (cur >= def.maxLevel) return null;
+  const cost = def.costs[cur];
+  if (meta.karmaPoints < cost) return null;
+  const next: MetaSave = {
+    ...meta,
+    karmaPoints: meta.karmaPoints - cost,
+    talents: {
+      ...(meta.talents ?? {}),
+      [talentId]: cur + 1,
+    },
+  };
+  saveMetaSave(next);
+  return next;
+}
+
+const SAVE_CODE_PREFIX = 'BW12:';
+
+export function exportMetaSaveCode(meta: MetaSave): string {
+  const json = JSON.stringify(meta);
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return SAVE_CODE_PREFIX + btoa(bin);
+}
+
+export function importMetaSaveCode(rawCode: string): { ok: true; meta: MetaSave } | { ok: false; error: string } {
+  try {
+    const trimmed = rawCode.trim();
+    if (!trimmed.startsWith(SAVE_CODE_PREFIX)) {
+      return { ok: false, error: '存档码格式无效（需以 BW12: 开头）' };
+    }
+    const bin = atob(trimmed.slice(SAVE_CODE_PREFIX.length));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as Partial<MetaSave>;
+    if (!parsed || typeof parsed.karmaPoints !== 'number' || !Array.isArray(parsed.unlockedLineages)) {
+      return { ok: false, error: '存档内容校验失败，请确认复制完整' };
+    }
+    const merged: MetaSave = {
+      ...defaultMetaSave(),
+      ...parsed,
+      talents: parsed.talents ?? {},
+      hallOfFame: Array.isArray(parsed.hallOfFame) ? parsed.hallOfFame.slice(0, 25) : [],
+    };
+    merged.unlockedStartWorlds = getUnlockedStartWorlds(merged);
+    saveMetaSave(merged);
+    return { ok: true, meta: merged };
+  } catch {
+    return { ok: false, error: '存档码解析失败，请检查是否缺少字符' };
+  }
 }

@@ -488,4 +488,45 @@ describe('三幕飞升、掌天秘钥与隐藏第四幕斩时间道祖结局', (
     expect(chronicle.length).toBeGreaterThanOrEqual(2);
     expect(chronicle.join('')).toContain('古或今');
   });
+
+  it('轮回殿道果天赋树、纯净模式、存档码导入导出与实时斩杀预演闭环运作', async () => {
+    const { buyMetaTalent, exportMetaSaveCode, importMetaSaveCode } = await import('../src/core/meta-save');
+    const { previewCardDamage } = await import('../src/core/combat-engine');
+    const { ASCENSION_TIERS } = await import('../src/content/methods');
+
+    expect(ASCENSION_TIERS.length).toBe(10);
+
+    let meta = defaultMetaSave();
+    meta.karmaPoints = 300;
+    meta = buyMetaTalent(meta, 'gold')!;
+    meta = buyMetaTalent(meta, 'hp')!;
+    expect(meta.talents?.gold).toBe(1);
+    expect(meta.talents?.hp).toBe(1);
+
+    // 导出与导入存档码闭环
+    const code = exportMetaSaveCode(meta);
+    expect(code.startsWith('BW12:')).toBe(true);
+    const parsed = importMetaSaveCode(code);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.meta.talents?.gold).toBe(1);
+      expect(parsed.meta.karmaPoints).toBe(meta.karmaPoints);
+    }
+
+    // 常规局享受天赋，纯净模式跳过天赋
+    const boosted = createNewRun({ name: '天赋', lineage: 'sword', rootId: 'root-heaven-sword', seed: 123, ascension: 5, meta });
+    const pure = createNewRun({ name: '纯净', lineage: 'sword', rootId: 'root-heaven-sword', seed: 123, ascension: 0, meta, pureMode: true });
+    expect(boosted.gold).toBe(75);
+    expect(pure.gold).toBe(60);
+    expect(boosted.shaCorruption).toBe(15);
+
+    // 实时伤害与斩杀预演
+    let combatRun = initCombat(pure, pickEnemyForNode(pure.act, 'normal', () => 0.1), 'battle');
+    combatRun.combat!.enemy.hp = 5;
+    combatRun.combat!.enemy.block = 0;
+    const prev = previewCardDamage(combatRun, { uid: 'p1', defId: 'sw-slash', upgraded: true });
+    expect(prev).not.toBeNull();
+    expect(prev!.totalDamage).toBeGreaterThanOrEqual(10);
+    expect(prev!.willKill).toBe(true);
+  });
 });

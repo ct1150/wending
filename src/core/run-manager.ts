@@ -231,6 +231,7 @@ export function createNewRun(params: {
   ascension: number;
   meta: MetaSave;
   runMode?: RunMode;
+  pureMode?: boolean;
   startWorld?: WorldId;
   skipBlessing?: boolean;
   isDailyChallenge?: boolean;
@@ -242,6 +243,9 @@ export function createNewRun(params: {
   const root = getRootById(params.rootId);
   const muts = params.mutators ?? [];
   const runMode: RunMode = params.isDailyChallenge ? 'daily' : (params.runMode ?? 'standard');
+  const pureMode = Boolean(params.pureMode);
+  const talents = pureMode ? {} : (params.meta.talents ?? {});
+  const tLvl = (id: 'gold' | 'hp' | 'abode' | 'shop' | 'pouch' | 'luck') => Math.max(0, Math.min(3, talents[id] ?? 0));
 
   // 第一幕：从人界三张平行地域卷轴 [1, 2, 3] 中随机抽取一张！
   const firstAct = rng.pick<ActNumber>([1, 2, 3]);
@@ -256,10 +260,10 @@ export function createNewRun(params: {
   const shortCandleLoss = muts.includes('mut-short-candle') ? 18 : 0;
   const maxHp = Math.max(
     36,
-    lin.baseHp + (root.bonusMaxHp ?? 0) - params.ascension * 3 - shortCandleLoss,
+    lin.baseHp + (root.bonusMaxHp ?? 0) + tLvl('hp') * 4 - params.ascension * 3 - shortCandleLoss,
   );
   const baseQi = 3;
-  const gold = 60;
+  const gold = 60 + tLvl('gold') * 15;
   const map = generateActMap(firstAct, rng, params.meta.pastLifeRemnant);
 
   const consumables: string[] = [];
@@ -267,6 +271,14 @@ export function createNewRun(params: {
     for (let i = 0; i < 3; i++) consumables.push(rng.pick(CONSUMABLE_LIST).id);
   } else {
     consumables.push(rng.pick(['con-heal-pill', 'con-wind-redraw', 'con-frost-talisman']));
+    const pouchLv = tLvl('pouch');
+    if (pouchLv >= 1) {
+      const highPool = CONSUMABLE_LIST.filter((c) => c.price >= 55);
+      consumables.push((pouchLv >= 2 && highPool.length ? rng.pick(highPool) : rng.pick(CONSUMABLE_LIST)).id);
+    }
+    if (pouchLv >= 3 && consumables.length < 3) {
+      consumables.push(rng.pick(CONSUMABLE_LIST).id);
+    }
   }
 
   const blessingOptions = params.skipBlessing ? undefined : rollStartingBlessings(rng);
@@ -287,7 +299,9 @@ export function createNewRun(params: {
     startWorld: 'mortal',
     treasureTier: 0,
     maxConsumables: 3,
-    shaCorruption: 0,
+    shaCorruption: params.ascension >= 5 ? 15 : 0,
+    pureMode,
+    talentLevels: talents,
     rootId: root.id,
     stage: 1,
     act: firstAct,
@@ -589,9 +603,11 @@ export function rollCardChoices(
             ? 24
             : 12;
       if (c.element !== 'none' && root.elements.includes(c.element)) w += 12;
-      if (c.rarity === 'supreme') w *= run.stage >= 3 ? 0.55 : run.stage === 2 ? 0.26 : 0.08;
-      if (c.rarity === 'mythic') w *= run.stage >= 3 ? 0.95 : run.stage === 2 ? 0.65 : 0.3;
-      if (c.rarity === 'rare') w *= run.stage >= 2 ? 1.0 : 0.72;
+      const luckLv = run.pureMode ? 0 : (run.talentLevels?.luck ?? 0);
+      const luckBoost = luckLv === 3 ? 1.25 : luckLv === 2 ? 1.16 : luckLv === 1 ? 1.08 : 1;
+      if (c.rarity === 'supreme') w *= (run.stage >= 3 ? 0.55 : run.stage === 2 ? 0.26 : 0.08) * luckBoost;
+      if (c.rarity === 'mythic') w *= (run.stage >= 3 ? 0.95 : run.stage === 2 ? 0.65 : 0.3) * luckBoost;
+      if (c.rarity === 'rare') w *= (run.stage >= 2 ? 1.0 : 0.72) * luckBoost;
       return w;
     });
     picked.push(card);
@@ -627,8 +643,11 @@ function buildShopStock(
   const mutDiscount = run.mutators?.includes('mut-alchemy-boom') ? 0.7 : 1;
   const blackDiscount = isBlackMarket ? 0.75 : 1;
   const worldTier = run.stage >= 3 ? 1.65 : run.stage === 2 ? 1.32 : 1;
-  const priceOf = (p: number) => Math.max(12, Math.round(p * mutDiscount * blackDiscount * worldTier));
-  const restockMult = run.act === 2 ? 0.5 : 1;
+  const ascShopTax = run.ascension >= 6 ? 1.1 : 1;
+  const priceOf = (p: number) => Math.max(12, Math.round(p * mutDiscount * blackDiscount * worldTier * ascShopTax));
+  const shopTalentLv = run.pureMode ? 0 : (run.talentLevels?.shop ?? 0);
+  const firstRestockMult = restockCount === 0 ? (shopTalentLv >= 3 ? 0 : shopTalentLv === 2 ? 0.3 : shopTalentLv === 1 ? 0.65 : 1) : 1;
+  const restockMult = (run.act === 2 ? 0.5 : 1) * firstRestockMult;
 
   const cards = rollCardChoices(run, rng, 4, undefined, achievements).map((def) => ({
     def,
@@ -666,7 +685,7 @@ function buildShopStock(
     purged: false,
     elixirPrice: priceOf(70),
     elixirBought: false,
-    restockPrice: Math.max(18, Math.round(priceOf(56 + restockCount * 50) * restockMult)),
+    restockPrice: restockMult === 0 ? 0 : Math.max(18, Math.round(priceOf(56 + restockCount * 50) * restockMult)),
     restockCount,
     treasureForgePrice: priceOf(185 + (run.treasureTier ?? 0) * 80),
     treasureForged: false,
@@ -859,12 +878,14 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
   const bountyMult = nextRun.mutators?.includes('mut-bounty-fiend') ? 1.8 : 1;
   const act2GoldMult = nextRun.act === 2 ? 1.35 : 1;
   const troveMult = combat.nodeAnomaly === 'hermit-trove' ? 2 : 1;
+  const ascGoldMult = nextRun.ascension >= 9 && combat.nodeType !== 'boss' ? 0.88 : 1;
   const goldMult =
     (1 + hasRelicHook(nextRun, 'gold-magnet') / 100) *
     (nextRun.stage >= 3 ? 1.4 : nextRun.stage === 2 ? 1.2 : 1) *
     bountyMult *
     act2GoldMult *
-    troveMult;
+    troveMult *
+    ascGoldMult;
   const baseGold =
     combat.nodeType === 'boss' ? 84 : combat.nodeType === 'fury-elite' ? 68 : isEliteLike ? 48 : 26;
   const gold = Math.round((baseGold + rng.int(0, 10)) * goldMult);
@@ -1277,7 +1298,8 @@ export function abodeBrewElixir(run: RunState, mode: 'steady' | 'bold'): { nextR
   const act1Bonus = nextRun.act === 1 ? 12 : 0;
 
   if (mode === 'steady') {
-    const heal = Math.round(nextRun.maxHp * 0.35) + act1Bonus;
+    const abodeBonusPct = nextRun.pureMode ? 0 : (nextRun.talentLevels?.abode ?? 0) * 0.05;
+    const heal = Math.round(nextRun.maxHp * (0.35 + abodeBonusPct)) + act1Bonus;
     nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + heal);
     const maxPouch = nextRun.maxConsumables ?? 3;
     if (nextRun.consumables.length < maxPouch) {

@@ -45,6 +45,7 @@ export function TopHud({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [selectedPouchIdx, setSelectedPouchIdx] = useState<number | null>(null);
+  const [seedCopied, setSeedCopied] = useState(false);
   const [hudTip, setHudTip] = useState<{ title: string; body: string } | null>(null);
 
   const lowHp = run.hp <= run.maxHp * 0.3;
@@ -289,6 +290,23 @@ export function TopHud({
           >
             {isFullscreen ? '⤢ 退出' : '↻ 横屏'}
           </button>
+          {!compact && (
+            <button
+              type="button"
+              class="btn btn-sm"
+              title="点击复制本局天机种子码，可分享给道友挑战完全相同的仙途"
+              onClick={() => {
+                sfx.click();
+                try {
+                  navigator.clipboard?.writeText(String(run.seed));
+                } catch {}
+                setSeedCopied(true);
+                setTimeout(() => setSeedCopied(false), 1800);
+              }}
+            >
+              {seedCopied ? '✓ 已复制' : `🌱 #${run.seed}`}
+            </button>
+          )}
           <button type="button" class="btn btn-sm" onClick={onOpenDeck}>
             牌库({run.deck.length})
           </button>

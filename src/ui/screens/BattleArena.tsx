@@ -15,6 +15,7 @@ import {
   getDynamicCardDescription,
   getEnemyCurrentIntent,
   getTreasureEffectiveMaxCharge,
+  previewCardDamage,
   previewResonance,
   SEAL_LABELS,
 } from '../../core/combat-engine';
@@ -93,6 +94,7 @@ export function BattleArena({
   const [floats, setFloats] = useState<FloatText[]>([]);
   const [enemyTurnBusy, setEnemyTurnBusy] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
+  const [inspectPile, setInspectPile] = useState<'draw' | 'discard' | 'exhaust' | null>(null);
   const [selectedCardUid, setSelectedCardUid] = useState<string | null>(null);
   const [activeTip, setActiveTip] = useState<ActiveTip | null>(null);
   const [showOnboardTip, setShowOnboardTip] = useState<boolean>(() => {
@@ -614,6 +616,7 @@ export function BattleArena({
       : null;
   const selectedGlossary = selectedInst ? extractCardGlossary(selectedInst) : null;
   const selectedEnchant = selectedInst?.enchant ? ENCHANTS[selectedInst.enchant] : null;
+  const selectedDmgPreview = selectedInst ? previewCardDamage(run, selectedInst) : null;
 
   return (
     <main class={`battle-one-screen${stageShake ? ' stage-shake' : ''}${hitStop ? ' hit-stop' : ''}`}>
@@ -674,6 +677,13 @@ export function BattleArena({
                   {selectedDef.effect.xCost ? 'X 费' : `${getCardCost(selectedInst, run)} 真元`}
                 </span>
                 {selectedRes && <span class="preview-res-pill">✦ 连招：{selectedRes.name}</span>}
+                {selectedDmgPreview && (
+                  <span class={`preview-dmg-pill${selectedDmgPreview.willKill ? ' is-lethal' : ''}`}>
+                    {selectedDmgPreview.willKill
+                      ? `💀 预计 ${selectedDmgPreview.totalDamage} 伤 · 直接斩杀！`
+                      : `⚔️ 预计 ${selectedDmgPreview.totalDamage} 伤${selectedDmgPreview.hits > 1 ? `(${selectedDmgPreview.hits}段)` : ''}${selectedDmgPreview.willBreakShield ? ' · 破盾' : ''}`}
+                  </span>
+                )}
               </div>
               <div class="preview-actions">
                 <button
@@ -1162,9 +1172,39 @@ export function BattleArena({
 
         <aside class="action-dock panel">
           <div class="pile-mini">
-            <span>抽{combat.drawPile.length}</span>
-            <span>弃{combat.discardPile.length}</span>
-            <span>耗{combat.exhaustPile.length}</span>
+            <button
+              type="button"
+              class="pile-mini-btn"
+              title="点击检视抽牌堆（按牌名排序，不剧透抽牌顺序）"
+              onClick={() => {
+                sfx.click();
+                setInspectPile('draw');
+              }}
+            >
+              抽{combat.drawPile.length}
+            </button>
+            <button
+              type="button"
+              class="pile-mini-btn"
+              title="点击检视弃牌堆"
+              onClick={() => {
+                sfx.click();
+                setInspectPile('discard');
+              }}
+            >
+              弃{combat.discardPile.length}
+            </button>
+            <button
+              type="button"
+              class="pile-mini-btn"
+              title="点击检视本场已消耗的卡牌"
+              onClick={() => {
+                sfx.click();
+                setInspectPile('exhaust');
+              }}
+            >
+              耗{combat.exhaustPile.length}
+            </button>
           </div>
           {run.treasures.map((tid, tIdx) => {
             const tDef = TREASURES[tid];
@@ -1200,6 +1240,40 @@ export function BattleArena({
           </button>
         </aside>
       </section>
+
+      {inspectPile && (
+        <div class="modal-backdrop" onClick={() => setInspectPile(null)}>
+          <div class="panel modal-box" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
+              <h3 style={{ margin: 0, color: 'var(--gold-bright)' }}>
+                {inspectPile === 'draw'
+                  ? `抽牌堆（${combat.drawPile.length} 张 · 已乱序防剧透）`
+                  : inspectPile === 'discard'
+                    ? `弃牌堆（${combat.discardPile.length} 张）`
+                    : `已消耗牌堆（${combat.exhaustPile.length} 张）`}
+              </h3>
+              <button type="button" class="btn btn-sm" onClick={() => setInspectPile(null)}>关闭</button>
+            </div>
+            {(() => {
+              const rawList =
+                inspectPile === 'draw'
+                  ? [...combat.drawPile].sort((a, b) => getCardDisplayName(a).localeCompare(getCardDisplayName(b), 'zh-CN'))
+                  : inspectPile === 'discard'
+                    ? combat.discardPile
+                    : combat.exhaustPile;
+              return rawList.length === 0 ? (
+                <p style={{ color: 'var(--muted)', fontSize: '13px', margin: '12px 0' }}>此牌堆当前为空。</p>
+              ) : (
+                <div class="hand-grid">
+                  {rawList.map((inst) => (
+                    <CardView key={inst.uid} instance={inst} run={run} />
+                  ))}
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
 
       {logOpen && (
         <div class="modal-backdrop" onClick={() => setLogOpen(false)}>

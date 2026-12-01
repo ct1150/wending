@@ -8,12 +8,20 @@ import { ACHIEVEMENTS } from '../../content/methods';
 import { buildDaoChronicle } from '../../content/story';
 import { ENCHANTS, RELICS, TREASURES } from '../../content/treasures';
 import { getCardDef } from '../../core/combat-engine';
+import {
+  exportMetaSaveCode,
+  getMetaTalentLevel,
+  importMetaSaveCode,
+  META_TALENTS,
+} from '../../core/meta-save';
 import type {
   BlessingOption,
+  CardRarity,
   EnchantId,
   HeavenKeyId,
   LineageId,
   MetaSave,
+  MetaTalentId,
   RunState,
   SecondaryMethodId,
   SupremeLawId,
@@ -954,20 +962,31 @@ export function CodexScreen({
   meta,
   onUnlockLineage,
   onBuyReroll,
+  onBuyTalent,
+  onImportMeta,
   onBack,
 }: {
   meta: MetaSave;
   onUnlockLineage: (id: LineageId, cost: number) => void;
   onBuyReroll: () => void;
+  onBuyTalent: (id: MetaTalentId) => void;
+  onImportMeta: (imported: MetaSave) => void;
   onBack: () => void;
 }) {
   const [tab, setTab] = useState<'unlock' | 'achievements' | 'cards' | 'relics' | 'foes'>('unlock');
   const [cardFilter, setCardFilter] = useState<'all' | LineageId | 'neutral'>('all');
+  const [rarityFilter, setRarityFilter] = useState<'all' | Exclude<CardRarity, 'curse'>>('all');
   const [inspectCardId, setInspectCardId] = useState<string | null>(null);
+  const [saveCodeInput, setSaveCodeInput] = useState('');
+  const [saveMsg, setSaveMsg] = useState<string | null>(null);
+  const [expandedHofIdx, setExpandedHofIdx] = useState<number | null>(0);
 
   const allCards = Object.values(CARDS).filter((c) => !c.tokenOnly && c.type !== 'curse');
-  const filteredCards =
-    cardFilter === 'all' ? allCards : allCards.filter((c) => c.lineage === cardFilter);
+  const filteredCards = allCards.filter((c) => {
+    if (cardFilter !== 'all' && c.lineage !== cardFilter) return false;
+    if (rarityFilter !== 'all' && c.rarity !== rarityFilter) return false;
+    return true;
+  });
   const allRelics = Object.values(RELICS);
   const allTreasures = Object.values(TREASURES);
   const allEnemies = Object.values(ENEMIES);
@@ -1037,15 +1056,137 @@ export function CodexScreen({
             </button>
           </div>
 
+          {/* 轮回殿道果天赋树（6 项温和功能微调，每项 0~3 级） */}
+          <div>
+            <h3 style={{ color: 'var(--gold-bright)', margin: '8px 0 6px' }}>
+              ✦ 轮回殿 · 道果永久天赋（温和功能微调，建角页可随时勾选纯净模式关闭）
+            </h3>
+            <div class="talent-grid">
+              {META_TALENTS.map((t) => {
+                const lv = getMetaTalentLevel(meta, t.id);
+                const maxed = lv >= t.maxLevel;
+                const nextCost = maxed ? 0 : t.costs[lv];
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    class={`panel talent-card${lv > 0 ? ' active' : ''}`}
+                    disabled={maxed || meta.karmaPoints < nextCost}
+                    onClick={() => onBuyTalent(t.id)}
+                  >
+                    <div class="talent-head">
+                      <strong>
+                        {t.icon} {t.name}
+                      </strong>
+                      <span class="talent-lv">Lv.{lv}/{t.maxLevel}</span>
+                    </div>
+                    <div class="talent-cur">
+                      {lv > 0 ? `当前：${t.levelDescs[lv - 1]}` : '尚未参悟'}
+                    </div>
+                    <div class="talent-next">
+                      {maxed ? '✓ 已臻圆满' : `下一级：${t.levelDescs[lv]}（${nextCost} 道果）`}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 跨设备存档码导出与导入 */}
+          <div class="panel" style={{ padding: '12px 14px', borderColor: 'rgba(159, 243, 230, 0.35)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+              <strong style={{ color: '#9ff3e6', fontSize: '13.5px' }}>💾 跨设备轮回存档码（换设备/清缓存永不丢档）</strong>
+              <button
+                type="button"
+                class="btn btn-sm"
+                onClick={() => {
+                  const code = exportMetaSaveCode(meta);
+                  setSaveCodeInput(code);
+                  try {
+                    navigator.clipboard?.writeText(code);
+                    setSaveMsg('✓ 已导出并复制存档码到剪贴板！请妥善保存。');
+                  } catch {
+                    setSaveMsg('✓ 已在下方生成存档码，请手动全选复制保存。');
+                  }
+                  sfx.click();
+                }}
+              >
+                📤 一键导出并复制
+              </button>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                value={saveCodeInput}
+                placeholder="在此粘贴 BW12: 开头的存档码以恢复进度…"
+                onInput={(e) => setSaveCodeInput((e.target as HTMLInputElement).value)}
+                style={{
+                  flex: 1,
+                  minWidth: '200px',
+                  background: 'var(--bg-deep)',
+                  border: '1px solid var(--line-bright)',
+                  color: 'var(--text)',
+                  padding: '6px 10px',
+                  borderRadius: '6px',
+                  fontSize: '12px',
+                  fontFamily: 'inherit',
+                }}
+              />
+              <button
+                type="button"
+                class="btn btn-sm btn-primary"
+                disabled={!saveCodeInput.trim()}
+                onClick={() => {
+                  const res = importMetaSaveCode(saveCodeInput);
+                  if (res.ok) {
+                    onImportMeta(res.meta);
+                    setSaveMsg('✦ 存档恢复成功！历世道果、天赋与成就已同步。');
+                    setSaveCodeInput('');
+                  } else {
+                    setSaveMsg(`✖ ${res.error}`);
+                  }
+                }}
+              >
+                📥 导入存档
+              </button>
+            </div>
+            {saveMsg && <div style={{ marginTop: '6px', fontSize: '12px', color: saveMsg.startsWith('✖') ? '#ff9ca8' : 'var(--green)' }}>{saveMsg}</div>}
+          </div>
+
           {meta.hallOfFame.length > 0 && (
             <div>
-              <h3 style={{ color: 'var(--gold)', margin: '8px 0' }}>百世生平碑</h3>
+              <h3 style={{ color: 'var(--gold)', margin: '8px 0' }}>📜 百世生平碑（点击展开本世《百世道纪》）</h3>
               <div class="choice-list">
-                {meta.hallOfFame.slice(0, 8).map((row) => (
-                  <div key={`${row.generation}-${row.name}`} class="panel" style={{ padding: '10px 14px', fontSize: '13px' }}>
-                    <strong>第 {row.generation} 世 · {row.name}</strong>（{LINEAGES[row.lineage].name} · {REALM_NAMES[row.realm]} · 气血上限 {row.maxHp}）— {row.cause} · 道果 +{row.karmaEarned}
-                  </div>
-                ))}
+                {meta.hallOfFame.slice(0, 12).map((row, idx) => {
+                  const open = expandedHofIdx === idx;
+                  return (
+                    <div
+                      key={`${row.generation}-${row.name}-${idx}`}
+                      class="panel"
+                      style={{ padding: '10px 14px', fontSize: '13px', cursor: row.chronicle?.length ? 'pointer' : 'default' }}
+                      onClick={() => row.chronicle?.length && setExpandedHofIdx(open ? null : idx)}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span>
+                          <strong>第 {row.generation} 世 · {row.name}</strong>（{LINEAGES[row.lineage].name} · {REALM_NAMES[row.realm]} · 气血 {row.maxHp}
+                          {row.ascension ? ` · 天道${row.ascension}重` : ''}）— {row.cause}
+                        </span>
+                        <span style={{ color: 'var(--gold)', fontSize: '12px' }}>
+                          道果 +{row.karmaEarned} {row.chronicle?.length ? (open ? '▾' : '▸') : ''}
+                        </span>
+                      </div>
+                      {open && row.chronicle && row.chronicle.length > 0 && (
+                        <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px dashed rgba(223,196,149,0.22)' }}>
+                          {row.chronicle.map((line, li) => (
+                            <p key={li} class="dao-chronicle-line" style={{ fontSize: '12.5px' }}>
+                              {line}
+                            </p>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -1105,6 +1246,27 @@ export function CodexScreen({
                   type="button"
                   class={`btn btn-sm${cardFilter === key ? ' btn-primary' : ''}`}
                   onClick={() => setCardFilter(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              {(
+                [
+                  ['all', '全品阶'],
+                  ['supreme', '❖玄天钻晶'],
+                  ['mythic', '✦仙品鎏金'],
+                  ['rare', '◈宝品玄蓝'],
+                  ['common', '◆灵品翠玉'],
+                  ['starter', '◇凡品青石'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  class={`btn btn-sm${rarityFilter === key ? ' btn-primary' : ''}`}
+                  onClick={() => setRarityFilter(key)}
                 >
                   {label}
                 </button>

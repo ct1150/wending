@@ -9,6 +9,7 @@ export type RunMode = 'standard' | 'wild' | 'daily';
 export type HeavenKeyId = 'crimson' | 'verdant' | 'golden';
 export type KarmaSeedId = 'egg-tihun' | 'egg-beetle' | 'seed-yinyue' | 'seed-palm-vial' | 'seed-quhun' | 'seed-xiedao';
 export type NodeAnomalyId = 'spirit-gorge' | 'ancient-fiend' | 'hermit-trove';
+export type MetaTalentId = 'gold' | 'hp' | 'abode' | 'shop' | 'pouch' | 'luck';
 
 export type TrueSpiritId =
   | 'spirit-phoenix'
@@ -693,6 +694,8 @@ export interface RunState {
   isDailyChallenge?: boolean;
   dailyDate?: string;
   mutators?: string[];
+  pureMode?: boolean;
+  talentLevels?: Partial<Record<MetaTalentId, number>>;
   map: MapNode[];
   currentNodeId: string | null;
   phase:
@@ -750,6 +753,7 @@ export interface MetaSave {
   victories: number;
   trueVictories: number;
   rerollCharges: number;
+  talents?: Partial<Record<MetaTalentId, number>>;
   pastLifeRemnant: PastLifeRemnant | null;
   hallOfFame: {
     generation: number;
@@ -760,5 +764,9 @@ export interface MetaSave {
     outcome: 'victory' | 'true-victory' | 'death';
     cause: string;
     karmaEarned: number;
+    chronicle?: string[];
+    routeActs?: ActNumber[];
+    maxSingleHit?: number;
+    ascension?: number;
   }[];
 }

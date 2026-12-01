@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { ACT_TITLES, getRootById, getWorldByAct, LINEAGE_LIST, REALM_NAMES } from '../content/lineages';
-import { DAILY_MUTATORS } from '../content/methods';
+import { ASCENSION_TIERS, DAILY_MUTATORS } from '../content/methods';
 import { activateTreasure, endPlayerTurn, playCard, useConsumable } from '../core/combat-engine';
 import {
+  buyMetaTalent,
   buyRerollUpgradeInMeta,
   loadActiveRun,
   loadMetaSave,
@@ -100,6 +101,8 @@ export function App() {
   const [rootId, setRootId] = useState(() => rollRandomRoot(Date.now() & 0xfffffff));
   const [rerollsLeft, setRerollsLeft] = useState(meta.rerollCharges);
   const [ascension, setAscension] = useState(0);
+  const [pureMode, setPureMode] = useState(false);
+  const [seedInput, setSeedInput] = useState('');
   const [settledKarma, setSettledKarma] = useState<number | null>(null);
   const [newAchievements, setNewAchievements] = useState<string[]>([]);
 
@@ -163,11 +166,21 @@ export function App() {
     sfx.click();
     const s = Date.now() & 0xfffffff;
     setSeed(s);
+    setSeedInput(String(s));
     setRootId(rollRandomRoot(s));
     setRerollsLeft(meta.rerollCharges);
     setSettledKarma(null);
     setNewAchievements([]);
     setScreen('setup');
+  };
+
+  const applyCustomSeed = (raw: string) => {
+    setSeedInput(raw);
+    const cleaned = raw.replace(/[^0-9]/g, '');
+    if (!cleaned) return;
+    const parsed = (Number(cleaned) & 0xfffffff) || 1;
+    setSeed(parsed);
+    setRootId(rollRandomRoot(parsed));
   };
 
   const handleRerollRoot = () => {
@@ -197,6 +210,7 @@ export function App() {
       ascension,
       meta,
       runMode,
+      pureMode,
       mutators: runMode === 'wild' ? pickWildMutators() : undefined,
     });
     setRun(fresh);
@@ -419,6 +433,53 @@ export function App() {
                 />
               </label>
 
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px' }}>
+                🌱 种子码：
+                <input
+                  type="text"
+                  maxLength={10}
+                  value={seedInput}
+                  placeholder={String(seed)}
+                  onInput={(e) => applyCustomSeed((e.target as HTMLInputElement).value)}
+                  style={{
+                    width: '108px',
+                    background: 'var(--bg-deep)',
+                    border: '1px solid var(--line-bright)',
+                    color: '#9ff3e6',
+                    padding: '6px 8px',
+                    borderRadius: '6px',
+                    fontFamily: 'inherit',
+                  }}
+                />
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  onClick={() => {
+                    sfx.click();
+                    const s = (Date.now() ^ (seed * 31)) & 0xfffffff;
+                    setSeed(s);
+                    setSeedInput(String(s));
+                    setRootId(rollRandomRoot(s));
+                  }}
+                >
+                  🎲
+                </button>
+              </label>
+
+              {Object.values(meta.talents ?? {}).some((v) => (v ?? 0) > 0) && (
+                <label
+                  style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--muted)', cursor: 'pointer' }}
+                  title="开启后本局不享受轮回殿道果天赋加成，适合硬核纯净冲榜"
+                >
+                  <input
+                    type="checkbox"
+                    checked={pureMode}
+                    onChange={(e) => setPureMode((e.target as HTMLInputElement).checked)}
+                  />
+                  纯净模式（关闭道果天赋）
+                </label>
+              )}
+
               {meta.maxAscensionUnlocked > 0 && (
                 <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px' }}>
                   天道劫数：
@@ -440,6 +501,21 @@ export function App() {
                     ))}
                   </select>
                 </label>
+              )}
+
+              {ascension > 0 && (
+                <div style={{ width: '100%', display: 'flex', flexWrap: 'wrap', gap: '6px', paddingTop: '4px', borderTop: '1px dashed rgba(223,196,149,0.2)' }}>
+                  {ASCENSION_TIERS.filter((t) => t.level <= ascension).map((t) => (
+                    <span
+                      key={t.level}
+                      class="hud-pill"
+                      style={{ fontSize: '11.5px', borderColor: 'rgba(255, 138, 122, 0.5)', color: '#ffcfc6' }}
+                      title={t.desc}
+                    >
+                      ⛈ {t.title}：{t.desc}
+                    </span>
+                  ))}
+                </div>
               )}
             </div>
 
@@ -516,6 +592,17 @@ export function App() {
                 sfx.resonance();
                 setMeta(next);
               }
+            }}
+            onBuyTalent={(tid) => {
+              const next = buyMetaTalent(meta, tid);
+              if (next) {
+                sfx.breakthrough();
+                setMeta(next);
+              }
+            }}
+            onImportMeta={(imported) => {
+              sfx.breakthrough();
+              setMeta(imported);
             }}
             onBack={() => setScreen('title')}
           />

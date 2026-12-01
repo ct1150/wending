@@ -169,3 +169,23 @@ export function getTodayDateKey(): string {
   const d = String(now.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
+
+export interface AscensionTierDef {
+  level: number;
+  title: string;
+  desc: string;
+}
+
+/** 天道劫数 1~10 重显式阶梯压制词条（叠加生效） */
+export const ASCENSION_TIERS: AscensionTierDef[] = [
+  { level: 1, title: '一重 · 灵压初显', desc: '全敌气血 +14%，敌方攻击威能随重数提升' },
+  { level: 2, title: '二重 · 妖风骤起', desc: '全敌气血累计 +28%，敌方攻势更为凌厉' },
+  { level: 3, title: '三重 · 破境涩滞', desc: 'Boss 破境回血效率降低 18%（更考验续航）' },
+  { level: 4, title: '四重 · 煞云压境', desc: '全敌气血累计 +56%，普通与精英攻防全面拔高' },
+  { level: 5, title: '五重 · 天魔缠身', desc: '开局初始携带 15% 仙窍煞气（更易触发心魔压迫）' },
+  { level: 6, title: '六重 · 坊市紧俏', desc: '全敌气血累计 +84%，坊市商品整体涨价 10%' },
+  { level: 7, title: '七重 · 精英金身', desc: '精英与秘境凶煞首回合自带护体灵障（12% 最大气血）' },
+  { level: 8, title: '八重 · 劫雷噬心', desc: '镇幕首领首回合额外获得 2 层杀意攻击力' },
+  { level: 9, title: '九重 · 仙路绝险', desc: '全敌气血累计 +126%，非 Boss 战掉落灵石 -12%' },
+  { level: 10, title: '十重 · 混沌天威', desc: '全界天道极致压制：全敌气血 +140%，首领首回合额外自带护盾与杀意！' },
+];

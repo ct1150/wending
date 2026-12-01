@@ -613,12 +613,18 @@ export function initCombat(
       artStyle: enemyDef.artStyle,
       hp: maxHp,
       maxHp,
-      block: traitInitialShield + ascInitialShield,
+      block:
+        traitInitialShield +
+        ascInitialShield +
+        (run.ascension >= 7 && (nodeType === 'elite' || nodeType === 'fury-elite') ? Math.round(maxHp * 0.12) : 0) +
+        (run.ascension >= 10 && nodeType === 'boss' ? Math.round(maxHp * 0.12) : 0),
       poison: 0,
       vulnerable: hatchedTihun ? 2 : 0,
       weak: hatchedTihun ? 2 : 0,
       strength:
         Math.ceil(run.ascension * 0.8 * worldMult) +
+        (run.ascension >= 8 && nodeType === 'boss' ? 2 : 0) +
+        (run.ascension >= 10 && nodeType === 'boss' ? 2 : 0) +
         (glassSword ? 2 : 0) +
         (anomaly === 'ancient-fiend' ? 3 : 0) +
         (muts.includes('mut-bounty-fiend') && enemyDef.tier !== 'normal' ? 2 : 0) +
@@ -2109,4 +2115,70 @@ function nextIntentIndex(enemyDefId: string, intentIdx: number, phase2Triggered?
   const list = phase2Triggered && def.phase2 ? def.phase2.intents : def.intents;
   if (list.length === 0) return 0;
   return (intentIdx + 1) % list.length;
+}
+
+export interface CardDamagePreview {
+  totalDamage: number;
+  hits: number;
+  willBreakShield: boolean;
+  willKill: boolean;
+}
+
+/** 战中牌佬实时伤害 / 破盾 / 斩杀预演（纯函数，无副作用） */
+export function previewCardDamage(run: RunState, inst: CardInstance): CardDamagePreview | null {
+  const combat = run.combat;
+  if (!combat || combat.outcome !== 'ongoing') return null;
+  const def = getCardDef(inst.defId);
+  const eff = getCardEffect(inst);
+  const worldMult = getWorldPowerMultiplier(run.act);
+  const root = getRootById(run.rootId);
+  const enemy = combat.enemy;
+
+  let baseDmg = 0;
+  let hits = eff.hits ?? 1;
+  if (eff.xCost) {
+    const x = Math.max(0, combat.qi);
+    if (eff.damage) {
+      baseDmg = Math.round(eff.damage * worldMult);
+      hits = Math.max(1, x + (eff.xHitsBase ?? 0));
+    }
+  } else {
+    if (eff.damage) baseDmg += Math.round(eff.damage * worldMult);
+    if (eff.damagePerBlock) baseDmg += Math.round(combat.block * eff.damagePerBlock);
+    if (eff.damagePerSwordIntent) baseDmg += Math.round(combat.swordIntent * eff.damagePerSwordIntent * worldMult);
+    if (eff.damagePerCardPlayed) baseDmg += Math.round(combat.cardsPlayedThisTurn * eff.damagePerCardPlayed * worldMult);
+    if (eff.detonateAllArrays && combat.arrays.length > 0) {
+      baseDmg += Math.round(combat.arrays.length * eff.detonateAllArrays * worldMult);
+    }
+    if (eff.detonatePoison && enemy.poison > 0) baseDmg += Math.round(enemy.poison * eff.detonatePoison);
+  }
+  if (baseDmg <= 0) return null;
+
+  let perHit = baseDmg;
+  if (def.type === 'attack' || def.type === 'forbidden') {
+    perHit += combat.swordIntent;
+  }
+  if (eff.lowHpBonusMult && run.hp <= run.maxHp * 0.5) {
+    perHit = Math.round(perHit * eff.lowHpBonusMult);
+  }
+  const boostPct =
+    combat.damageBoostPct +
+    (run.trueSpirit === 'spirit-roc' ? 20 : 0) +
+    (run.supremeLaw === 'supreme-sword' && def.type === 'attack' ? 25 : 0) +
+    (root.elements.includes(def.element as never) ? 10 : 0);
+  perHit = Math.round(perHit * (1 + boostPct / 100));
+  if (combat.weak > 0) perHit = Math.floor(perHit * 0.75);
+  if (enemy.vulnerable > 0) perHit = Math.floor(perHit * 1.5);
+  if (enemy.phase2WardThisTurn) perHit = Math.max(1, Math.floor(perHit * 0.5));
+  if (inst.enchant === 'double-cast') hits *= 2;
+  if (run.supremeLaw === 'supreme-time' && !combat.firstNonExhaustEchoDone && !def.exhaust) {
+    hits *= 2;
+  }
+
+  const totalDamage = Math.max(1, perHit) * Math.max(1, hits);
+  const willBreakShield = !eff.pierce && enemy.block > 0 && totalDamage >= enemy.block;
+  const hpDmg = eff.pierce ? totalDamage : Math.max(0, totalDamage - enemy.block);
+  const willKill = hpDmg >= enemy.hp && !(enemy.tier === 'boss' && !enemy.phase2Triggered && ENEMIES[enemy.defId]?.phase2);
+
+  return { totalDamage, hits: Math.max(1, hits), willBreakShield, willKill };
 }
