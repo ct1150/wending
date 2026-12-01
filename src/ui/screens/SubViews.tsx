@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { CARDS } from '../../content/cards';
 import { CONSUMABLES } from '../../content/consumables';
 import { ENEMIES } from '../../content/enemies';
@@ -9,6 +9,7 @@ import { buildDaoChronicle } from '../../content/story';
 import { ENCHANTS, RELICS, TREASURES } from '../../content/treasures';
 import { getCardDef } from '../../core/combat-engine';
 import {
+  exportChallengeCode,
   exportMetaSaveCode,
   getMetaTalentLevel,
   importMetaSaveCode,
@@ -180,6 +181,30 @@ export function RewardView({
   const mustPickLaw = Boolean(rew.lawChoices?.length && !rew.pickedLaw);
   const mustPickSpirit = Boolean(rew.trueSpiritChoices?.length && !rew.pickedTrueSpirit);
   const mustPickSupreme = Boolean(rew.supremeLawChoices?.length && !rew.pickedSupremeLaw);
+  const canContinueNow = !(mustPickLaw || mustPickSpirit || mustPickSupreme);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (!rew.pickedCard && (e.key === '1' || e.key === '2' || e.key === '3')) {
+        const card = rew.cardChoices[Number(e.key) - 1];
+        if (card) {
+          e.preventDefault();
+          if (card.rarity === 'supreme') sfx.breakthrough();
+          else sfx.click();
+          onPickCard(card.id);
+        }
+      } else if (e.key === 'Enter' && canContinueNow) {
+        e.preventDefault();
+        sfx.click();
+        onContinue();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [rew.pickedCard, rew.cardChoices, canContinueNow]);
 
   return (
     <main class="panel sub-stage">
@@ -1033,7 +1058,38 @@ export function SettlementView({
 
       {posterNotice && <div style={{ fontSize: '12.5px', color: 'var(--green)' }}>{posterNotice}</div>}
 
+      {run.challengeTarget && (
+        <div class="panel" style={{ padding: '10px 14px', borderColor: '#ffd875', background: 'rgba(54, 42, 16, 0.55)' }}>
+          {run.stats.battlesWon >= run.challengeTarget.targetWins &&
+          (run.stats.maxSingleHit ?? 0) >= run.challengeTarget.targetMaxHit ? (
+            <strong style={{ color: '#ffe89c' }}>
+              🏆 战帖大胜！已全面超越道友【{run.challengeTarget.challengerName}】的同种仙途记录！
+            </strong>
+          ) : (
+            <span style={{ color: '#e6d8b4', fontSize: '13px' }}>
+              ⚔️ 好友战帖对决【{run.challengeTarget.challengerName}】：本世胜场 {run.stats.battlesWon}/{run.challengeTarget.targetWins} · 最高一击 {run.stats.maxSingleHit ?? 0}/{run.challengeTarget.targetMaxHit}
+            </span>
+          )}
+        </div>
+      )}
+
       <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          class="btn"
+          onClick={() => {
+            const code = exportChallengeCode(run);
+            try {
+              navigator.clipboard?.writeText(code);
+              setPosterNotice('✓ 已复制【天道战帖码】！发给好友在建角页粘贴即可同种接战！');
+            } catch {
+              setPosterNotice(`战帖码：${code}`);
+            }
+            sfx.resonance();
+          }}
+        >
+          ⚔️ 复制天道战帖（好友接战）
+        </button>
         <button
           type="button"
           class="btn"
@@ -1069,7 +1125,7 @@ export function CodexScreen({
   onImportMeta: (imported: MetaSave) => void;
   onBack: () => void;
 }) {
-  const [tab, setTab] = useState<'unlock' | 'achievements' | 'cards' | 'relics' | 'foes'>('unlock');
+  const [tab, setTab] = useState<'unlock' | 'stats' | 'achievements' | 'cards' | 'relics' | 'foes'>('unlock');
   const [cardFilter, setCardFilter] = useState<'all' | LineageId | 'neutral'>('all');
   const [rarityFilter, setRarityFilter] = useState<'all' | Exclude<CardRarity, 'curse'>>('all');
   const [inspectCardId, setInspectCardId] = useState<string | null>(null);
@@ -1103,7 +1159,10 @@ export function CodexScreen({
 
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <button type="button" class={`btn btn-sm${tab === 'unlock' ? ' btn-primary' : ''}`} onClick={() => setTab('unlock')}>
-          ☯ 道统与生平碑
+          ☯ 轮回殿与生平碑
+        </button>
+        <button type="button" class={`btn btn-sm${tab === 'stats' ? ' btn-primary' : ''}`} onClick={() => setTab('stats')}>
+          📊 百世数据盘
         </button>
         <button type="button" class={`btn btn-sm${tab === 'achievements' ? ' btn-primary' : ''}`} onClick={() => setTab('achievements')}>
           🏆 名场面成就 ({meta.achievements.length}/{ACHIEVEMENTS.length})
@@ -1288,6 +1347,61 @@ export function CodexScreen({
           )}
         </>
       )}
+
+      {tab === 'stats' && (() => {
+        const totalRuns = Math.max(0, meta.totalLives);
+        const winPct = totalRuns > 0 ? Math.round((meta.victories / totalRuns) * 100) : 0;
+        const bestHit = Math.max(0, ...meta.hallOfFame.map((h) => h.maxSingleHit ?? 0));
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div class="talent-grid">
+              <div class="panel" style={{ padding: '12px 14px' }}>
+                <div style={{ fontSize: '12px', color: 'var(--muted)' }}>总历世 / 通关率</div>
+                <strong style={{ fontSize: '20px', color: 'var(--gold-bright)' }}>
+                  {totalRuns} 世 · {winPct}%
+                </strong>
+                <div style={{ fontSize: '12px', color: 'var(--green)' }}>
+                  证道 {meta.victories} 次（超脱真结局 {meta.trueVictories} 次）
+                </div>
+              </div>
+              <div class="panel" style={{ padding: '12px 14px' }}>
+                <div style={{ fontSize: '12px', color: 'var(--muted)' }}>最高记录</div>
+                <strong style={{ fontSize: '20px', color: '#9ff3e6' }}>
+                  极伤 {bestHit} · 天道 {meta.maxAscensionUnlocked} 重
+                </strong>
+                <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
+                  名场面成就 {meta.achievements.length}/{ACHIEVEMENTS.length}
+                </div>
+              </div>
+              <div class="panel" style={{ padding: '12px 14px' }}>
+                <div style={{ fontSize: '12px', color: 'var(--muted)' }}>图鉴收集进度</div>
+                <div style={{ fontSize: '13px', color: 'var(--text)', marginTop: '4px' }}>
+                  神通 {meta.discoveredCards.length}/{allCards.length} · 古宝 {meta.discoveredRelics.length}/{allRelics.length} · 强敌 {meta.discoveredEnemies.length}/{allEnemies.length}
+                </div>
+              </div>
+            </div>
+
+            <div class="panel" style={{ padding: '12px 14px' }}>
+              <h3 style={{ margin: '0 0 8px', color: 'var(--gold-bright)', fontSize: '14px' }}>五大主道统历世胜率统计（近 25 世归档）</h3>
+              <div class="talent-grid">
+                {LINEAGE_LIST.map((lin) => {
+                  const runs = meta.hallOfFame.filter((h) => h.lineage === lin.id);
+                  const wins = runs.filter((h) => h.outcome !== 'death').length;
+                  const pct = runs.length > 0 ? Math.round((wins / runs.length) * 100) : 0;
+                  return (
+                    <div key={lin.id} class="panel" style={{ padding: '10px 12px', fontSize: '12.5px' }}>
+                      <strong style={{ color: 'var(--gold)' }}>{lin.name}</strong>
+                      <div style={{ marginTop: '4px', color: 'var(--muted)' }}>
+                        归档 {runs.length} 世 · 胜 {wins} 世（胜率 {pct}%）
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {tab === 'achievements' && (
         <div class="choice-list">

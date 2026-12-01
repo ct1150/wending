@@ -36,6 +36,7 @@ import type {
   CardDef,
   CardInstance,
   CardRarity,
+  ChallengeTarget,
   EnchantId,
   EncounterEffect,
   HeavenKeyId,
@@ -239,6 +240,7 @@ export function createNewRun(params: {
   isDailyChallenge?: boolean;
   dailyDate?: string;
   mutators?: string[];
+  challengeTarget?: ChallengeTarget | null;
 }): RunState {
   const rng = new SeededRng(params.seed);
   const lin = LINEAGES[params.lineage];
@@ -306,6 +308,7 @@ export function createNewRun(params: {
     talentLevels: talents,
     rewindsLeft: pureMode ? 0 : 3,
     turnSnapshot: null,
+    challengeTarget: params.challengeTarget ?? null,
     rootId: root.id,
     stage: 1,
     act: firstAct,

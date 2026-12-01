@@ -672,6 +672,17 @@ export interface KarmaSeedState {
   hatched?: boolean;
 }
 
+export interface ChallengeTarget {
+  challengerName: string;
+  seed: number;
+  lineage: LineageId;
+  runMode: RunMode;
+  ascension: number;
+  targetWins: number;
+  targetMaxHit: number;
+  targetStage: StageNumber;
+}
+
 export interface RunState {
   version: number;
   seed: number;
@@ -721,6 +732,7 @@ export interface RunState {
   turnSnapshot?: string | null;
   bossRushStep?: number;
   bossRushQueue?: string[];
+  challengeTarget?: ChallengeTarget | null;
   map: MapNode[];
   currentNodeId: string | null;
   phase:

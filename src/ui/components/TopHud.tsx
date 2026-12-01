@@ -301,6 +301,15 @@ export function TopHud({
           >
             {isFullscreen ? '⤢ 退出' : '↻ 横屏'}
           </button>
+          {!compact && run.challengeTarget && (
+            <span
+              class="hud-pill"
+              style={{ borderColor: '#ffd875', color: '#ffe89c', fontSize: '11.5px' }}
+              title={`正在挑战【${run.challengeTarget.challengerName}】的同种仙途记录！`}
+            >
+              ⚔️ 战帖【{run.challengeTarget.challengerName}】胜{run.stats.battlesWon}/{run.challengeTarget.targetWins} · 极伤{run.stats.maxSingleHit}/{run.challengeTarget.targetMaxHit}
+            </span>
+          )}
           {!compact && (
             <button
               type="button"

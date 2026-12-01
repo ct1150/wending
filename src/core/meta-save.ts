@@ -1,5 +1,5 @@
 import { buildDaoChronicle } from '../content/story';
-import type { ActNumber, LineageId, MetaSave, MetaTalentId, PastLifeRemnant, RunState, WorldId } from './types';
+import type { ActNumber, ChallengeTarget, LineageId, MetaSave, MetaTalentId, PastLifeRemnant, RunMode, RunState, StageNumber, WorldId } from './types';
 
 export interface MetaTalentDef {
   id: MetaTalentId;
@@ -380,5 +380,48 @@ export function importMetaSaveCode(rawCode: string): { ok: true; meta: MetaSave 
     return { ok: true, meta: merged };
   } catch {
     return { ok: false, error: '存档码解析失败，请检查是否缺少字符' };
+  }
+}
+
+const CHALLENGE_PREFIX = 'BWCH:';
+
+export function exportChallengeCode(run: RunState): string {
+  const payload: ChallengeTarget = {
+    challengerName: run.name.slice(0, 12),
+    seed: run.seed,
+    lineage: run.lineage,
+    runMode: run.runMode ?? 'standard',
+    ascension: run.ascension,
+    targetWins: run.stats.battlesWon,
+    targetMaxHit: run.stats.maxSingleHit ?? 0,
+    targetStage: (run.stage ?? 1) as StageNumber,
+  };
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return CHALLENGE_PREFIX + btoa(bin);
+}
+
+export function parseChallengeCode(raw: string): ChallengeTarget | null {
+  try {
+    const trimmed = raw.trim();
+    if (!trimmed.startsWith(CHALLENGE_PREFIX)) return null;
+    const bin = atob(trimmed.slice(CHALLENGE_PREFIX.length));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const p = JSON.parse(new TextDecoder().decode(bytes)) as Partial<ChallengeTarget>;
+    if (!p || typeof p.seed !== 'number' || !p.challengerName || !p.lineage) return null;
+    return {
+      challengerName: String(p.challengerName).slice(0, 12),
+      seed: p.seed & 0xfffffff,
+      lineage: p.lineage,
+      runMode: (p.runMode ?? 'standard') as RunMode,
+      ascension: Math.max(0, Math.min(10, Number(p.ascension ?? 0))),
+      targetWins: Math.max(0, Number(p.targetWins ?? 0)),
+      targetMaxHit: Math.max(0, Number(p.targetMaxHit ?? 0)),
+      targetStage: (Math.max(1, Math.min(4, Number(p.targetStage ?? 1))) as StageNumber),
+    };
+  } catch {
+    return null;
   }
 }

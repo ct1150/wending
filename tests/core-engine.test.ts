@@ -625,8 +625,19 @@ describe('三幕飞升、掌天秘钥与隐藏第四幕斩时间道祖结局', (
     expect(fused.message).toContain('熔炼出');
 
     // 3. 体修成就【肉身成圣】与专属古宝【梵圣玄仙心】
-    const { checkNewAchievements } = await import('../src/core/meta-save');
+    const { checkNewAchievements, exportChallengeCode, parseChallengeCode } = await import('../src/core/meta-save');
     fuseRun.stats.maxBlockReached = 88;
     expect(checkNewAchievements(meta, fuseRun)).toContain('ach-iron-wall');
+
+    // 4. 天道战帖异步好友挑战码编码/解码闭环
+    fuseRun.stats.battlesWon = 12;
+    fuseRun.stats.maxSingleHit = 268;
+    const chCode = exportChallengeCode(fuseRun);
+    expect(chCode.startsWith('BWCH:')).toBe(true);
+    const chParsed = parseChallengeCode(chCode);
+    expect(chParsed).not.toBeNull();
+    expect(chParsed!.seed).toBe(fuseRun.seed);
+    expect(chParsed!.targetWins).toBe(12);
+    expect(chParsed!.targetMaxHit).toBe(268);
   });
 });

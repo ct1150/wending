@@ -7,6 +7,7 @@ import {
   buyRerollUpgradeInMeta,
   loadActiveRun,
   loadMetaSave,
+  parseChallengeCode,
   settleRunIntoMeta,
   unlockLineageInMeta,
 } from '../core/meta-save';
@@ -50,7 +51,7 @@ import {
   shopPurgeCard,
   shopRestock,
 } from '../core/run-manager';
-import type { LineageId, MetaSave, RunState } from '../core/types';
+import type { ChallengeTarget, LineageId, MetaSave, RunState } from '../core/types';
 import { CardView } from './components/CardView';
 import { PLAYER_PORTRAITS } from './components/Portraits';
 import { TopHud } from './components/TopHud';
@@ -105,6 +106,8 @@ export function App() {
   const [ascension, setAscension] = useState(0);
   const [pureMode, setPureMode] = useState(false);
   const [seedInput, setSeedInput] = useState('');
+  const [challengeInput, setChallengeInput] = useState('');
+  const [activeChallenge, setActiveChallenge] = useState<ChallengeTarget | null>(null);
   const [settledKarma, setSettledKarma] = useState<number | null>(null);
   const [newAchievements, setNewAchievements] = useState<string[]>([]);
 
@@ -213,6 +216,7 @@ export function App() {
       meta,
       runMode,
       pureMode,
+      challengeTarget: activeChallenge,
       mutators: runMode === 'wild' ? pickWildMutators() : undefined,
     });
     setRun(fresh);
@@ -483,10 +487,55 @@ export function App() {
                     setSeed(s);
                     setSeedInput(String(s));
                     setRootId(rollRandomRoot(s));
+                    setActiveChallenge(null);
                   }}
                 >
                   🎲
                 </button>
+              </label>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13.5px' }}>
+                ⚔️ 好友战帖：
+                <input
+                  type="text"
+                  value={challengeInput}
+                  placeholder="粘贴 BWCH: 战帖码接战…"
+                  onInput={(e) => {
+                    const val = (e.target as HTMLInputElement).value;
+                    setChallengeInput(val);
+                    const parsed = parseChallengeCode(val);
+                    if (parsed) {
+                      sfx.resonance();
+                      setActiveChallenge(parsed);
+                      setSeed(parsed.seed);
+                      setSeedInput(String(parsed.seed));
+                      setRootId(rollRandomRoot(parsed.seed));
+                      if (meta.unlockedLineages.includes(parsed.lineage)) {
+                        setSelectedLineage(parsed.lineage);
+                      }
+                      if (parsed.runMode === 'standard' || parsed.runMode === 'wild' || parsed.runMode === 'boss-rush') {
+                        setRunMode(parsed.runMode);
+                      }
+                      setAscension(Math.min(meta.maxAscensionUnlocked, parsed.ascension));
+                    } else if (!val.trim()) {
+                      setActiveChallenge(null);
+                    }
+                  }}
+                  style={{
+                    width: '170px',
+                    background: 'var(--bg-deep)',
+                    border: `1px solid ${activeChallenge ? '#ffd875' : 'var(--line-bright)'}`,
+                    color: '#ffe89c',
+                    padding: '6px 8px',
+                    borderRadius: '6px',
+                    fontFamily: 'inherit',
+                  }}
+                />
+                {activeChallenge && (
+                  <span style={{ fontSize: '12px', color: '#ffe599' }}>
+                    已接战【{activeChallenge.challengerName}】（胜{activeChallenge.targetWins}/极伤{activeChallenge.targetMaxHit}）
+                  </span>
+                )}
               </label>
 
               {Object.values(meta.talents ?? {}).some((v) => (v ?? 0) > 0) && (

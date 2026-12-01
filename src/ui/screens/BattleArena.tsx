@@ -536,6 +536,8 @@ export function BattleArena({
     handleCardTap,
     handleEndTurnClick,
     handleTreasureClick,
+    onRewindTurn,
+    onSwitchTarget,
     combat,
     run,
     logOpen,
@@ -546,6 +548,8 @@ export function BattleArena({
     handleCardTap,
     handleEndTurnClick,
     handleTreasureClick,
+    onRewindTurn,
+    onSwitchTarget,
     combat,
     run,
     logOpen,
@@ -592,6 +596,28 @@ export function BattleArena({
       if (e.code === 'KeyE') {
         e.preventDefault();
         cur.handleEndTurnClick();
+        return;
+      }
+
+      if (e.code === 'Tab' && cur.combat.minion && cur.combat.minion.hp > 0 && cur.onSwitchTarget) {
+        e.preventDefault();
+        sfx.cardSelect();
+        cur.onSwitchTarget(cur.combat.targetMode === 'minion' ? 'boss' : 'minion');
+        return;
+      }
+
+      if (
+        e.code === 'KeyR' &&
+        cur.onRewindTurn &&
+        !cur.run.pureMode &&
+        (cur.run.rewindsLeft ?? 0) > 0 &&
+        cur.run.turnSnapshot &&
+        cur.combat.cardsPlayedThisTurn > 0
+      ) {
+        e.preventDefault();
+        sfx.resonance();
+        setSelectedCardUid(null);
+        cur.onRewindTurn();
         return;
       }
 
@@ -697,7 +723,11 @@ export function BattleArena({
                 <span class="preview-cost-pill">
                   {selectedDef.effect.xCost ? 'X 费' : `${getCardCost(selectedInst, run)} 真元`}
                 </span>
-                {selectedRes && <span class="preview-res-pill">✦ 连招：{selectedRes.name}</span>}
+                {selectedRes && (
+                  <span class="preview-res-pill" title={selectedRes.detail}>
+                    ✦ {selectedRes.name}：{selectedRes.detail}
+                  </span>
+                )}
                 {selectedDmgPreview && (
                   <span class={`preview-dmg-pill${selectedDmgPreview.willKill ? ' is-lethal' : ''}`}>
                     {selectedDmgPreview.willKill
@@ -1252,7 +1282,7 @@ export function BattleArena({
                     hotkeyLabel={i < 9 ? String(i + 1) : i === 9 ? '0' : undefined}
                     unplayable={!playable}
                     selected={selectedCardUid === inst.uid}
-                    resonanceHint={res ? res.name : null}
+                    resonanceHint={res ? `${res.name.split(' · ')[0]}·${res.detail.slice(0, 14)}` : null}
                     fanStyle={{ '--fan-rot': `${deg}deg`, '--fan-y': `${drop}px` }}
                     onClick={() => handleCardTap(inst.uid)}
                   />
