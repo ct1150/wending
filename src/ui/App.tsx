@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { ACT_TITLES, getRootById, getWorldByAct, LINEAGE_LIST, REALM_NAMES } from '../content/lineages';
 import { ACHIEVEMENTS, ASCENSION_TIERS, DAILY_MUTATORS } from '../content/methods';
-import { activateTreasure, endPlayerTurn, playCard, rewindCombatTurn, switchCombatTarget, useConsumable } from '../core/combat-engine';
+import { activateTreasure, endPlayerTurn, playCardOnTarget, rewindCombatTurn, switchCombatTarget, useConsumable } from '../core/combat-engine';
 import {
   buyMetaTalent,
   buyRerollUpgradeInMeta,
@@ -737,7 +737,7 @@ export function App() {
               <BattleArena
                 run={run}
                 fastPlay={fastPlay}
-                onPlayCard={(uid) => setRun((prev) => (prev ? playCard(prev, uid) : prev))}
+                onPlayCard={(uid, target) => setRun((prev) => (prev ? playCardOnTarget(prev, uid, target) : prev))}
                 onActivateTreasure={(tid) => setRun((prev) => (prev ? activateTreasure(prev, tid) : prev))}
                 onEndTurn={() => setRun((prev) => (prev ? endPlayerTurn(prev) : prev))}
                 onRewindTurn={() => setRun((prev) => (prev ? rewindCombatTurn(prev) : prev))}

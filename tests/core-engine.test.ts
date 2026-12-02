@@ -640,4 +640,43 @@ describe('三幕飞升、掌天秘钥与隐藏第四幕斩时间道祖结局', (
     expect(chParsed!.targetWins).toBe(12);
     expect(chParsed!.targetMaxHit).toBe(268);
   });
+
+  it('v16.0.0 杀戮尖塔2拖拽指定目标出牌（playCardOnTarget）与普通/精英双敌编队', async () => {
+    const { playCardOnTarget } = await import('../src/core/combat-engine');
+    const { buildSandboxRun } = await import('../src/ui/screens/SandboxView');
+
+    // 1. 原子化拖拽目标出牌：不预先手动切目标，直接拖向 boss 或 minion 精准结算
+    let sb = buildSandboxRun({
+      lineage: 'sword',
+      trueSpirit: 'spirit-roc',
+      supremeLaw: 'supreme-time',
+      cardIds: ['sw-slash', 'sw-slash'],
+      relicIds: [],
+      withMinion: true,
+    });
+    expect(sb.combat!.targetMode).toBe('boss');
+    const bossHp0 = sb.combat!.enemy.hp;
+    const minTotal0 = sb.combat!.minion!.hp + sb.combat!.minion!.block;
+    const firstUid = sb.combat!.hand.find((c) => c.defId === 'sw-slash')!.uid;
+    sb = playCardOnTarget(sb, firstUid, 'minion');
+    expect(sb.combat!.enemy.hp).toBe(bossHp0);
+    expect(sb.combat!.minion!.hp + sb.combat!.minion!.block).toBeLessThan(minTotal0);
+
+    const minTotal1 = sb.combat!.minion!.hp + sb.combat!.minion!.block;
+    const secondUid = sb.combat!.hand.find((c) => c.defId === 'sw-slash')!.uid;
+    sb = playCardOnTarget(sb, secondUid, 'boss');
+    expect(sb.combat!.enemy.hp).toBeLessThan(bossHp0);
+    expect(sb.combat!.minion!.hp + sb.combat!.minion!.block).toBe(minTotal1);
+
+    // 2. 精英战按概率生成双敌编队（验证多组种子中存在非 Boss 节点的护法双敌）
+    const meta = defaultMetaSave();
+    let eliteWithMinionCount = 0;
+    for (let s = 1; s <= 12; s++) {
+      const r = createNewRun({ name: '双敌', lineage: 'sword', rootId: 'root-heaven-sword', seed: s * 37, ascension: 0, meta, skipBlessing: true });
+      const eliteDef = pickEnemyForNode(r.act, 'elite', () => 0.25);
+      const started = initCombat(r, eliteDef, 'elite');
+      if (started.combat?.minion) eliteWithMinionCount++;
+    }
+    expect(eliteWithMinionCount).toBeGreaterThan(0);
+  });
 });

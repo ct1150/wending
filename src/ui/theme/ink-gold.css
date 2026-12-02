@@ -3712,3 +3712,187 @@ button.status-tag {
     margin: 0 -4px;
   }
 }
+
+/* ==========================================================================
+   v16.0.0 《杀戮尖塔 2》战斗模式与画面完全体：
+   左右通透大舞台 + 拖拽实时曲线瞄准箭 + 四角瞄准准星 + 头顶灵印充能球 + 极简大意图 + 护盾变色血槽 + 回合横幅
+   ========================================================================== */
+
+/* 1. 彻底释放舞台中央：左右双人对峙，居中 100% 留白给手绘透视场景 */
+.duel-arena.sts2-arena {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  align-items: end !important;
+  padding-bottom: 10px !important;
+}
+.sts2-stage-pills {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(8, 12, 18, 0.62);
+  border: 1px solid rgba(229, 194, 123, 0.24);
+  backdrop-filter: blur(4px);
+}
+
+/* 2. 我方修士头顶 STS2 故障机器人充能球式「五行灵印弧槽」 */
+.sts2-orb-arc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(229, 194, 123, 0.26);
+  background: rgba(8, 14, 20, 0.56);
+  cursor: pointer;
+  font-family: inherit;
+}
+.sts2-seal-orb {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(214, 188, 140, 0.42);
+  background: radial-gradient(circle at 35% 30%, rgba(28, 42, 52, 0.9), rgba(8, 14, 20, 0.92));
+  color: rgba(214, 188, 140, 0.55);
+  font-size: 11.5px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.16s ease;
+}
+.sts2-seal-orb.filled {
+  border-style: solid;
+  transform: translateY(-2px) scale(1.06);
+}
+
+/* 3. 敌方头顶 STS2 标志性极简大号意图浮标（去厚重方框） */
+.sts2-stage .intent-bubble {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 2px 6px !important;
+  flex-direction: column;
+  gap: 0;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 14px rgba(0, 0, 0, 0.85);
+}
+.sts2-stage .intent-b-title {
+  font-size: 10.5px;
+  color: #f3e0b8;
+  opacity: 0.92;
+}
+.sts2-stage .intent-b-val {
+  font-size: 20px !important;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: #fff6dc;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.92));
+}
+
+/* 4. 脚下 STS2 护盾变色血槽 + 左端蓝银盾牌徽章 */
+.sts2-stage .bar-track {
+  position: relative;
+  overflow: visible !important;
+}
+.sts2-stage .bar-track .bar-fill {
+  border-radius: 999px;
+}
+.sts2-stage .bar-track.has-shield-bar {
+  border-color: #7cd8ff !important;
+  box-shadow: 0 0 10px rgba(108, 206, 255, 0.55);
+}
+.sts2-bar-shield-badge {
+  position: absolute;
+  left: -10px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #5cc4ff, #1f6fa8);
+  border: 1.5px solid #e2f7ff;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 1.25;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.78);
+}
+
+/* 5. STS2 回合切换水墨大横幅（玩家回合 / 敌方回合） */
+.sts2-turn-banner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 40%;
+  transform: translateY(-50%);
+  z-index: 22;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  padding: 10px 0;
+  background: linear-gradient(90deg, transparent 5%, rgba(8, 12, 18, 0.86) 28%, rgba(8, 12, 18, 0.86) 72%, transparent 95%);
+  border-top: 1px solid rgba(255, 224, 146, 0.55);
+  border-bottom: 1px solid rgba(255, 224, 146, 0.55);
+  animation: sts2TurnSwipe 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.sts2-turn-banner span {
+  color: #ffe9a3;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.95);
+}
+@keyframes sts2TurnSwipe {
+  0% { opacity: 0; transform: translateY(-50%) scaleX(0.85); }
+  18% { opacity: 1; transform: translateY(-50%) scaleX(1); }
+  78% { opacity: 1; transform: translateY(-50%) scaleX(1); }
+  100% { opacity: 0; transform: translateY(-50%) scaleX(1.06); }
+}
+
+/* 6. STS2 全屏实时拖拽动态贝塞尔箭矢 & 四角瞄准准星 */
+.sts2-live-arrow {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 45;
+}
+.sts2-reticle-hit {
+  outline: 2.5px dashed #ff6e82 !important;
+  outline-offset: 6px;
+  border-radius: 14px;
+  filter: drop-shadow(0 0 18px rgba(255, 110, 130, 0.8)) !important;
+}
+.hand-card-swipe-wrap.is-dragging-card .tcg-card {
+  opacity: 0.72;
+  transform: translateY(-28px) scale(1.08) rotate(0deg) !important;
+}
+
+@media (max-width: 900px) and (orientation: landscape), (max-height: 460px) {
+  .sts2-orb-arc {
+    gap: 5px;
+    padding: 2px 6px;
+    margin-bottom: 2px;
+  }
+  .sts2-seal-orb {
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
+  }
+  .sts2-stage .intent-b-val {
+    font-size: 15px !important;
+  }
+  .sts2-turn-banner span {
+    font-size: 17px;
+    letter-spacing: 2px;
+  }
+}

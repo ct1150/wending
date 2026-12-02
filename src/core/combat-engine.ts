@@ -494,6 +494,47 @@ function createBossMinion(enemyDefId: string, worldMult: number): MinionState | 
   return null;
 }
 
+function createEncounterMinion(
+  act: ActNumber,
+  nodeType: MapNodeType,
+  enemyDefId: string,
+  worldMult: number,
+  nodeRow: number,
+  rng: SeededRng,
+): MinionState | null {
+  const bossMinion = createBossMinion(enemyDefId, worldMult);
+  if (bossMinion && (enemyDefId === 'e2-boss-demon' || enemyDefId === 'e9-boss-guhuojin')) {
+    return bossMinion;
+  }
+  if (nodeType === 'boss') return null;
+  // 常规战（中后段 32% 概率）与精英战（55% 概率）出现杀戮尖塔式双敌协同阵型！
+  const chance = nodeType === 'elite' || nodeType === 'fury-elite' ? 0.55 : nodeRow >= 2 ? 0.32 : 0;
+  if (chance <= 0 || rng.next() >= chance) return null;
+
+  const stage = getStageByAct(act);
+  if (stage === 1) {
+    const hp = Math.round((26 + nodeRow * 3) * worldMult);
+    return rng.next() < 0.5
+      ? { id: 'min-mortal-wolf', name: '血禁妖狼', title: '协同妖兽', hp, maxHp: hp, block: 0, damage: Math.round(6 * worldMult) }
+      : { id: 'min-mortal-corpse', name: '铁甲炼尸', title: '护法傀儡', hp: Math.round(hp * 1.1), maxHp: Math.round(hp * 1.1), block: 8, damage: Math.round(5 * worldMult), shieldBoss: 8 };
+  }
+  if (stage === 2) {
+    const hp = Math.round((46 + nodeRow * 4) * worldMult);
+    return rng.next() < 0.5
+      ? { id: 'min-spirit-scout', name: '角蚩族斥候', title: '灵界先锋', hp, maxHp: hp, block: 10, damage: Math.round(8 * worldMult), applyVuln: 1 }
+      : { id: 'min-spirit-flame', name: '魔焰小妖', title: '魔劫随从', hp, maxHp: hp, block: 6, damage: Math.round(9 * worldMult), buffBossStr: 1 };
+  }
+  const hp = Math.round((68 + nodeRow * 5) * worldMult);
+  return rng.next() < 0.5
+    ? { id: 'min-immortal-sword', name: '北寒剑侍', title: '仙宫护卫', hp, maxHp: hp, block: 16, damage: Math.round(10 * worldMult), shieldBoss: 16 }
+    : { id: 'min-immortal-wraith', name: '灰界煞灵', title: '九幽随从', hp, maxHp: hp, block: 12, damage: Math.round(11 * worldMult), applyVuln: 1 };
+}
+
+export function playCardOnTarget(run: RunState, cardUid: string, target?: 'boss' | 'minion'): RunState {
+  const targeted = target && run.combat?.minion && run.combat.minion.hp > 0 ? switchCombatTarget(run, target) : run;
+  return playCard(targeted, cardUid);
+}
+
 export function switchCombatTarget(run: RunState, target: 'boss' | 'minion'): RunState {
   if (!run.combat || run.combat.outcome !== 'ongoing') return run;
   if (target === 'minion' && (!run.combat.minion || run.combat.minion.hp <= 0)) return run;
@@ -676,10 +717,7 @@ export function initCombat(
     },
     nodeType,
     nodeAnomaly: anomaly,
-    minion:
-      enemyDef.id === 'e2-boss-demon' || enemyDef.id === 'e9-boss-guhuojin'
-        ? createBossMinion(enemyDef.id, worldMult)
-        : null,
+    minion: createEncounterMinion(run.act, nodeType, enemyDef.id, worldMult, nodeRow, rng),
     targetMode: 'boss',
     turnDamageDealt: 0,
     bestTurnDamage: 0,

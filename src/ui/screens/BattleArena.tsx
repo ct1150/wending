@@ -52,7 +52,7 @@ interface ActiveTip {
 interface BattleArenaProps {
   run: RunState;
   fastPlay?: boolean;
-  onPlayCard: (cardUid: string) => void;
+  onPlayCard: (cardUid: string, target?: 'boss' | 'minion') => void;
   onActivateTreasure: (treasureId: string) => void;
   onEndTurn: () => void;
   onRewindTurn?: () => void;
@@ -100,7 +100,20 @@ export function BattleArena({
   const [enemyTurnBusy, setEnemyTurnBusy] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [inspectPile, setInspectPile] = useState<'draw' | 'discard' | 'exhaust' | null>(null);
-  const swipeStartRef = useRef<{ uid: string; x: number; y: number } | null>(null);
+  const [turnBanner, setTurnBanner] = useState<string | null>(null);
+  const [dragPlay, setDragPlay] = useState<{
+    uid: string;
+    isTargeted: boolean;
+    startX: number;
+    startY: number;
+    curX: number;
+    curY: number;
+    hoverTarget: 'boss' | 'minion' | null;
+  } | null>(null);
+  const bossHitRef = useRef<HTMLDivElement | null>(null);
+  const minionHitRef = useRef<HTMLButtonElement | null>(null);
+  const pointerDownRef = useRef<{ uid: string; isTargeted: boolean; startX: number; startY: number; playable: boolean } | null>(null);
+  const suppressNextClickRef = useRef(false);
   const visualPrefs = getVisualPrefs();
   const [selectedCardUid, setSelectedCardUid] = useState<string | null>(null);
   const [activeTip, setActiveTip] = useState<ActiveTip | null>(null);
@@ -255,10 +268,14 @@ export function BattleArena({
   }, [enemy.defId, run.hp, combat.block, enemy.hp, enemy.block, enemy.poison, combat.turn]);
 
   useEffect(() => {
-    if (combat.turn > 1 && combat.outcome === 'ongoing') {
+    if (combat.outcome !== 'ongoing') return;
+    setTurnBanner(`第 ${combat.turn} 回合 · 你的回合`);
+    const t = setTimeout(() => setTurnBanner(null), 1050);
+    if (combat.turn > 1) {
       sfx.cardDraw(4);
     }
-  }, [combat.turn]);
+    return () => clearTimeout(t);
+  }, [combat.turn, enemy.defId]);
 
   useEffect(() => {
     const line = getEnemyBark(enemy.defId, enemy.tier, 'intro', run.lineage);
@@ -410,7 +427,7 @@ export function BattleArena({
     return combat.qi >= cost;
   };
 
-  const executePlayCard = (uid: string) => {
+  const executePlayCard = (uid: string, targetOverride?: 'boss' | 'minion') => {
     if (!canPlayInstance(uid)) return;
     const inst = combat.hand.find((c) => c.uid === uid);
     if (!inst) return;
@@ -448,10 +465,14 @@ export function BattleArena({
       burnText,
       true,
     );
-    onPlayCard(uid);
+    onPlayCard(uid, targetOverride);
   };
 
   const handleCardTap = (uid: string) => {
+    if (suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+      return;
+    }
     if (enemyTurnBusy || combat.outcome !== 'ongoing') return;
     setActiveTip(null);
     if (fastPlay && canPlayInstance(uid)) {
@@ -496,6 +517,8 @@ export function BattleArena({
     if (enemyTurnBusy || combat.outcome !== 'ongoing') return;
     setSelectedCardUid(null);
     setActiveTip(null);
+    setTurnBanner('敌方回合');
+    setTimeout(() => setTurnBanner((cur) => (cur === '敌方回合' ? null : cur)), 820);
     sfx.endTurnStamp();
     setEnemyTurnBusy(true);
     setEnemyAnim('lunge');
@@ -535,6 +558,7 @@ export function BattleArena({
   // PC 端全键盘战斗热键：1~9/0 选出牌，E 结束回合，Q/W 祭出法宝，Esc 关闭浮窗
   const kbRef = useRef({
     handleCardTap,
+    executePlayCard,
     handleEndTurnClick,
     handleTreasureClick,
     onRewindTurn,
@@ -547,6 +571,7 @@ export function BattleArena({
   });
   kbRef.current = {
     handleCardTap,
+    executePlayCard,
     handleEndTurnClick,
     handleTreasureClick,
     onRewindTurn,
@@ -557,6 +582,66 @@ export function BattleArena({
     activeTip,
     selectedCardUid,
   };
+
+  // 杀戮尖塔 2 核心交互：全局指针拖拽出牌 & 实时瞄准主敌/护法随从（鼠标+触屏通用，右键取消）
+  useEffect(() => {
+    const hitRect = (el: HTMLElement | null, x: number, y: number, pad = 18): boolean => {
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+    };
+    const onMove = (e: PointerEvent) => {
+      const pd = pointerDownRef.current;
+      if (!pd || !pd.playable) return;
+      const dy = pd.startY - e.clientY;
+      const dist = Math.hypot(e.clientX - pd.startX, dy);
+      if (dist > 18 && dy > 16) {
+        let hoverTarget: 'boss' | 'minion' | null = null;
+        if (hitRect(minionHitRef.current, e.clientX, e.clientY, 16)) hoverTarget = 'minion';
+        else if (hitRect(bossHitRef.current, e.clientX, e.clientY, 22)) hoverTarget = 'boss';
+        setDragPlay({
+          uid: pd.uid,
+          isTargeted: pd.isTargeted,
+          startX: pd.startX,
+          startY: pd.startY,
+          curX: e.clientX,
+          curY: e.clientY,
+          hoverTarget,
+        });
+      }
+    };
+    const onUp = (e: PointerEvent) => {
+      const pd = pointerDownRef.current;
+      pointerDownRef.current = null;
+      if (!pd) return;
+      const dy = pd.startY - e.clientY;
+      const inStage = e.clientY < window.innerHeight * 0.68;
+      if (pd.playable && dy > 36 && inStage) {
+        let target: 'boss' | 'minion' | undefined;
+        if (hitRect(minionHitRef.current, e.clientX, e.clientY, 16)) target = 'minion';
+        else if (hitRect(bossHitRef.current, e.clientX, e.clientY, 22)) target = 'boss';
+        suppressNextClickRef.current = true;
+        setDragPlay(null);
+        kbRef.current.executePlayCard(pd.uid, target);
+        return;
+      }
+      setDragPlay(null);
+    };
+    const onCancel = () => {
+      pointerDownRef.current = null;
+      setDragPlay(null);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('contextmenu', onCancel);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('contextmenu', onCancel);
+    };
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -664,8 +749,33 @@ export function BattleArena({
         {/* 60FPS 三界环境灵尘与元素迸射粒子画布（省电模式可关闭，零布局占用） */}
         {!visualPrefs.lowPowerParticles && <BattleParticleCanvas world={worldId} burst={particleBurst} />}
 
-        {/* 杀戮尖塔 2 标志性：选牌指向目标的动态虚线弧箭 */}
-        {showTargetArc && (
+        {/* 杀戮尖塔 2 回合切换水墨横幅 */}
+        {turnBanner && combat.outcome === 'ongoing' && (
+          <div class="sts2-turn-banner" aria-hidden="true">
+            <span>{turnBanner}</span>
+          </div>
+        )}
+
+        {/* 杀戮尖塔 2 标志性：拖拽实时跟随指针的动态贝塞尔瞄准箭矢 / 选牌指向弧箭 */}
+        {dragPlay ? (
+          <svg class="sts2-live-arrow" aria-hidden="true">
+            <defs>
+              <marker id="sts2-live-head" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="8" markerHeight="8" orient="auto">
+                <path d="M1 1 L11 6 L1 11 L3.5 6 Z" fill={dragPlay.hoverTarget ? '#ff6e82' : '#ffe285'} />
+              </marker>
+            </defs>
+            <path
+              d={`M ${dragPlay.startX} ${dragPlay.startY} Q ${(dragPlay.startX + dragPlay.curX) / 2} ${Math.min(dragPlay.startY, dragPlay.curY) - 120} ${dragPlay.curX} ${dragPlay.curY}`}
+              fill="none"
+              stroke={dragPlay.hoverTarget ? '#ff6e82' : '#ffe285'}
+              stroke-width="4.5"
+              stroke-dasharray="14 10"
+              stroke-linecap="round"
+              marker-end="url(#sts2-live-head)"
+              class="sts2-arc-path"
+            />
+          </svg>
+        ) : showTargetArc ? (
           <svg class="sts2-target-arc" viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <marker id="sts2-arrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="7" markerHeight="7" orient="auto">
@@ -687,7 +797,7 @@ export function BattleArena({
               class="sts2-arc-path"
             />
           </svg>
-        )}
+        ) : null}
 
         {combat.isSandbox && (
           <div class="sandbox-dps-bar">
@@ -865,13 +975,46 @@ export function BattleArena({
           </div>
         )}
 
-        {/* 左侧：我方修士 */}
+        {/* 左侧：我方修士（头顶悬浮 STS2 充能球式五行灵印弧槽 + 脚下变色护盾血槽） */}
         <div class={`combatant player-side anim-${playerAnim}`}>
           <div class="float-layer">
             {floats.filter((f) => f.side === 'player').map((f) => (
               <span key={f.id} class={`float-num tone-${f.tone}`}>{f.text}</span>
             ))}
           </div>
+
+          <button
+            type="button"
+            class="sts2-orb-arc"
+            title={`☯ 五行灵印充能位（上限 ${combat.maxSealSlots} 格）· 点击查看相生配方`}
+            onClick={() =>
+              openTip({
+                title: `☯ 五行灵印槽（上限 ${combat.maxSealSlots} 格）`,
+                body: '打出带属性的神通牌会留下灵印，凑对前后两枚灵印即可免费爆发强力连招：',
+                recipes: ALL_SEAL_RECIPES,
+              })
+            }
+          >
+            {Array.from({ length: Math.max(3, combat.maxSealSlots) }, (_, idx) => {
+              const locked = idx >= combat.maxSealSlots;
+              const seal = combat.seals[idx];
+              return (
+                <span
+                  key={idx}
+                  class={`sts2-seal-orb${seal ? ' filled' : ''}`}
+                  style={
+                    locked
+                      ? { opacity: 0.35, borderColor: 'var(--red)', color: 'var(--red)' }
+                      : seal
+                        ? { color: ELEMENT_COLORS[seal], borderColor: ELEMENT_COLORS[seal], boxShadow: `0 0 12px ${ELEMENT_COLORS[seal]}` }
+                        : undefined
+                  }
+                >
+                  {locked ? '封' : seal ? SEAL_LABELS[seal] : '·'}
+                </span>
+              );
+            })}
+          </button>
 
           <div class="portrait-wrap">
             <PlayerPortrait
@@ -890,7 +1033,8 @@ export function BattleArena({
               <strong>{run.name}</strong>
               <small>{lineage.sect}</small>
             </div>
-            <div class="bar-track">
+            <div class={`bar-track${combat.block > 0 ? ' has-shield-bar' : ''}`}>
+              {combat.block > 0 && <span class="sts2-bar-shield-badge">🛡{combat.block}</span>}
               <div class="bar-fill ghost" style={{ width: `${playerGhostPct}%` }} />
               <div class="bar-fill hp" style={{ width: `${playerHpPct}%` }} />
             </div>
@@ -975,94 +1119,57 @@ export function BattleArena({
           </div>
         </div>
 
-        {/* 中枢：真元灵珠 + 五行灵印 + 战报 */}
-        <div class="center-console">
-          <div class="center-top-row">
-            <span class="turn-badge">第 {combat.turn} 回合</span>
-            {enemy.tribulationWave && enemy.tribulationMaxWaves && (
-              <button
-                type="button"
-                class="trib-pill"
-                style={{ cursor: 'pointer', fontFamily: 'inherit' }}
-                onClick={() =>
-                  openTip({
-                    title: `⚡ 天劫雷云（第 ${enemy.tribulationWave}/${enemy.tribulationMaxWaves} 波）`,
-                    body: `撑过全部 ${enemy.tribulationMaxWaves} 波天雷不死即可渡劫成功！若你能直接把劫眼气血劈归零，更可额外斩获 1 枚【三界道果】并直入【天道破境】！`,
-                  })
-                }
-              >
-                ⚡ {enemy.tribulationWave}/{enemy.tribulationMaxWaves} 劫
-              </button>
-            )}
-            {enemy.phase2Triggered && <span class="trib-pill">👹 二阶段真身</span>}
-            {enemy.phase2WardThisTurn && (
-              <button
-                type="button"
-                class="trib-pill"
-                style={{ cursor: 'pointer', fontFamily: 'inherit', borderColor: '#ffd875', color: '#ffe599' }}
-                onClick={() =>
-                  openTip({
-                    title: '🛡 二阶段破境护道金身',
-                    body: '大境界首领刚突破至二阶段真身，本回合剩余时间内受到的伤害减半，下回合恢复正常！',
-                  })
-                }
-              >
-                🛡 破境护道
-              </button>
-            )}
-            {run.act >= 4 && run.act <= 6 && combat.turn % 2 === 0 && (
-              <button
-                type="button"
-                class="trib-pill"
-                style={{ cursor: 'pointer', fontFamily: 'inherit' }}
-                onClick={() =>
-                  openTip({
-                    title: '🌌 灵界元气潮汐（双数回合）',
-                    body: '灵界每逢双数回合灵潮涌动：我方额外回复 1 点元气、法宝充能 +1，敌方同步凝结灵障护盾！',
-                  })
-                }
-              >
-                🌌 灵潮回合
-              </button>
-            )}
-          </div>
-
-          <div class="qi-and-seals">
+        {/* 舞台顶部极简居中状态胶囊条（把舞台中央 100% 留白还给手绘透视背景与双人对峙！） */}
+        <div class="sts2-stage-pills">
+          <span class="turn-badge">第 {combat.turn} 回合</span>
+          {enemy.tribulationWave && enemy.tribulationMaxWaves && (
             <button
               type="button"
-              class="seal-bar seal-bar-btn"
+              class="trib-pill"
+              style={{ cursor: 'pointer', fontFamily: 'inherit' }}
               onClick={() =>
                 openTip({
-                  title: `☯ 五行灵印槽（上限 ${combat.maxSealSlots} 格）`,
-                  body: '打出带属性的神通牌会留下灵印，凑对前后两枚灵印即可免费爆发强力连招：',
-                  recipes: ALL_SEAL_RECIPES,
+                  title: `⚡ 天劫雷云（第 ${enemy.tribulationWave}/${enemy.tribulationMaxWaves} 波）`,
+                  body: `撑过全部 ${enemy.tribulationMaxWaves} 波天雷不死即可渡劫成功！若你能直接把劫眼气血劈归零，更可额外斩获 1 枚【三界道果】并直入【天道破境】！`,
                 })
               }
             >
-              {Array.from({ length: Math.max(3, combat.maxSealSlots) }, (_, idx) => {
-                const locked = idx >= combat.maxSealSlots;
-                const seal = combat.seals[idx];
-                return (
-                  <span
-                    key={idx}
-                    class={`seal-slot compact-seal${seal ? ' filled' : ''}`}
-                    style={
-                      locked
-                        ? { opacity: 0.35, borderColor: 'var(--red)', color: 'var(--red)' }
-                        : seal
-                          ? { color: ELEMENT_COLORS[seal], borderColor: ELEMENT_COLORS[seal] }
-                          : undefined
-                    }
-                  >
-                    {locked ? '封' : seal ? SEAL_LABELS[seal] : '·'}
-                  </span>
-                );
-              })}
+              ⚡ {enemy.tribulationWave}/{enemy.tribulationMaxWaves} 劫
             </button>
-          </div>
-
-          <button type="button" class="log-ticker" onClick={() => setLogOpen(true)}>
-            📜 {combat.combatLog[0] ?? '斗法开始'}
+          )}
+          {enemy.phase2Triggered && <span class="trib-pill">👹 二阶段</span>}
+          {enemy.phase2WardThisTurn && (
+            <button
+              type="button"
+              class="trib-pill"
+              style={{ cursor: 'pointer', fontFamily: 'inherit', borderColor: '#ffd875', color: '#ffe599' }}
+              onClick={() =>
+                openTip({
+                  title: '🛡 二阶段破境护道金身',
+                  body: '大境界首领刚突破至二阶段真身，本回合剩余时间内受到的伤害减半，下回合恢复正常！',
+                })
+              }
+            >
+              🛡 护道
+            </button>
+          )}
+          {run.act >= 4 && run.act <= 6 && combat.turn % 2 === 0 && (
+            <button
+              type="button"
+              class="trib-pill"
+              style={{ cursor: 'pointer', fontFamily: 'inherit' }}
+              onClick={() =>
+                openTip({
+                  title: '🌌 灵界元气潮汐（双数回合）',
+                  body: '灵界每逢双数回合灵潮涌动：我方额外回复 1 点元气、法宝充能 +1，敌方同步凝结灵障护盾！',
+                })
+              }
+            >
+              🌌 灵潮
+            </button>
+          )}
+          <button type="button" class="trib-pill" style={{ cursor: 'pointer', fontFamily: 'inherit' }} onClick={() => setLogOpen(true)}>
+            📜 战报
           </button>
         </div>
 
@@ -1122,8 +1229,9 @@ export function BattleArena({
 
           {combat.minion && combat.minion.hp > 0 && combat.outcome === 'ongoing' && (
             <button
+              ref={minionHitRef}
               type="button"
-              class={`minion-card${combat.targetMode === 'minion' ? ' is-targeted' : ''}`}
+              class={`minion-card${combat.targetMode === 'minion' ? ' is-targeted' : ''}${dragPlay?.hoverTarget === 'minion' ? ' sts2-reticle-hit' : ''}`}
               onClick={() => {
                 sfx.cardSelect();
                 onSwitchTarget?.(combat.targetMode === 'minion' ? 'boss' : 'minion');
@@ -1165,7 +1273,8 @@ export function BattleArena({
           )}
 
           <div
-            class={`portrait-wrap${combat.minion && combat.targetMode !== 'minion' ? ' boss-targeted' : ''}`}
+            ref={bossHitRef}
+            class={`portrait-wrap${combat.minion && combat.targetMode !== 'minion' ? ' boss-targeted' : ''}${dragPlay?.hoverTarget === 'boss' ? ' sts2-reticle-hit' : ''}`}
             onClick={() => {
               if (combat.minion && combat.targetMode === 'minion') {
                 sfx.cardSelect();
@@ -1200,7 +1309,8 @@ export function BattleArena({
                 <small>{enemy.title.slice(0, 8)}</small>
               )}
             </div>
-            <div class="bar-track">
+            <div class={`bar-track${enemy.block > 0 ? ' has-shield-bar' : ''}`}>
+              {enemy.block > 0 && <span class="sts2-bar-shield-badge">🛡{enemy.block}</span>}
               <div class="bar-fill ghost" style={{ width: `${enemyGhostPct}%` }} />
               <div class="bar-fill hp" style={{ width: `${enemyHpPct}%` }} />
             </div>
@@ -1305,24 +1415,23 @@ export function BattleArena({
               const offset = i - mid;
               const deg = Math.max(-10, Math.min(10, offset * 2.8));
               const drop = Math.min(18, offset * offset * 1.65);
+              const isTargetedCard =
+                def.type === 'attack' ||
+                def.type === 'forbidden' ||
+                Boolean(def.effect.damage || def.effect.damagePerBlock || def.effect.detonateAllArrays);
               return (
                 <div
                   key={inst.uid}
-                  class="hand-card-swipe-wrap"
-                  onTouchStart={(e) => {
-                    const t = e.touches[0];
-                    if (t) swipeStartRef.current = { uid: inst.uid, x: t.clientX, y: t.clientY };
-                  }}
-                  onTouchEnd={(e) => {
-                    const st = swipeStartRef.current;
-                    swipeStartRef.current = null;
-                    const t = e.changedTouches[0];
-                    if (!st || !t || st.uid !== inst.uid) return;
-                    const dy = st.y - t.clientY;
-                    const dx = Math.abs(st.x - t.clientX);
-                    if (dy >= 58 && dy > dx * 1.4 && playable) {
-                      executePlayCard(inst.uid);
-                    }
+                  class={`hand-card-swipe-wrap${dragPlay?.uid === inst.uid ? ' is-dragging-card' : ''}`}
+                  onPointerDown={(e) => {
+                    if (e.button === 2) return;
+                    pointerDownRef.current = {
+                      uid: inst.uid,
+                      isTargeted: isTargetedCard,
+                      startX: e.clientX,
+                      startY: e.clientY,
+                      playable,
+                    };
                   }}
                 >
                   <CardView
@@ -1330,7 +1439,7 @@ export function BattleArena({
                     run={run}
                     hotkeyLabel={i < 9 ? String(i + 1) : i === 9 ? '0' : undefined}
                     unplayable={!playable}
-                    selected={selectedCardUid === inst.uid}
+                    selected={selectedCardUid === inst.uid || dragPlay?.uid === inst.uid}
                     resonanceHint={res ? `${res.name.split(' · ')[0]}·${res.detail.slice(0, 14)}` : null}
                     fanStyle={{ '--fan-rot': `${deg}deg`, '--fan-y': `${drop}px` }}
                     onClick={() => handleCardTap(inst.uid)}

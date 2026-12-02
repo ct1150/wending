@@ -99,7 +99,7 @@ async function verifyViewport(browser, name, viewport) {
   }
 
   // 4. 轻触五行灵印槽弹出连招白话气泡，验证依然一屏零滚动
-  await page.click('.seal-bar-btn');
+  await page.locator('.sts2-orb-arc, .seal-bar-btn').first().click();
   await page.waitForSelector('.tip-popover');
   await checkZeroScroll('tip-popover-open');
   await page.click('.tip-popover button:has-text("关闭")');
