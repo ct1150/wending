@@ -62,15 +62,15 @@ async function verifyViewport(browser, name, viewport) {
   await page.waitForSelector('.glossary-grid');
   await page.click('.modal-box button:has-text("关闭")');
 
-  // 3. 进战并校验高清立绘 + 60FPS粒子画布 + 残影缓降血条 + 严格一屏零滚动
+  // 3. 进战并校验透明全身立绘 + 60FPS粒子画布 + 残影缓降血条 + 严格一屏零滚动
   await page.locator('.map-node-btn.reachable').first().click();
-  await page.waitForSelector('.battle-one-screen .portrait-img');
+  await page.waitForSelector('.battle-one-screen .sts2-sprite-img, .battle-one-screen .portrait-img');
   await page.waitForSelector('.battle-particle-canvas');
   await page.waitForSelector('.bar-fill.ghost');
 
   const checkZeroScroll = async (stageLabel) => {
     const res = await page.evaluate(() => {
-      const imgs = Array.from(document.querySelectorAll('.portrait-img'));
+      const imgs = Array.from(document.querySelectorAll('.sts2-sprite-img, .portrait-img'));
       const allLoaded = imgs.length >= 2 && imgs.every((img) => img.complete && img.naturalWidth > 100);
       return {
         allLoaded,

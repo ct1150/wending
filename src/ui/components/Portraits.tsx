@@ -42,6 +42,11 @@ import e8FuryJiuyouImg from '../../../assets/portraits/e8-fury-jiuyou.jpg';
 import e9FuryChirongImg from '../../../assets/portraits/e9-fury-chirong.jpg';
 
 import type { EnemyDef, LineageId } from '../../core/types';
+import {
+  getEnemyBattleSprite,
+  getMinionBattleSprite,
+  PLAYER_BATTLE_SPRITES,
+} from './BattleSprites';
 
 export const PLAYER_PORTRAITS: Record<LineageId, string> = {
   sword: playerSwordImg,
@@ -134,17 +139,19 @@ export function PlayerPortrait({
 }) {
   return (
     <div
-      class={`portrait-art-frame player-float lineage-${lineage}${hasBlock ? ' has-block' : ''}${hasSupremeLaw ? ' has-supreme' : ''}`}
+      class={`sts2-sprite-actor is-player lineage-${lineage}${hasBlock ? ' has-block' : ''}${hasSupremeLaw ? ' has-supreme' : ''}${hasTrueSpirit ? ' has-spirit' : ''}${swordIntent > 0 ? ' has-sword-intent' : ''}${arrayCount > 0 ? ' has-array-ring' : ''}${hitFlash ? ' is-hit' : ''}`}
     >
-      <img src={PLAYER_PORTRAITS[lineage]} alt="我方修士立绘" class="portrait-img" draggable={false} />
-      <div class="portrait-vignette" />
+      <div class="sts2-ground-shadow" aria-hidden="true" />
       {(hasSupremeLaw || hasTrueSpirit) && (
-        <div class={`portrait-law-halo${hasSupremeLaw ? ' supreme' : ' spirit'}`} />
+        <div class={`sts2-feet-aura${hasSupremeLaw ? ' supreme' : ' spirit'}`} aria-hidden="true" />
       )}
-      {arrayCount > 0 && <div class="portrait-ring-array" title="场上阵盘运转中" />}
-      {swordIntent > 0 && <div class="portrait-aura-sword" title={`剑意 ${swordIntent} 层`} />}
-      {hasBlock && <div class="portrait-shield-dome" />}
-      {hitFlash && <div class="portrait-hit-flash" />}
+      {arrayCount > 0 && <div class="sts2-feet-array" title="场上阵盘运转中" aria-hidden="true" />}
+      <img
+        src={PLAYER_BATTLE_SPRITES[lineage]}
+        alt="我方修士全身战斗立绘"
+        class="sts2-sprite-img"
+        draggable={false}
+      />
     </div>
   );
 }
@@ -153,6 +160,7 @@ export function EnemyPortrait({
   enemyDefId,
   enemyName,
   artStyle,
+  tier,
   hasBlock,
   isPoisoned,
   isPhase2,
@@ -161,22 +169,51 @@ export function EnemyPortrait({
   enemyDefId: string;
   enemyName: string;
   artStyle: EnemyDef['artStyle'];
+  tier?: EnemyDef['tier'];
   hasBlock: boolean;
   isPoisoned: boolean;
   isPhase2?: boolean;
   hitFlash?: boolean;
 }) {
-  const src = ENEMY_PORTRAITS_BY_ID[enemyDefId] ?? ENEMY_FALLBACK_PORTRAITS[artStyle];
+  const src = getEnemyBattleSprite(enemyDefId, artStyle);
+  const scaleClass =
+    tier === 'boss' || tier === 'fury' || tier === 'tribulation'
+      ? ' is-boss'
+      : tier === 'elite'
+        ? ' is-elite'
+        : '';
   return (
     <div
-      class={`portrait-art-frame enemy-float foe-${artStyle}${hasBlock ? ' has-block' : ''}${isPhase2 ? ' is-phase2' : ''}`}
+      class={`sts2-sprite-actor is-enemy foe-${artStyle}${scaleClass}${hasBlock ? ' has-block' : ''}${isPoisoned ? ' is-poisoned' : ''}${isPhase2 ? ' is-phase2' : ''}${hitFlash ? ' is-hit' : ''}`}
     >
-      <img src={src} alt={`${enemyName}立绘`} class="portrait-img" draggable={false} />
-      <div class="portrait-vignette" />
-      {isPhase2 && <div class="portrait-phase2-aura" />}
-      {isPoisoned && <div class="portrait-poison-mist" />}
-      {hasBlock && <div class="portrait-shield-dome" />}
-      {hitFlash && <div class="portrait-hit-flash" />}
+      <div class="sts2-ground-shadow" aria-hidden="true" />
+      {isPhase2 && <div class="sts2-feet-aura phase2" aria-hidden="true" />}
+      <img
+        src={src}
+        alt={`${enemyName}全身战斗立绘`}
+        class="sts2-sprite-img"
+        draggable={false}
+      />
+    </div>
+  );
+}
+
+export function MinionSprite({
+  name,
+  hasBlock,
+}: {
+  name: string;
+  hasBlock: boolean;
+}) {
+  return (
+    <div class={`sts2-sprite-actor is-minion${hasBlock ? ' has-block' : ''}`}>
+      <div class="sts2-ground-shadow" aria-hidden="true" />
+      <img
+        src={getMinionBattleSprite(name)}
+        alt={`${name}护法随从立绘`}
+        class="sts2-sprite-img"
+        draggable={false}
+      />
     </div>
   );
 }

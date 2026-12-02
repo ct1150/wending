@@ -26,7 +26,7 @@ import {
   type ParticleBurstSignal,
 } from '../components/BattleParticleCanvas';
 import { CardView, ELEMENT_COLORS } from '../components/CardView';
-import { EnemyPortrait, PlayerPortrait } from '../components/Portraits';
+import { EnemyPortrait, MinionSprite, PlayerPortrait } from '../components/Portraits';
 import { getVisualPrefs, sfx } from '../sfx';
 
 const TIP_SEEN_KEY = 'baishi-wending-tip-v92';
@@ -1227,73 +1227,78 @@ export function BattleArena({
             </button>
           )}
 
-          {combat.minion && combat.minion.hp > 0 && combat.outcome === 'ongoing' && (
-            <button
-              ref={minionHitRef}
-              type="button"
-              class={`minion-card${combat.targetMode === 'minion' ? ' is-targeted' : ''}${dragPlay?.hoverTarget === 'minion' ? ' sts2-reticle-hit' : ''}`}
-              onClick={() => {
-                sfx.cardSelect();
-                onSwitchTarget?.(combat.targetMode === 'minion' ? 'boss' : 'minion');
-              }}
-              title="轻触切换锁定护法随从 / 主敌（群攻卡可同时轰击两者）"
-            >
-              <div class="minion-head">
-                <strong>👹 {combat.minion.name}</strong>
-                <span>{combat.targetMode === 'minion' ? '🎯锁定' : '护法'}</span>
-                <span
-                  role="button"
-                  style={{ marginLeft: '4px', opacity: 0.85, textDecoration: 'underline' }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    const m = combat.minion!;
-                    const perks: string[] = [`每回合协同发动 ${m.damage} 点攻击`];
-                    if (m.healBoss) perks.push(`为主敌恢复 ${m.healBoss} 点气血`);
-                    if (m.shieldBoss) perks.push(`为主敌凝结 ${m.shieldBoss} 点护盾`);
-                    if (m.buffBossStr) perks.push(`令主敌杀意永久 +${m.buffBossStr}`);
-                    if (m.applyVuln) perks.push(`对你施加 ${m.applyVuln} 层破绽`);
-                    openTip({
-                      title: `👹 护法随从 · ${m.name}`,
-                      body: `${perks.join('，')}。点击护法玉牌可锁定集火先清，或直接打出带【群攻】标签的神通同时轰击主敌与护法！`,
-                    });
-                  }}
-                >
-                  ?
-                </span>
-              </div>
-              <div class="minion-hp-bar">
-                <div style={{ width: `${Math.max(4, Math.round((combat.minion.hp / combat.minion.maxHp) * 100))}%` }} />
-              </div>
-              <div class="minion-meta">
-                ❤{combat.minion.hp}/{combat.minion.maxHp}
-                {combat.minion.block > 0 ? ` 🛡${combat.minion.block}` : ''}
-                {` · ⚔${combat.minion.damage}`}
-              </div>
-            </button>
-          )}
+          <div class={`sts2-enemy-formation${combat.minion && combat.minion.hp > 0 ? ' has-minion' : ''}`}>
+            {combat.minion && combat.minion.hp > 0 && combat.outcome === 'ongoing' && (
+              <button
+                ref={minionHitRef}
+                type="button"
+                class={`sts2-minion-unit${combat.targetMode === 'minion' ? ' is-targeted' : ''}${dragPlay?.hoverTarget === 'minion' ? ' sts2-reticle-hit' : ''}`}
+                onClick={() => {
+                  sfx.cardSelect();
+                  onSwitchTarget?.(combat.targetMode === 'minion' ? 'boss' : 'minion');
+                }}
+                title="轻触切换锁定护法随从 / 主敌（群攻卡可同时轰击两者）"
+              >
+                <div class="sts2-minion-intent">⚔️{combat.minion.damage}</div>
+                <MinionSprite name={combat.minion.name} hasBlock={combat.minion.block > 0} />
+                <div class="sts2-minion-plate">
+                  <div class="minion-head">
+                    <strong>{combat.minion.name}</strong>
+                    <span
+                      role="button"
+                      style={{ marginLeft: '3px', opacity: 0.85, textDecoration: 'underline' }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const m = combat.minion!;
+                        const perks: string[] = [`每回合协同发动 ${m.damage} 点攻击`];
+                        if (m.healBoss) perks.push(`为主敌恢复 ${m.healBoss} 点气血`);
+                        if (m.shieldBoss) perks.push(`为主敌凝结 ${m.shieldBoss} 点护盾`);
+                        if (m.buffBossStr) perks.push(`令主敌杀意永久 +${m.buffBossStr}`);
+                        if (m.applyVuln) perks.push(`对你施加 ${m.applyVuln} 层破绽`);
+                        openTip({
+                          title: `👹 护法随从 · ${m.name}`,
+                          body: `${perks.join('，')}。拖牌瞄准或点击即可锁定集火先清，群攻神通可同时轰击主敌与护法！`,
+                        });
+                      }}
+                    >
+                      ?
+                    </span>
+                  </div>
+                  <div class="minion-hp-bar">
+                    <div style={{ width: `${Math.max(4, Math.round((combat.minion.hp / combat.minion.maxHp) * 100))}%` }} />
+                  </div>
+                  <div class="minion-meta">
+                    ❤{combat.minion.hp}/{combat.minion.maxHp}
+                    {combat.minion.block > 0 ? ` 🛡${combat.minion.block}` : ''}
+                  </div>
+                </div>
+              </button>
+            )}
 
-          <div
-            ref={bossHitRef}
-            class={`portrait-wrap${combat.minion && combat.targetMode !== 'minion' ? ' boss-targeted' : ''}${dragPlay?.hoverTarget === 'boss' ? ' sts2-reticle-hit' : ''}`}
-            onClick={() => {
-              if (combat.minion && combat.targetMode === 'minion') {
-                sfx.cardSelect();
-                onSwitchTarget?.('boss');
-              }
-            }}
-          >
-            <EnemyPortrait
-              enemyDefId={enemy.defId}
-              enemyName={enemy.name}
-              artStyle={enemy.artStyle}
-              hasBlock={enemy.block > 0}
-              isPoisoned={enemy.poison > 0}
-              isPhase2={Boolean(enemy.phase2Triggered)}
-              hitFlash={enemyHitFlash}
-            />
-          </div>
+            <div class="sts2-main-enemy-unit">
+              <div
+                ref={bossHitRef}
+                class={`portrait-wrap${combat.minion && combat.targetMode !== 'minion' ? ' boss-targeted' : ''}${dragPlay?.hoverTarget === 'boss' ? ' sts2-reticle-hit' : ''}`}
+                onClick={() => {
+                  if (combat.minion && combat.targetMode === 'minion') {
+                    sfx.cardSelect();
+                    onSwitchTarget?.('boss');
+                  }
+                }}
+              >
+                <EnemyPortrait
+                  enemyDefId={enemy.defId}
+                  enemyName={enemy.name}
+                  artStyle={enemy.artStyle}
+                  tier={enemy.tier}
+                  hasBlock={enemy.block > 0}
+                  isPoisoned={enemy.poison > 0}
+                  isPhase2={Boolean(enemy.phase2Triggered)}
+                  hitFlash={enemyHitFlash}
+                />
+              </div>
 
-          <div class="fighter-plate">
+              <div class="fighter-plate">
             <div class="fighter-name">
               <strong>{enemy.name}</strong>
               {enemy.trait ? (
@@ -1373,6 +1378,8 @@ export function BattleArena({
                   🔥+{enemy.strength}
                 </button>
               )}
+            </div>
+          </div>
             </div>
           </div>
         </div>

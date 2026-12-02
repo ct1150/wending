@@ -3896,3 +3896,304 @@ button.status-tag {
     letter-spacing: 2px;
   }
 }
+
+/* ==========================================================================
+   v17.0.0 《杀戮尖塔 2》透明全身侧视战斗立绘舞台：
+   彻底告别“人像对人像” · 脚踏地面真实剪影 · 足部锚定呼吸 · 扑击与轮廓闪白 · 双敌同台站位
+   ========================================================================== */
+
+/* 去掉旧椭圆阴影伪元素，改由全身立绘内部 .sts2-ground-shadow 精准贴合双脚 */
+.sts2-stage .portrait-wrap::after {
+  display: none !important;
+}
+
+.duel-arena.sts2-arena {
+  align-items: end !important;
+  padding-bottom: 6px;
+}
+.sts2-stage .combatant {
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+/* 透明全身立绘主体舞台（零方框、零遮罩、纯剪影落地） */
+.sts2-sprite-actor {
+  position: relative;
+  width: 224px;
+  height: 220px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+  pointer-events: none;
+}
+.sts2-sprite-actor.is-elite {
+  width: 242px;
+  height: 238px;
+}
+.sts2-sprite-actor.is-boss {
+  width: 262px;
+  height: 252px;
+}
+.sts2-sprite-actor.is-minion {
+  width: 124px;
+  height: 128px;
+}
+
+.sts2-ground-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  transform: translateX(-50%);
+  width: 74%;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.34) 56%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+.sts2-sprite-actor.is-minion .sts2-ground-shadow {
+  height: 13px;
+  bottom: 1px;
+}
+
+.sts2-feet-aura,
+.sts2-feet-array {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 82%;
+  height: 26px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+.sts2-feet-aura.spirit {
+  border: 1.5px solid rgba(122, 240, 224, 0.65);
+  box-shadow: 0 0 18px rgba(122, 240, 224, 0.48), inset 0 0 12px rgba(122, 240, 224, 0.3);
+}
+.sts2-feet-aura.supreme {
+  border: 2px solid rgba(255, 224, 132, 0.85);
+  box-shadow: 0 0 22px rgba(255, 214, 102, 0.62), inset 0 0 14px rgba(255, 232, 150, 0.35);
+}
+.sts2-feet-aura.phase2 {
+  border: 2px solid rgba(255, 102, 82, 0.85);
+  box-shadow: 0 0 24px rgba(255, 86, 68, 0.7), inset 0 0 14px rgba(255, 130, 82, 0.42);
+}
+.sts2-feet-array {
+  border: 1.5px dashed rgba(136, 220, 255, 0.78);
+  box-shadow: 0 0 14px rgba(120, 206, 255, 0.42);
+}
+
+.sts2-sprite-img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  border-radius: 0 !important;
+  user-select: none;
+  transform-origin: 50% 94%;
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.68));
+  animation: sts2SpriteIdle 3.1s ease-in-out infinite;
+  transition: filter 0.14s ease;
+}
+.sts2-sprite-actor.is-enemy .sts2-sprite-img {
+  animation-delay: -1.3s;
+}
+.sts2-sprite-actor.is-minion .sts2-sprite-img {
+  animation-delay: -0.6s;
+}
+
+@keyframes sts2SpriteIdle {
+  0%, 100% { transform: scaleY(1) scaleX(1) translateY(0); }
+  50% { transform: scaleY(1.032) scaleX(0.986) translateY(-1.5px); }
+}
+
+/* 轮廓光效（完全贴合透明全身剪影，无方块光晕） */
+.sts2-sprite-actor.has-block .sts2-sprite-img {
+  filter:
+    drop-shadow(0 0 9px rgba(108, 204, 255, 0.88))
+    drop-shadow(0 10px 12px rgba(0, 0, 0, 0.68));
+}
+.sts2-sprite-actor.has-sword-intent .sts2-sprite-img {
+  filter:
+    drop-shadow(0 0 10px rgba(126, 245, 212, 0.72))
+    drop-shadow(0 10px 12px rgba(0, 0, 0, 0.68));
+}
+.sts2-sprite-actor.is-poisoned .sts2-sprite-img {
+  filter:
+    drop-shadow(0 0 11px rgba(108, 232, 128, 0.82))
+    drop-shadow(0 10px 12px rgba(0, 0, 0, 0.68));
+}
+.sts2-sprite-actor.is-phase2 .sts2-sprite-img {
+  filter:
+    drop-shadow(0 0 14px rgba(255, 92, 74, 0.9))
+    drop-shadow(0 10px 14px rgba(0, 0, 0, 0.72));
+}
+.sts2-sprite-actor.is-hit .sts2-sprite-img {
+  filter:
+    brightness(3.2)
+    saturate(0.15)
+    drop-shadow(0 0 14px rgba(255, 255, 255, 0.95)) !important;
+}
+
+/* 杀戮尖塔2 真实大步前扑攻击与受击后仰动画 */
+.sts2-stage .player-side.anim-lunge .sts2-sprite-actor {
+  animation: sts2PlayerLunge 0.34s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.sts2-stage .enemy-side.anim-lunge .sts2-sprite-actor.is-enemy {
+  animation: sts2EnemyLunge 0.34s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.sts2-stage .enemy-side.anim-hit .sts2-sprite-actor.is-enemy {
+  animation: sts2EnemyKnock 0.28s ease-out;
+}
+.sts2-stage .player-side.anim-hurt .sts2-sprite-actor {
+  animation: sts2PlayerKnock 0.28s ease-out;
+}
+@keyframes sts2PlayerLunge {
+  0% { transform: translateX(0) rotate(0deg); }
+  36% { transform: translateX(88px) translateY(-6px) rotate(4deg); }
+  100% { transform: translateX(0) rotate(0deg); }
+}
+@keyframes sts2EnemyLunge {
+  0% { transform: translateX(0) rotate(0deg); }
+  36% { transform: translateX(-88px) translateY(-6px) rotate(-4deg); }
+  100% { transform: translateX(0) rotate(0deg); }
+}
+@keyframes sts2EnemyKnock {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(22px) rotate(5deg); }
+  65% { transform: translateX(-6px); }
+  100% { transform: translateX(0); }
+}
+@keyframes sts2PlayerKnock {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-22px) rotate(-5deg); }
+  65% { transform: translateX(6px); }
+  100% { transform: translateX(0); }
+}
+
+/* 角色脚下极简悬浮血条（去厚重黑方盒，纯透明落地风） */
+.sts2-stage .fighter-plate {
+  background: linear-gradient(180deg, rgba(6, 10, 14, 0.16), rgba(6, 10, 14, 0.62)) !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 3px 8px 2px !important;
+  min-width: 176px;
+}
+.sts2-stage .fighter-name strong {
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+}
+.sts2-stage .fighter-name small {
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
+
+/* 敌方双敌同台落地编队（护法随从站在主敌身前地板上，同样是透明全身立绘！） */
+.sts2-enemy-formation {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+}
+.sts2-main-enemy-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sts2-minion-unit {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: transparent;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  color: #ffe6d8;
+  font-family: inherit;
+  transition: transform 0.14s, filter 0.14s;
+}
+.sts2-minion-unit:hover {
+  transform: translateY(-3px);
+}
+.sts2-minion-unit.is-targeted {
+  filter: drop-shadow(0 0 12px rgba(255, 224, 122, 0.85));
+}
+.sts2-minion-intent {
+  font-size: 13px;
+  font-weight: 900;
+  color: #ff9f87;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+  margin-bottom: -4px;
+}
+.sts2-minion-plate {
+  width: 108px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: rgba(12, 10, 16, 0.72);
+  border: 1px solid rgba(255, 174, 134, 0.38);
+  text-align: center;
+}
+.sts2-minion-unit.is-targeted .sts2-minion-plate {
+  border-color: #ffe384;
+}
+
+/* 三视口零滚动精确缩放 */
+@media (max-width: 900px) and (orientation: landscape), (max-height: 460px) {
+  .sts2-sprite-actor {
+    width: 112px;
+    height: 108px;
+  }
+  .sts2-sprite-actor.is-elite {
+    width: 122px;
+    height: 116px;
+  }
+  .sts2-sprite-actor.is-boss {
+    width: 128px;
+    height: 122px;
+  }
+  .sts2-sprite-actor.is-minion {
+    width: 74px;
+    height: 76px;
+  }
+  .sts2-minion-plate {
+    width: 82px;
+  }
+  .sts2-stage .fighter-plate {
+    min-width: 132px;
+    padding: 1px 6px !important;
+  }
+}
+
+@media (max-width: 640px) and (orientation: portrait) {
+  .sts2-sprite-actor {
+    width: 152px;
+    height: 156px;
+  }
+  .sts2-sprite-actor.is-elite {
+    width: 162px;
+    height: 166px;
+  }
+  .sts2-sprite-actor.is-boss {
+    width: 172px;
+    height: 174px;
+  }
+  .sts2-sprite-actor.is-minion {
+    width: 82px;
+    height: 86px;
+  }
+  .sts2-minion-plate {
+    width: 86px;
+  }
+  .sts2-stage .fighter-plate {
+    min-width: 140px;
+  }
+}
