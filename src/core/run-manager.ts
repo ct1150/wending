@@ -704,11 +704,19 @@ function buildShopStock(
   const firstRestockMult = restockCount === 0 ? (shopTalentLv >= 3 ? 0 : shopTalentLv === 2 ? 0.3 : shopTalentLv === 1 ? 0.65 : 1) : 1;
   const restockMult = (run.act === 2 ? 0.5 : 1) * firstRestockMult;
 
-  const cards = rollCardChoices(run, rng, 4, undefined, achievements).map((def) => ({
-    def,
-    price: priceOf(def.rarity === 'supreme' ? 168 : def.rarity === 'mythic' ? 125 : def.rarity === 'rare' ? 82 : 48),
-    sold: false,
-  }));
+  const rolledCards = rollCardChoices(run, rng, 5, undefined, achievements);
+  const saleIdx = rolledCards.length > 0 ? Math.floor(rng.next() * rolledCards.length) : -1;
+  const cards = rolledCards.map((def, idx) => {
+    const origPrice = priceOf(def.rarity === 'supreme' ? 168 : def.rarity === 'mythic' ? 125 : def.rarity === 'rare' ? 82 : 48);
+    const onSale = idx === saleIdx;
+    return {
+      def,
+      origPrice,
+      onSale,
+      price: onSale ? Math.max(10, Math.round(origPrice * 0.5)) : origPrice,
+      sold: false,
+    };
+  });
   const availRelics = getUnlockedRelicList(achievements, run.act).filter((r) => !run.relics.includes(r.id));
   const relics = rng.shuffle(availRelics).slice(0, 2).map((def) => ({
     def,

@@ -734,5 +734,17 @@ describe('三幕飞升、掌天秘钥与隐藏第四幕斩时间道祖结局', (
     expect(prevM2!.willKill).toBe(true);
     sb = playCardOnTarget(sb, slashCard.uid, 'minion2');
     expect(sb.combat!.minion2).toBeNull();
+
+    // 4. v19.0.0 坊市 5 张神通架 + 随机 1 张五折红标特惠
+    const meta = defaultMetaSave();
+    const shopRun = createNewRun({ name: '坊市', lineage: 'sword', rootId: 'root-heaven-sword', seed: 909, ascension: 0, meta, skipBlessing: true });
+    shopRun.phase = 'map';
+    const shopNode = shopRun.map.find((n) => n.row === 0)!;
+    shopNode.type = 'shop';
+    const enteredShop = enterMapNode(shopRun, shopNode.id, []);
+    expect(enteredShop.shop?.cards.length).toBe(5);
+    expect(enteredShop.shop?.cards.filter((c) => c.onSale).length).toBe(1);
+    const saleCard = enteredShop.shop!.cards.find((c) => c.onSale)!;
+    expect(saleCard.price).toBeLessThan(saleCard.origPrice!);
   });
 });

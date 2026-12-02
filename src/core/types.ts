@@ -605,7 +605,7 @@ export interface RewardState {
 }
 
 export interface ShopStock {
-  cards: { def: CardDef; price: number; sold: boolean }[];
+  cards: { def: CardDef; price: number; origPrice?: number; onSale?: boolean; sold: boolean }[];
   relics: { def: RelicDef; price: number; sold: boolean }[];
   materials: { def: EnchantDef; price: number; sold: boolean }[];
   consumables: { def: ConsumableDef; price: number; sold: boolean }[];

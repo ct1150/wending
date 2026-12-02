@@ -1,45 +1,45 @@
-import playerSwordImg from '../../../assets/portraits/player-sword.jpg';
-import playerDemonImg from '../../../assets/portraits/player-demon.jpg';
-import playerAlchemyImg from '../../../assets/portraits/player-alchemy.jpg';
-import playerArrayImg from '../../../assets/portraits/player-array.jpg';
-import playerBodyImg from '../../../assets/portraits/player-body.jpg';
+import playerSwordImg from '../../../assets/portraits/player-sword.webp';
+import playerDemonImg from '../../../assets/portraits/player-demon.webp';
+import playerAlchemyImg from '../../../assets/portraits/player-alchemy.webp';
+import playerArrayImg from '../../../assets/portraits/player-array.webp';
+import playerBodyImg from '../../../assets/portraits/player-body.webp';
 
-import e1WolfImg from '../../../assets/portraits/enemy-beast.jpg';
-import e1BanditImg from '../../../assets/portraits/enemy-cultivator.jpg';
-import e1CentipedeImg from '../../../assets/portraits/e1-centipede.jpg';
-import e1StewardImg from '../../../assets/portraits/e1-elite-steward.jpg';
-import e1GolemImg from '../../../assets/portraits/e1-elite-golem.jpg';
-import e1TribulationImg from '../../../assets/portraits/enemy-thunder.jpg';
+import e1WolfImg from '../../../assets/portraits/enemy-beast.webp';
+import e1BanditImg from '../../../assets/portraits/enemy-cultivator.webp';
+import e1CentipedeImg from '../../../assets/portraits/e1-centipede.webp';
+import e1StewardImg from '../../../assets/portraits/e1-elite-steward.webp';
+import e1GolemImg from '../../../assets/portraits/e1-elite-golem.webp';
+import e1TribulationImg from '../../../assets/portraits/enemy-thunder.webp';
 
-import e2CorpseImg from '../../../assets/portraits/e2-corpse.jpg';
-import e2SwordDiscipleImg from '../../../assets/portraits/e2-sword-disciple.jpg';
-import e2ElderImg from '../../../assets/portraits/e2-elite-elder.jpg';
-import e2DemonBossImg from '../../../assets/portraits/enemy-demon.jpg';
+import e2CorpseImg from '../../../assets/portraits/e2-corpse.webp';
+import e2SwordDiscipleImg from '../../../assets/portraits/e2-sword-disciple.webp';
+import e2ElderImg from '../../../assets/portraits/e2-elite-elder.webp';
+import e2DemonBossImg from '../../../assets/portraits/enemy-demon.webp';
 
-import e3DragonImg from '../../../assets/portraits/e3-dragon.jpg';
-import e3EnvoyImg from '../../../assets/portraits/e3-immortal-envoy.jpg';
-import e3PhoenixImg from '../../../assets/portraits/e3-elite-phoenix.jpg';
-import e3AscensionImg from '../../../assets/portraits/e3-boss-ascension.jpg';
+import e3DragonImg from '../../../assets/portraits/e3-dragon.webp';
+import e3EnvoyImg from '../../../assets/portraits/e3-immortal-envoy.webp';
+import e3PhoenixImg from '../../../assets/portraits/e3-elite-phoenix.webp';
+import e3AscensionImg from '../../../assets/portraits/e3-boss-ascension.webp';
 
-import e4GuardImg from '../../../assets/portraits/e4-elite-guard.jpg';
-import e4DaoBossImg from '../../../assets/portraits/enemy-celestial.jpg';
-import e5NirvanaImg from '../../../assets/portraits/e5-boss-nirvana.jpg';
-import e6LocustImg from '../../../assets/portraits/e6-elite-locust.jpg';
-import e7XiaojinhanImg from '../../../assets/portraits/e7-boss-xiaojinhan.jpg';
-import e8TimeSoldierImg from '../../../assets/portraits/e8-time-soldier.jpg';
-import e8CorpseSelfImg from '../../../assets/portraits/e8-boss-corpse-self.jpg';
-import e9GuhuojinImg from '../../../assets/portraits/e9-boss-guhuojin.jpg';
+import e4GuardImg from '../../../assets/portraits/e4-elite-guard.webp';
+import e4DaoBossImg from '../../../assets/portraits/enemy-celestial.webp';
+import e5NirvanaImg from '../../../assets/portraits/e5-boss-nirvana.webp';
+import e6LocustImg from '../../../assets/portraits/e6-elite-locust.webp';
+import e7XiaojinhanImg from '../../../assets/portraits/e7-boss-xiaojinhan.webp';
+import e8TimeSoldierImg from '../../../assets/portraits/e8-time-soldier.webp';
+import e8CorpseSelfImg from '../../../assets/portraits/e8-boss-corpse-self.webp';
+import e9GuhuojinImg from '../../../assets/portraits/e9-boss-guhuojin.webp';
 
-import e1FuryMojiaImg from '../../../assets/portraits/e1-fury-mojia.jpg';
-import e2FuryManbeardImg from '../../../assets/portraits/e2-fury-manbeard.jpg';
-import e3FuryYuanshaImg from '../../../assets/portraits/e3-fury-yuansha.jpg';
-import e4FuryApeImg from '../../../assets/portraits/e4-fury-ape.jpg';
-import e5FuryYuanyanImg from '../../../assets/portraits/e5-fury-yuanyan.jpg';
-import e6FuryKunpengImg from '../../../assets/portraits/e6-fury-kunpeng.jpg';
-import e7FuryOuyangImg from '../../../assets/portraits/e7-fury-ouyang.jpg';
-import e8JilinBeastImg from '../../../assets/portraits/e8-jilin-beast.jpg';
-import e8FuryJiuyouImg from '../../../assets/portraits/e8-fury-jiuyou.jpg';
-import e9FuryChirongImg from '../../../assets/portraits/e9-fury-chirong.jpg';
+import e1FuryMojiaImg from '../../../assets/portraits/e1-fury-mojia.webp';
+import e2FuryManbeardImg from '../../../assets/portraits/e2-fury-manbeard.webp';
+import e3FuryYuanshaImg from '../../../assets/portraits/e3-fury-yuansha.webp';
+import e4FuryApeImg from '../../../assets/portraits/e4-fury-ape.webp';
+import e5FuryYuanyanImg from '../../../assets/portraits/e5-fury-yuanyan.webp';
+import e6FuryKunpengImg from '../../../assets/portraits/e6-fury-kunpeng.webp';
+import e7FuryOuyangImg from '../../../assets/portraits/e7-fury-ouyang.webp';
+import e8JilinBeastImg from '../../../assets/portraits/e8-jilin-beast.webp';
+import e8FuryJiuyouImg from '../../../assets/portraits/e8-fury-jiuyou.webp';
+import e9FuryChirongImg from '../../../assets/portraits/e9-fury-chirong.webp';
 
 import type { EnemyDef, LineageId } from '../../core/types';
 import {

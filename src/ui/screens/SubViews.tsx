@@ -28,6 +28,7 @@ import type {
   SupremeLawId,
   TrueSpiritId,
 } from '../../core/types';
+import { getArenaStageBackdrop } from '../components/ArenaBackdrops';
 import { CardView } from '../components/CardView';
 import { ENEMY_FALLBACK_PORTRAITS, ENEMY_PORTRAITS_BY_ID } from '../components/Portraits';
 import { exportRunPosterPng } from '../poster-export';
@@ -173,6 +174,9 @@ export function RewardView({
   onContinue: () => void;
 }) {
   const rew = run.reward!;
+  const [draftOpen, setDraftOpen] = useState(false);
+  const worldId = getWorldByAct(run.act);
+  const stageBg = getArenaStageBackdrop(run.act, worldId);
   const gradeTitle =
     rew.breakthroughGrade === 'heaven'
       ? '【天道破境】仙霞贯顶，金色法则降临！'
@@ -188,15 +192,20 @@ export function RewardView({
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'Escape' && draftOpen) {
+        setDraftOpen(false);
+        return;
+      }
       if (!rew.pickedCard && (e.key === '1' || e.key === '2' || e.key === '3')) {
         const card = rew.cardChoices[Number(e.key) - 1];
         if (card) {
           e.preventDefault();
           if (card.rarity === 'supreme') sfx.breakthrough();
           else sfx.click();
+          setDraftOpen(false);
           onPickCard(card.id);
         }
-      } else if (e.key === 'Enter' && canContinueNow) {
+      } else if (e.key === 'Enter' && canContinueNow && !draftOpen) {
         e.preventDefault();
         sfx.click();
         onContinue();
@@ -204,208 +213,257 @@ export function RewardView({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [rew.pickedCard, rew.cardChoices, canContinueNow]);
+  }, [rew.pickedCard, rew.cardChoices, canContinueNow, draftOpen]);
+
+  const hasLootItems =
+    (rew.cardChoices.length > 0 && !rew.pickedCard) ||
+    (rew.relicReward && !rew.pickedRelic) ||
+    (rew.consumableReward && !rew.pickedConsumable) ||
+    (rew.materialReward && !rew.pickedMaterial) ||
+    (rew.treasureReward && !rew.pickedTreasure);
 
   return (
-    <main class="panel sub-stage">
-      <h2>
-        {rew.worldAscensionTitle
-          ? rew.worldAscensionTitle
-          : rew.isBossReward
-            ? `破境功成 · ${gradeTitle}`
-            : '战利品与机缘收取'}
-      </h2>
-
-      {rew.worldAscensionDesc && (
-        <div
-          class="panel"
-          style={{
-            padding: '12px 14px',
-            borderColor: '#ffd875',
-            background: 'rgba(56, 42, 16, 0.55)',
-            color: '#fff3cc',
-            fontSize: '13.5px',
-            lineHeight: 1.6,
-          }}
-        >
-          {rew.worldAscensionDesc}
+    <main
+      class="sts2-scene-wrap sts2-reward-scene"
+      style={{ '--scene-bg': `url(${stageBg})` } as Record<string, string>}
+    >
+      <div class="sts2-loot-scroll">
+        <div class="sts2-loot-banner">
+          <span>
+            {rew.worldAscensionTitle
+              ? rew.worldAscensionTitle
+              : rew.isBossReward
+                ? `破境功成 · ${gradeTitle}`
+                : '✦ 斗法大胜 · 战利品袋 ✦'}
+          </span>
         </div>
-      )}
 
-      {(rew.gold > 0 || rew.maxHpGained || rew.daoTokenGained || rew.heavenKeyGained) && (
-        <p style={{ margin: 0, color: 'var(--muted)' }}>
-          {rew.gold > 0 ? <>获得 <strong>{rew.gold} 灵石</strong></> : null}
-          {rew.maxHpGained ? ` · 气血上限 +${rew.maxHpGained}（破境甘霖已大幅调养道躯）` : ''}
-          {rew.daoTokenGained ? ' · ✦ 斩获【掌天道果信物】×1！' : ''}
-          {rew.heavenKeyGained ? (
-            <strong class="heaven-key-gain">
-              {' · '}
-              {HEAVEN_KEY_LABEL[rew.heavenKeyGained]} ×1！（已集 {run.heavenKeys?.length ?? 0}/3）
-            </strong>
-          ) : null}
-        </p>
-      )}
-
-      {/* 灵界飞升：真灵血脉三选一 */}
-      {rew.trueSpiritChoices && rew.trueSpiritChoices.length > 0 && !rew.pickedTrueSpirit && (
-        <div>
-          <h3 style={{ color: '#8ff5e2', margin: '0 0 8px' }}>🦅 灵界法则升维：择一觉醒【真灵血脉】（必选）</h3>
-          <div class="choice-list">
-            {rew.trueSpiritChoices.map((sp) => (
-              <button
-                key={sp.id}
-                type="button"
-                class="btn choice-btn"
-                style={{ borderColor: '#8ff5e2' }}
-                onClick={() => {
-                  sfx.breakthrough();
-                  onPickTrueSpirit(sp.id);
-                }}
-              >
-                <strong>[{sp.badge}] {sp.name}</strong>
-                <span class="choice-reward">{sp.description}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 仙界飞升：三大至尊法则三选一 */}
-      {rew.supremeLawChoices && rew.supremeLawChoices.length > 0 && !rew.pickedSupremeLaw && (
-        <div>
-          <h3 style={{ color: '#ffe599', margin: '0 0 8px' }}>⏳ 仙界法则升维：参悟【仙界大道法则】（必选）</h3>
-          <div class="choice-list">
-            {rew.supremeLawChoices.map((sl) => (
-              <button
-                key={sl.id}
-                type="button"
-                class="btn choice-btn"
-                style={{ borderColor: '#ffd875' }}
-                onClick={() => {
-                  sfx.breakthrough();
-                  onPickSupremeLaw(sl.id);
-                }}
-              >
-                <strong>[{sl.badge}] {sl.name}</strong>
-                <span class="choice-reward">{sl.description}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 天道法则三选一 */}
-      {rew.lawChoices && rew.lawChoices.length > 0 && !rew.pickedLaw && (
-        <div>
-          <h3 style={{ color: '#ffe599', margin: '0 0 8px' }}>★ 天道破境赐福：择一金色天道法则</h3>
-          <div class="choice-list">
-            {rew.lawChoices.map((law) => (
-              <button
-                key={law.id}
-                type="button"
-                class="btn choice-btn"
-                style={{ borderColor: '#ffd875' }}
-                onClick={() => {
-                  sfx.breakthrough();
-                  onPickLaw(law.id);
-                }}
-              >
-                <strong>{law.name}</strong>
-                <span class="choice-reward">{law.description}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 辅修心法三选一（开启跨流派邪道 BD！） */}
-      {rew.methodChoices && rew.methodChoices.length > 0 && !rew.pickedMethod && (
-        <div>
-          <h3 style={{ color: '#9cf5be', margin: '0 0 8px' }}>☯ 兼修异派：择一【辅修心法】开启双修化学反应（可不选保持纯修）</h3>
-          <div class="choice-list">
-            {rew.methodChoices.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                class="btn choice-btn"
-                style={{ borderColor: '#68c98e' }}
-                onClick={() => {
-                  sfx.resonance();
-                  onPickMethod(m.id);
-                }}
-              >
-                <strong>[{m.badge}] {m.name}</strong>
-                <span class="choice-reward">{m.description}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 额外掉落：古宝、附魔材料、乾坤丹符、法宝 */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-        {rew.relicReward && !rew.pickedRelic && (
-          <button type="button" class="btn btn-primary" onClick={() => { sfx.coin(); onPickRelic(); }}>
-            ◈ 收取古宝：{rew.relicReward.name}（{rew.relicReward.description}）
-          </button>
+        {rew.worldAscensionDesc && (
+          <div class="sts2-ascension-note">{rew.worldAscensionDesc}</div>
         )}
-        {rew.consumableReward && !rew.pickedConsumable && (
-          <button type="button" class="btn" onClick={() => { sfx.heal(); onPickConsumable(); }}>
-            {rew.consumableReward.icon} 收入丹符袋：{rew.consumableReward.name}（{rew.consumableReward.description}）
-          </button>
-        )}
-        {rew.materialReward && !rew.pickedMaterial && (
-          <button type="button" class="btn" onClick={() => { sfx.click(); onPickMaterial(); }}>
-            ❖ 收取附魔材：{rew.materialReward.materialName}（{rew.materialReward.description}）
-          </button>
-        )}
-        {rew.treasureReward && !rew.pickedTreasure && (
-          <button type="button" class="btn" onClick={() => { sfx.treasure(); onPickTreasure(); }}>
-            🏺 收取本命法宝：{rew.treasureReward.name}（{rew.treasureReward.description}）
-          </button>
-        )}
-      </div>
 
-      {/* 神通三选一 */}
-      {rew.cardChoices.length > 0 && (
-        !rew.pickedCard ? (
-          <div>
-            {rew.cardChoices.some((d) => d.rarity === 'supreme') && (
-              <div class="supreme-drop-banner">❖ 祥瑞贯日！天降【玄天钻晶】绝世神通！</div>
-            )}
-            <h3 style={{ margin: '0 0 8px', color: 'var(--gold-bright)' }}>择一神通收入牌库（可跳过保持精简）</h3>
-            <div class="hand-grid">
-              {rew.cardChoices.map((def) => (
-                <CardView
-                  key={def.id}
-                  def={def}
-                  onClick={() => {
-                    if (def.rarity === 'supreme') sfx.breakthrough();
-                    else sfx.click();
-                    onPickCard(def.id);
-                  }}
-                />
+        {(rew.gold > 0 || rew.maxHpGained || rew.daoTokenGained || rew.heavenKeyGained) && (
+          <div class="sts2-loot-summary-strip">
+            {rew.gold > 0 && <span class="sts2-loot-pill gold">💎 +{rew.gold} 灵石</span>}
+            {rew.maxHpGained ? <span class="sts2-loot-pill hp">❤ 上限 +{rew.maxHpGained}</span> : null}
+            {rew.daoTokenGained ? <span class="sts2-loot-pill dao">✦ 掌天道果 ×1</span> : null}
+            {rew.heavenKeyGained ? (
+              <span class="sts2-loot-pill key">
+                {HEAVEN_KEY_LABEL[rew.heavenKeyGained]} ({run.heavenKeys?.length ?? 0}/3)
+              </span>
+            ) : null}
+          </div>
+        )}
+
+        {/* 灵界/仙界/天道/辅修 必选/可选升维抉择 */}
+        {rew.trueSpiritChoices && rew.trueSpiritChoices.length > 0 && !rew.pickedTrueSpirit && (
+          <div class="sts2-reward-section">
+            <h3 style={{ color: '#8ff5e2' }}>🦅 灵界法则升维：择一觉醒【真灵血脉】（必选）</h3>
+            <div class="choice-list">
+              {rew.trueSpiritChoices.map((sp) => (
+                <button
+                  key={sp.id}
+                  type="button"
+                  class="btn choice-btn"
+                  style={{ borderColor: '#8ff5e2' }}
+                  onClick={() => { sfx.breakthrough(); onPickTrueSpirit(sp.id); }}
+                >
+                  <strong>[{sp.badge}] {sp.name}</strong>
+                  <span class="choice-reward">{sp.description}</span>
+                </button>
               ))}
             </div>
           </div>
-        ) : (
-          <div style={{ color: 'var(--green)', fontSize: '13px' }}>✓ 已收入新神通。</div>
-        )
-      )}
+        )}
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <button
-          type="button"
-          class="btn btn-primary"
-          disabled={mustPickLaw || mustPickSpirit || mustPickSupreme}
-          onClick={() => {
-            sfx.click();
-            onContinue();
-          }}
-        >
-          {rew.isBossReward ? '踏入下一幕仙途 ➔' : '进入山海灵脉图 ➔'}
-        </button>
+        {rew.supremeLawChoices && rew.supremeLawChoices.length > 0 && !rew.pickedSupremeLaw && (
+          <div class="sts2-reward-section">
+            <h3 style={{ color: '#ffe599' }}>⏳ 仙界法则升维：参悟【仙界大道法则】（必选）</h3>
+            <div class="choice-list">
+              {rew.supremeLawChoices.map((sl) => (
+                <button
+                  key={sl.id}
+                  type="button"
+                  class="btn choice-btn"
+                  style={{ borderColor: '#ffd875' }}
+                  onClick={() => { sfx.breakthrough(); onPickSupremeLaw(sl.id); }}
+                >
+                  <strong>[{sl.badge}] {sl.name}</strong>
+                  <span class="choice-reward">{sl.description}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {rew.lawChoices && rew.lawChoices.length > 0 && !rew.pickedLaw && (
+          <div class="sts2-reward-section">
+            <h3 style={{ color: '#ffe599' }}>★ 天道破境赐福：择一金色天道法则</h3>
+            <div class="choice-list">
+              {rew.lawChoices.map((law) => (
+                <button
+                  key={law.id}
+                  type="button"
+                  class="btn choice-btn"
+                  style={{ borderColor: '#ffd875' }}
+                  onClick={() => { sfx.breakthrough(); onPickLaw(law.id); }}
+                >
+                  <strong>{law.name}</strong>
+                  <span class="choice-reward">{law.description}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {rew.methodChoices && rew.methodChoices.length > 0 && !rew.pickedMethod && (
+          <div class="sts2-reward-section">
+            <h3 style={{ color: '#9cf5be' }}>☯ 兼修异派：择一【辅修心法】开启双修化学反应（可不选）</h3>
+            <div class="choice-list">
+              {rew.methodChoices.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  class="btn choice-btn"
+                  style={{ borderColor: '#68c98e' }}
+                  onClick={() => { sfx.resonance(); onPickMethod(m.id); }}
+                >
+                  <strong>[{m.badge}] {m.name}</strong>
+                  <span class="choice-reward">{m.description}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* STS2 经典战利品袋逐项清单 */}
+        <div class="sts2-loot-list">
+          {rew.cardChoices.length > 0 && !rew.pickedCard && (
+            <button
+              type="button"
+              class={`sts2-loot-row is-cards${rew.cardChoices.some((d) => d.rarity === 'supreme') ? ' is-supreme-drop' : ''}`}
+              onClick={() => {
+                sfx.cardSelect();
+                setDraftOpen(true);
+              }}
+            >
+              <span class="sts2-loot-icon">🃏</span>
+              <span class="sts2-loot-text">
+                <strong>
+                  {rew.cardChoices.some((d) => d.rarity === 'supreme')
+                    ? '❖ 择取神通牌（内含玄天钻晶绝世神通！）'
+                    : '择取一枚神通玉简（3 选 1）'}
+                </strong>
+                <small>点击展开全屏发牌台 · 快捷键 1/2/3 直接收取</small>
+              </span>
+              <span class="sts2-loot-arrow">开启 ➔</span>
+            </button>
+          )}
+
+          {rew.relicReward && !rew.pickedRelic && (
+            <button type="button" class="sts2-loot-row is-relic" onClick={() => { sfx.coin(); onPickRelic(); }}>
+              <span class="sts2-loot-icon">◈</span>
+              <span class="sts2-loot-text">
+                <strong>收取古宝：{rew.relicReward.name}</strong>
+                <small>{rew.relicReward.description}</small>
+              </span>
+              <span class="sts2-loot-arrow">收入</span>
+            </button>
+          )}
+
+          {rew.consumableReward && !rew.pickedConsumable && (
+            <button type="button" class="sts2-loot-row" onClick={() => { sfx.pill(); onPickConsumable(); }}>
+              <span class="sts2-loot-icon">{rew.consumableReward.icon}</span>
+              <span class="sts2-loot-text">
+                <strong>收入丹符袋：{rew.consumableReward.name}</strong>
+                <small>{rew.consumableReward.description}</small>
+              </span>
+              <span class="sts2-loot-arrow">收入</span>
+            </button>
+          )}
+
+          {rew.materialReward && !rew.pickedMaterial && (
+            <button type="button" class="sts2-loot-row" onClick={() => { sfx.click(); onPickMaterial(); }}>
+              <span class="sts2-loot-icon">❖</span>
+              <span class="sts2-loot-text">
+                <strong>收取附魔仙材：{rew.materialReward.materialName}</strong>
+                <small>{rew.materialReward.description}</small>
+              </span>
+              <span class="sts2-loot-arrow">收入</span>
+            </button>
+          )}
+
+          {rew.treasureReward && !rew.pickedTreasure && (
+            <button type="button" class="sts2-loot-row is-relic" onClick={() => { sfx.treasure(); onPickTreasure(); }}>
+              <span class="sts2-loot-icon">🏺</span>
+              <span class="sts2-loot-text">
+                <strong>收取本命法宝：{rew.treasureReward.name}</strong>
+                <small>{rew.treasureReward.description}</small>
+              </span>
+              <span class="sts2-loot-arrow">收入</span>
+            </button>
+          )}
+
+          {!hasLootItems && (
+            <div class="sts2-loot-empty">✓ 本战所有战利品已尽数收入囊中！</div>
+          )}
+        </div>
+
+        <div class="sts2-loot-footer">
+          <button
+            type="button"
+            class="btn btn-primary sts2-proceed-btn"
+            disabled={!canContinueNow}
+            onClick={() => {
+              sfx.click();
+              onContinue();
+            }}
+          >
+            {rew.isBossReward ? '踏入下一幕仙途 ➔' : '继续前进 ➔'}
+          </button>
+        </div>
       </div>
+
+      {/* STS2 第二段：全屏暗底悬浮三选一发牌台 */}
+      {draftOpen && !rew.pickedCard && rew.cardChoices.length > 0 && (
+        <div class="modal-backdrop sts2-draft-overlay" onClick={() => setDraftOpen(false)}>
+          <div class="sts2-draft-stage" onClick={(e) => e.stopPropagation()}>
+            <div class="sts2-draft-title">
+              {rew.cardChoices.some((d) => d.rarity === 'supreme')
+                ? '❖ 祥瑞贯日 · 择一神通收入牌库 ❖'
+                : '✦ 择一神通收入牌库 ✦'}
+            </div>
+            <div class="sts2-draft-cards">
+              {rew.cardChoices.map((def, idx) => (
+                <div key={def.id} class="sts2-draft-card-slot">
+                  <CardView
+                    def={def}
+                    hotkeyLabel={String(idx + 1)}
+                    onClick={() => {
+                      if (def.rarity === 'supreme') sfx.breakthrough();
+                      else sfx.click();
+                      setDraftOpen(false);
+                      onPickCard(def.id);
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+            <div class="sts2-draft-actions">
+              <button
+                type="button"
+                class="btn"
+                onClick={() => {
+                  sfx.click();
+                  setDraftOpen(false);
+                }}
+              >
+                暂不选取 · 返回战利品袋
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
@@ -432,97 +490,150 @@ export function AbodeView({
   onSpendDaoToken: (mode: 'empower-three' | 'second-method') => string;
   onLeave: () => void;
 }) {
-  const [tab, setTab] = useState<'enchant' | 'brew' | 'purge' | 'fuse' | 'sha'>('enchant');
+  const [tab, setTab] = useState<'enchant' | 'brew' | 'purge' | 'fuse' | 'sha' | null>('enchant');
   const [selectedMat, setSelectedMat] = useState<EnchantId | undefined>(run.materials[0]);
   const [fusePick, setFusePick] = useState<string[]>([]);
   const [brewMsg, setBrewMsg] = useState('');
   const [tokenMsg, setTokenMsg] = useState('');
   const purgeLocked = run.relics.includes('rel-fifth-pouch');
+  const worldId = getWorldByAct(run.act);
+  const stageBg = getArenaStageBackdrop(run.act, worldId);
 
   return (
-    <main class="panel sub-stage">
-      <h2>🔥 洞府丹庐 · 闭关潜修</h2>
-      <p style={{ margin: 0, color: 'var(--muted)' }}>
-        灵脉静室已开，每次入洞府可在常规闭关项中择一施行；若持有富余【掌天道果信物】还可额外免费催熟参悟！
-      </p>
-
-      {/* 掌天绿液参悟（不占常规闭关次数！需权衡消耗道果 vs 留满 5 枚挑战完美真结局） */}
-      {run.daoTokens > 0 && (
-        <div class="panel" style={{ padding: '12px 14px', borderColor: '#ffd875', background: 'rgba(48, 38, 16, 0.5)' }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: '#ffe599', marginBottom: '6px' }}>
-            ✦ 掌天绿液参悟（额外免费行动 · 当前持有 {run.daoTokens} 枚道果，可随取随用）
+    <main
+      class="sts2-scene-wrap sts2-campfire-scene"
+      style={{ '--scene-bg': `url(${stageBg})` } as Record<string, string>}
+    >
+      <div class="sts2-campfire-stage">
+        <div class="sts2-campfire-header">
+          <div class="sts2-campfire-flame" aria-hidden="true">
+            <svg viewBox="0 0 120 120" class="sts2-flame-svg">
+              <defs>
+                <radialGradient id="campGlow" cx="50%" cy="62%" r="48%">
+                  <stop offset="0%" stop-color="#fff4b8" stop-opacity="0.95" />
+                  <stop offset="45%" stop-color="#ff9933" stop-opacity="0.65" />
+                  <stop offset="100%" stop-color="#ff4400" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <circle cx="60" cy="70" r="52" fill="url(#campGlow)" />
+              <path d="M60 16 C78 44, 92 64, 80 88 C74 99, 46 99, 40 88 C28 64, 42 44, 60 16 Z" fill="#ff7b29" opacity="0.92" />
+              <path d="M60 34 C72 54, 78 68, 71 84 C67 92, 53 92, 49 84 C42 68, 48 54, 60 34 Z" fill="#ffd966" />
+              <ellipse cx="60" cy="94" rx="34" ry="8" fill="#2b1912" stroke="#9e6d3e" stroke-width="2" />
+            </svg>
           </div>
-          {tokenMsg && <div style={{ fontSize: '12.5px', color: 'var(--green)', marginBottom: '6px' }}>{tokenMsg}</div>}
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              class="btn btn-sm"
-              disabled={run.daoTokens < 1}
-              onClick={() => {
-                sfx.resonance();
-                setTokenMsg(onSpendDaoToken('empower-three'));
-              }}
-            >
-              🌿 耗 1 道果：催熟 3 张神通至满级+ 并回 50% 血
-            </button>
-            <button
-              type="button"
-              class="btn btn-sm"
-              disabled={run.daoTokens < 2}
-              onClick={() => {
-                sfx.breakthrough();
-                setTokenMsg(onSpendDaoToken('second-method'));
-              }}
-            >
-              ☯ 耗 2 道果：{!run.secondSecondaryMethod ? '逆天兼修第 2 门辅修心法' : '造化灌顶（费用上限+1 & 气血上限+25）'}
-            </button>
-          </div>
+          <h2>🔥 洞府丹庐 · 篝火闭关</h2>
+          <p>丹火摇曳，择一闭关法门潜修；富余【掌天道果】可额外免费参悟。</p>
         </div>
-      )}
 
-      {run.abodeUsed ? (
-        <div class="panel" style={{ padding: '16px', borderColor: 'var(--gold-bright)' }}>
-          <p style={{ margin: '0 0 12px', color: 'var(--gold-bright)' }}>
-            {brewMsg || '本次洞府闭关功成，气息已然稳固。'}
-          </p>
-          <button type="button" class="btn btn-primary" onClick={onLeave}>
-            出关重返仙途 ➔
-          </button>
-        </div>
-      ) : (
-        <>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <button type="button" class={`btn${tab === 'enchant' ? ' btn-primary' : ''}`} onClick={() => setTab('enchant')}>
-              ✨ 参悟升级 / 熔材附魔
-            </button>
-            <button type="button" class={`btn${tab === 'brew' ? ' btn-primary' : ''}`} onClick={() => setTab('brew')}>
-              ⚗️ 开炉炼丹（回血/凝奇丹/涨上限）
-            </button>
-            <button type="button" class={`btn${tab === 'purge' ? ' btn-primary' : ''}`} onClick={() => setTab('purge')}>
-              ✂️ 斩三尸（删废牌/心魔）
-            </button>
-            <button type="button" class={`btn${tab === 'fuse' ? ' btn-primary' : ''}`} onClick={() => setTab('fuse')}>
-              🔥 神通熔炉（二合一炼高阶卡）
-            </button>
-            {!run.heavenKeys?.includes('verdant') && (
+        {/* 掌天绿液参悟（不占常规闭关次数！） */}
+        {run.daoTokens > 0 && (
+          <div class="sts2-dao-bonus-bar">
+            <div class="sts2-dao-bonus-title">
+              ✦ 掌天绿液参悟（额外免费 · 持有 {run.daoTokens} 枚道果）
+            </div>
+            {tokenMsg && <div style={{ fontSize: '12.5px', color: 'var(--green)', marginBottom: '6px' }}>{tokenMsg}</div>}
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button
                 type="button"
-                class="btn heaven-key-btn"
+                class="btn btn-sm"
+                disabled={run.daoTokens < 1}
+                onClick={() => {
+                  sfx.resonance();
+                  setTokenMsg(onSpendDaoToken('empower-three'));
+                }}
+              >
+                🌿 耗 1 道果：催熟 3 张神通至满级+ 并回 50% 血
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm"
+                disabled={run.daoTokens < 2}
                 onClick={() => {
                   sfx.breakthrough();
-                  setBrewMsg(onForgeVerdantKey());
+                  setTokenMsg(onSpendDaoToken('second-method'));
                 }}
-                title="消耗本次闭关机会，凝练掌天青木秘钥并小幅回血（集齐三钥可破南天门，进入隐藏第四幕）"
               >
-                🌿 凝练【掌天青木秘钥】（已集 {run.heavenKeys?.length ?? 0}/3）
+                ☯ 耗 2 道果：{!run.secondSecondaryMethod ? '逆天兼修第 2 门辅修心法' : '造化灌顶（费用上限+1 & 气血上限+25）'}
               </button>
-            )}
-            {run.stage >= 3 && (
-              <button type="button" class={`btn${tab === 'sha' ? ' btn-primary' : ''}`} onClick={() => setTab('sha')}>
-                🌊 洗煞池淬窍（当前煞气 {run.shaCorruption ?? 0}%）
-              </button>
-            )}
+            </div>
           </div>
+        )}
+
+        {run.abodeUsed ? (
+          <div class="sts2-camp-done-box">
+            <p>{brewMsg || '本次洞府闭关功成，道心澄澈，气息已然稳固。'}</p>
+            <button type="button" class="btn btn-primary sts2-proceed-btn" onClick={onLeave}>
+              出关重返仙途 ➔
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* STS2 标志性大圆形篝火抉择徽章环 */}
+            <div class="sts2-camp-orbs">
+              <button
+                type="button"
+                class={`sts2-camp-orb${tab === 'brew' ? ' is-selected' : ''}`}
+                onClick={() => { sfx.click(); setTab('brew'); }}
+              >
+                <span class="sts2-camp-orb-ico">⚗️</span>
+                <strong>开炉炼丹</strong>
+                <small>回血 / 凝奇丹</small>
+              </button>
+              <button
+                type="button"
+                class={`sts2-camp-orb${tab === 'enchant' ? ' is-selected' : ''}`}
+                onClick={() => { sfx.click(); setTab('enchant'); }}
+              >
+                <span class="sts2-camp-orb-ico">🔨</span>
+                <strong>淬火升阶</strong>
+                <small>升级 / 熔材附魔</small>
+              </button>
+              <button
+                type="button"
+                class={`sts2-camp-orb${tab === 'fuse' ? ' is-selected' : ''}`}
+                onClick={() => { sfx.click(); setTab('fuse'); }}
+              >
+                <span class="sts2-camp-orb-ico">🔥</span>
+                <strong>神通熔炉</strong>
+                <small>二合一炼高阶+</small>
+              </button>
+              <button
+                type="button"
+                class={`sts2-camp-orb${tab === 'purge' ? ' is-selected' : ''}`}
+                onClick={() => { sfx.click(); setTab('purge'); }}
+              >
+                <span class="sts2-camp-orb-ico">✂️</span>
+                <strong>斩三尸</strong>
+                <small>删废牌并回血</small>
+              </button>
+              {!run.heavenKeys?.includes('verdant') && (
+                <button
+                  type="button"
+                  class="sts2-camp-orb is-key"
+                  onClick={() => {
+                    sfx.breakthrough();
+                    setBrewMsg(onForgeVerdantKey());
+                  }}
+                >
+                  <span class="sts2-camp-orb-ico">🌿</span>
+                  <strong>凝练青木钥</strong>
+                  <small>已集 {run.heavenKeys?.length ?? 0}/3</small>
+                </button>
+              )}
+              {run.stage >= 3 && (
+                <button
+                  type="button"
+                  class={`sts2-camp-orb${tab === 'sha' ? ' is-selected' : ''}`}
+                  onClick={() => { sfx.click(); setTab('sha'); }}
+                >
+                  <span class="sts2-camp-orb-ico">🌊</span>
+                  <strong>洗煞仙池</strong>
+                  <small>煞气 {run.shaCorruption ?? 0}%</small>
+                </button>
+              )}
+            </div>
+
+            <div class="sts2-camp-drawer">
 
           {tab === 'sha' && run.stage >= 3 && (
             <div class="choice-list">
@@ -686,13 +797,15 @@ export function AbodeView({
               </div>
             </div>
           )}
-        </>
-      )}
+            </div>
+          </>
+        )}
+      </div>
     </main>
   );
 }
 
-// ==================== 红尘奇遇 ====================
+// ==================== 红尘奇遇（STS2 左氛围画框 + 右羊皮卷绿红利弊长条） ====================
 export function EventView({
   run,
   onChoose,
@@ -703,48 +816,76 @@ export function EventView({
   onLeave: () => void;
 }) {
   const ev = run.activeEvent!;
+  const worldId = getWorldByAct(run.act);
+  const stageBg = getArenaStageBackdrop(run.act, worldId);
   return (
-    <main class="panel sub-stage">
-      <h2>☯ {ev.title}</h2>
-      <p style={{ margin: 0, lineHeight: 1.8, fontSize: '15px' }}>{ev.prose}</p>
+    <main
+      class="sts2-scene-wrap sts2-event-scene"
+      style={{ '--scene-bg': `url(${stageBg})` } as Record<string, string>}
+    >
+      <div class="sts2-event-board">
+        <div
+          class="sts2-event-art-frame"
+          style={{ '--event-bg': `url(${stageBg})` } as Record<string, string>}
+        >
+          <div class="sts2-event-art-emblem" aria-hidden="true">☯</div>
+          <div class="sts2-event-art-plaque">
+            <small>红尘奇遇 · {WORLD_INFO[worldId].name}</small>
+            <strong>{ev.title}</strong>
+          </div>
+        </div>
 
-      {run.eventResultText ? (
-        <div class="panel" style={{ padding: '16px', borderColor: 'var(--gold-bright)' }}>
-          <p style={{ margin: '0 0 12px', color: 'var(--gold-bright)' }}>{run.eventResultText}</p>
-          <button type="button" class="btn btn-primary" onClick={onLeave}>
-            继续赶路 ➔
-          </button>
-        </div>
-      ) : (
-        <div class="choice-list">
-          {ev.choices.map((ch) => {
-            const cantAfford = Boolean(ch.goldCost && run.gold < ch.goldCost);
-            const isSecret = Boolean(ch.reqLineage || ch.reqRootElement);
-            return (
-              <button
-                key={ch.id}
-                type="button"
-                class={`btn choice-btn${isSecret ? ' secret-choice' : ''}`}
-                disabled={cantAfford}
-                onClick={() => {
-                  sfx.click();
-                  onChoose(ch.id);
-                }}
-              >
-                <strong>
-                  {isSecret && <span class="secret-badge">✦ 宿命秘选</span>}
-                  {ch.label}
-                  {typeof ch.gambleChance === 'number' && (
-                    <span class="gamble-badge">🎲 成功率 {Math.round(ch.gambleChance * 100)}%</span>
-                  )}
-                </strong>
-                <span class="choice-cost">{ch.detail}{cantAfford ? '（灵石不足）' : ''}</span>
-                <span class="choice-reward">可得：{ch.rewardText}</span>
+        <div class="sts2-event-scroll">
+          <h2>{ev.title}</h2>
+          <p class="sts2-event-prose">{ev.prose}</p>
+
+          {run.eventResultText ? (
+            <div class="sts2-event-result">
+              <p>{run.eventResultText}</p>
+              <button type="button" class="btn btn-primary sts2-proceed-btn" onClick={onLeave}>
+                继续赶路 ➔
               </button>
-            );
-          })}
+            </div>
+          ) : (
+            <div class="sts2-event-choices">
+              {ev.choices.map((ch) => {
+                const cantAfford = Boolean(ch.goldCost && run.gold < ch.goldCost);
+                const isSecret = Boolean(ch.reqLineage || ch.reqRootElement);
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    class={`sts2-event-choice${isSecret ? ' is-secret' : ''}`}
+                    disabled={cantAfford}
+                    onClick={() => {
+                      sfx.click();
+                      onChoose(ch.id);
+                    }}
+                  >
+                    <div class="sts2-ev-ch-top">
+                      <strong>
+                        {isSecret && <span class="secret-badge">✦ 宿命秘选</span>}
+                        {ch.label}
+                      </strong>
+                      {typeof ch.gambleChance === 'number' && (
+                        <span class="gamble-badge">🎲 {Math.round(ch.gambleChance * 100)}%</span>
+                      )}
+                    </div>
+                    <div class="sts2-ev-ch-tags">
+                      <span class="sts2-tag-gain">[+ {ch.rewardText}]</span>
+                      {ch.detail && (
+                        <span class="sts2-tag-cost">
+                          [- {ch.detail}{cantAfford ? ' · 灵石不足' : ''}]
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </main>
   );
 }
@@ -779,155 +920,217 @@ export function ShopView({
 }) {
   const [purging, setPurging] = useState(false);
   const shop = run.shop!;
+  const [merchantBark, setMerchantBark] = useState<string>(
+    shop.isBlackMarket
+      ? '“嘘……迷雾鬼市只开这一炷香，全场七五折，挑中了赶紧揣怀里！”'
+      : '“道友留步！今日百造阁刚到一批秘传玉简，红标那张五折赔本赚吆喝！”',
+  );
   const maxPouch = run.maxConsumables ?? 3;
   const tTier = run.treasureTier ?? 0;
+  const worldId = getWorldByAct(run.act);
+  const stageBg = getArenaStageBackdrop(run.act, worldId);
 
   return (
-    <main class="panel sub-stage">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-        <h2>💰 仙城坊市 · 百造奇珍阁（持有 💎{run.gold}）</h2>
-        <button type="button" class="btn btn-primary" onClick={onLeave}>
-          离开坊市 ➔
-        </button>
+    <main
+      class={`sts2-scene-wrap sts2-shop-scene${shop.isBlackMarket ? ' is-black-market' : ''}`}
+      style={{ '--scene-bg': `url(${stageBg})` } as Record<string, string>}
+    >
+      <div class="sts2-shop-header">
+        <div class="sts2-merchant-bar">
+          <div class="sts2-merchant-avatar" aria-hidden="true">{shop.isBlackMarket ? '👺' : '🏮'}</div>
+          <div class="sts2-merchant-bark">
+            <strong>{shop.isBlackMarket ? '鬼市黑袍摊主' : '百造奇珍阁掌柜'}</strong>
+            <span>{merchantBark}</span>
+          </div>
+        </div>
+        <div class="sts2-shop-head-right">
+          <span class="sts2-shop-gold">💎 {run.gold} 灵石</span>
+          <button type="button" class="btn btn-primary sts2-proceed-btn" onClick={onLeave}>
+            离开坊市 ➔
+          </button>
+        </div>
       </div>
 
-      {shop.isBlackMarket && (
-        <div class="black-market-banner">🔥 迷雾鬼市 · 全场七五折特惠（错过此村再无此店）</div>
-      )}
-
-      {shop.heavenKeyShardPrice && !run.heavenKeys?.includes('golden') ? (
-        <button
-          type="button"
-          class="btn heaven-key-btn"
-          disabled={shop.heavenKeyBought || run.gold < shop.heavenKeyShardPrice}
-          onClick={() => {
-            sfx.treasure();
-            onBuyHeavenKey();
-          }}
-        >
-          ✨ 收购蒙尘【掌天玄金秘钥】（{shop.heavenKeyShardPrice} 灵石 · 已集 {run.heavenKeys?.length ?? 0}/3）
-          {shop.heavenKeyBought ? ' [已购]' : ''}
-        </button>
-      ) : null}
-
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          class="btn"
-          disabled={shop.elixirBought || run.gold < shop.elixirPrice}
-          onClick={() => { sfx.coin(); onBuyElixir(); }}
-        >
-          🍶 壮魄青灵丹（{shop.elixirPrice} 灵石：涨气血上限并大回血）{shop.elixirBought ? ' [已售罄]' : ''}
-        </button>
-        <button
-          type="button"
-          class="btn"
-          disabled={shop.purged || run.gold < shop.purgePrice || run.deck.length <= 5}
-          onClick={() => setPurging(!purging)}
-        >
-          ✂️ 洗髓删牌（{shop.purgePrice} 灵石 · 余 {3 - (shop.purgeCount ?? 0)} 次）{shop.purged ? ' [已满]' : ''}
-        </button>
-        <button
-          type="button"
-          class="btn"
-          disabled={run.gold < shop.restockPrice}
-          onClick={() => { sfx.coin(); onRestock(); }}
-        >
-          🔄 刷新全阁货架（{shop.restockPrice} 灵石）
-        </button>
-        <button
-          type="button"
-          class="btn"
-          disabled={shop.treasureForged || tTier >= 3 || run.gold < shop.treasureForgePrice}
-          onClick={() => { sfx.forge(); onForgeTreasure(); }}
-        >
-          🔨 百造山淬炼法宝（{shop.treasureForgePrice} 灵石：威能+35%{tTier === 1 ? '且充能-1' : ''} · 当前+{tTier}/3）
-          {tTier >= 3 ? ' [满阶]' : shop.treasureForged ? ' [本坊已炼]' : ''}
-        </button>
-        {maxPouch < 4 && (
+      {/* STS2 商人地毯摊位 */}
+      <div class="sts2-shop-rug">
+        {shop.heavenKeyShardPrice && !run.heavenKeys?.includes('golden') ? (
           <button
             type="button"
-            class="btn"
-            disabled={run.gold < shop.pouchExpandPrice}
-            onClick={() => { sfx.coin(); onExpandPouch(); }}
+            class="btn heaven-key-btn"
+            style={{ width: '100%' }}
+            disabled={shop.heavenKeyBought || run.gold < shop.heavenKeyShardPrice}
+            onClick={() => {
+              sfx.treasure();
+              setMerchantBark('“好眼力！这枚蒙尘金钥可是我从上古仙府废墟里淘来的！”');
+              onBuyHeavenKey();
+            }}
           >
-            👜 乾坤丹符袋扩至 4 格（{shop.pouchExpandPrice} 灵石）
+            ✨ 收购蒙尘【掌天玄金秘钥】（{shop.heavenKeyShardPrice} 灵石 · 已集 {run.heavenKeys?.length ?? 0}/3）
+            {shop.heavenKeyBought ? ' [已购]' : ''}
           </button>
-        )}
-      </div>
+        ) : null}
 
-      {purging && !shop.purged && (
-        <div class="panel" style={{ padding: '12px' }}>
-          <div style={{ fontSize: '13px', marginBottom: '8px', color: 'var(--gold)' }}>点击要删去的牌：</div>
-          <div class="hand-grid">
-            {run.deck.map((inst) => (
-              <CardView
-                key={inst.uid}
-                instance={inst}
-                onClick={() => {
-                  sfx.slash();
-                  onPurgeCard(inst.uid);
-                  setPurging(false);
-                }}
-              />
+        {/* 上层货架：5 张神通牌（含 1 张 STS2 经典红色五折特惠丝带！） */}
+        <div class="sts2-rug-shelf">
+          <div class="sts2-shelf-label">📜 玉简神通架（红标五折特惠）</div>
+          <div class="sts2-shop-cards-row">
+            {shop.cards.map((item, idx) => (
+              <div key={`${item.def.id}-${idx}`} class={`sts2-shop-card-slot${item.sold ? ' is-sold' : ''}`}>
+                {item.onSale && !item.sold && <span class="sts2-sale-ribbon">五折特惠</span>}
+                <CardView
+                  def={item.def}
+                  price={item.price}
+                  disabled={item.sold || run.gold < item.price}
+                  onClick={() => {
+                    sfx.coin();
+                    setMerchantBark(`“承惠 ${item.price} 灵石！这门【${item.def.name}】保准助道友横扫秘境！”`);
+                    onBuyCard(idx);
+                  }}
+                />
+                {item.onSale && item.origPrice && !item.sold && (
+                  <span class="sts2-orig-price">原价 {item.origPrice}</span>
+                )}
+              </div>
             ))}
           </div>
         </div>
-      )}
 
-      <div>
-        <h3 style={{ margin: '0 0 8px', color: 'var(--gold)' }}>乾坤丹符、古宝与天材地宝</h3>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          {shop.consumables.map((item, idx) => (
-            <button
-              key={`${item.def.id}-${idx}`}
-              type="button"
-              class="btn"
-              disabled={item.sold || run.gold < item.price || run.consumables.length >= maxPouch}
-              onClick={() => { sfx.coin(); onBuyConsumable(idx); }}
-            >
-              {item.def.icon} {item.def.name} ({item.price}灵石) — {item.def.description}
-              {item.sold ? ' [已购]' : run.consumables.length >= maxPouch ? ' [袋满]' : ''}
-            </button>
-          ))}
-          {shop.relics.map((item, idx) => (
-            <button
-              key={item.def.id}
-              type="button"
-              class="btn"
-              disabled={item.sold || run.gold < item.price}
-              onClick={() => { sfx.coin(); onBuyRelic(idx); }}
-            >
-              ◈ {item.def.name} ({item.price}灵石) — {item.def.description}{item.sold ? ' [已购]' : ''}
-            </button>
-          ))}
-          {shop.materials.map((item, idx) => (
-            <button
-              key={item.def.id}
-              type="button"
-              class="btn"
-              disabled={item.sold || run.gold < item.price}
-              onClick={() => { sfx.coin(); onBuyMaterial(idx); }}
-            >
-              ❖ {item.def.materialName} ({item.price}灵石) — {item.def.description}{item.sold ? ' [已购]' : ''}
-            </button>
-          ))}
-        </div>
-      </div>
+        {/* 下层货架：左珍宝托盘（古宝/丹符/锻材） + 右忘尘删牌与淬炼服务台 */}
+        <div class="sts2-rug-lower">
+          <div class="sts2-rug-trays">
+            <div class="sts2-shelf-label">🏺 古宝 · 丹符 · 附魔仙材</div>
+            <div class="sts2-tray-grid">
+              {shop.relics.map((item, idx) => (
+                <button
+                  key={item.def.id}
+                  type="button"
+                  class="sts2-shop-item is-relic"
+                  disabled={item.sold || run.gold < item.price}
+                  onClick={() => {
+                    sfx.coin();
+                    setMerchantBark(`“【${item.def.name}】归道友了，这可是镇店之宝！”`);
+                    onBuyRelic(idx);
+                  }}
+                >
+                  <strong>◈ {item.def.name}</strong>
+                  <small>{item.def.description}</small>
+                  <span class="sts2-item-price">{item.sold ? '已售罄' : `💎 ${item.price}`}</span>
+                </button>
+              ))}
+              {shop.consumables.map((item, idx) => (
+                <button
+                  key={`${item.def.id}-${idx}`}
+                  type="button"
+                  class="sts2-shop-item"
+                  disabled={item.sold || run.gold < item.price || run.consumables.length >= maxPouch}
+                  onClick={() => {
+                    sfx.pill();
+                    setMerchantBark('“战中保命奇丹，关键时刻记得拍碎！”');
+                    onBuyConsumable(idx);
+                  }}
+                >
+                  <strong>{item.def.icon} {item.def.name}</strong>
+                  <small>{item.def.description}</small>
+                  <span class="sts2-item-price">
+                    {item.sold ? '已售罄' : run.consumables.length >= maxPouch ? '袋满' : `💎 ${item.price}`}
+                  </span>
+                </button>
+              ))}
+              {shop.materials.map((item, idx) => (
+                <button
+                  key={item.def.id}
+                  type="button"
+                  class="sts2-shop-item"
+                  disabled={item.sold || run.gold < item.price}
+                  onClick={() => {
+                    sfx.coin();
+                    setMerchantBark('“带回洞府丹火一熔，神通威力立涨！”');
+                    onBuyMaterial(idx);
+                  }}
+                >
+                  <strong>❖ {item.def.materialName}</strong>
+                  <small>{item.def.description}</small>
+                  <span class="sts2-item-price">{item.sold ? '已售罄' : `💎 ${item.price}`}</span>
+                </button>
+              ))}
+            </div>
+          </div>
 
-      <div>
-        <h3 style={{ margin: '0 0 8px', color: 'var(--gold)' }}>玉简神通</h3>
-        <div class="hand-grid">
-          {shop.cards.map((item, idx) => (
-            <CardView
-              key={item.def.id}
-              def={item.def}
-              price={item.price}
-              disabled={item.sold || run.gold < item.price}
-              onClick={() => { sfx.coin(); onBuyCard(idx); }}
-            />
-          ))}
+          {/* STS2 标志性：忘尘删牌服务牌 & 秘阁增值服务 */}
+          <div class="sts2-rug-services">
+            <div class="sts2-shelf-label">✂️ 秘阁服务</div>
+            <button
+              type="button"
+              class="sts2-purge-plaque"
+              disabled={shop.purged || run.gold < shop.purgePrice || run.deck.length <= 5}
+              onClick={() => {
+                sfx.click();
+                setPurging(!purging);
+                setMerchantBark('“牌库贵精不贵多，挑一张拖后腿的废牌斩去吧！”');
+              }}
+            >
+              <span class="sts2-purge-ico">✂️</span>
+              <strong>忘尘删牌服务</strong>
+              <small>余 {3 - (shop.purgeCount ?? 0)} 次 · {shop.purged ? '本坊已满' : `💎 ${shop.purgePrice}`}</small>
+            </button>
+            <button
+              type="button"
+              class="sts2-service-btn"
+              disabled={shop.elixirBought || run.gold < shop.elixirPrice}
+              onClick={() => { sfx.pill(); setMerchantBark('“壮魄青灵丹入腹，气血大涨！”'); onBuyElixir(); }}
+            >
+              🍶 壮魄青灵丹 {shop.elixirBought ? '[已购]' : `💎${shop.elixirPrice}`}
+            </button>
+            <button
+              type="button"
+              class="sts2-service-btn"
+              disabled={run.gold < shop.restockPrice}
+              onClick={() => { sfx.coin(); setMerchantBark('“好嘞！马上给道友换一茬压箱底的新货！”'); onRestock(); }}
+            >
+              🔄 刷新全阁货架 💎{shop.restockPrice}
+            </button>
+            <button
+              type="button"
+              class="sts2-service-btn"
+              disabled={shop.treasureForged || tTier >= 3 || run.gold < shop.treasureForgePrice}
+              onClick={() => { sfx.forge(); setMerchantBark('“百造山真火淬炼，法宝更上一层楼！”'); onForgeTreasure(); }}
+            >
+              🔨 淬炼法宝 (+{tTier}/3) {tTier >= 3 ? '[满阶]' : shop.treasureForged ? '[已炼]' : `💎${shop.treasureForgePrice}`}
+            </button>
+            {maxPouch < 4 && (
+              <button
+                type="button"
+                class="sts2-service-btn"
+                disabled={run.gold < shop.pouchExpandPrice}
+                onClick={() => { sfx.coin(); setMerchantBark('“四格乾坤丹符袋，出门在外底气十足！”'); onExpandPouch(); }}
+              >
+                👜 丹符袋扩至 4 格 💎{shop.pouchExpandPrice}
+              </button>
+            )}
+          </div>
         </div>
+
+        {purging && !shop.purged && (
+          <div class="sts2-purge-drawer">
+            <div style={{ fontSize: '13px', marginBottom: '8px', color: 'var(--gold-bright)', fontWeight: 700 }}>
+              ✂️ 点击永久删去一张牌（花费 {shop.purgePrice} 灵石）：
+            </div>
+            <div class="hand-grid">
+              {run.deck.map((inst) => (
+                <CardView
+                  key={inst.uid}
+                  instance={inst}
+                  onClick={() => {
+                    sfx.slash();
+                    onPurgeCard(inst.uid);
+                    setPurging(false);
+                    setMerchantBark('“手起刀落！牌库精简了一分，胜算就多了一成！”');
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </main>
   );

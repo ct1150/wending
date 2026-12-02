@@ -4563,3 +4563,653 @@ button.status-tag {
     font-size: 9.5px;
   }
 }
+
+/* ==========================================================================
+   v19.0.0 《杀戮尖塔 2》战外全流程视觉统一：
+   两段式战利品羊皮卷 + 悬浮发牌台 · 商人红毯坊市五折红标 · 丹火篝火洞府 · 左图右文奇遇卷轴
+   ========================================================================== */
+
+.sts2-scene-wrap {
+  position: relative;
+  width: 100%;
+  min-height: calc(100dvh - 54px);
+  padding: 18px 16px 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background-image:
+    radial-gradient(circle at 50% 35%, rgba(12, 18, 24, 0.42), rgba(5, 8, 12, 0.92) 82%),
+    var(--scene-bg);
+  background-size: cover;
+  background-position: center;
+  border-radius: 12px;
+  overflow-x: hidden;
+}
+
+.sts2-proceed-btn {
+  padding: 10px 24px !important;
+  font-size: 14.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: 1px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+}
+
+/* 1. 战利品两段式羊皮卷清单 + 全屏暗底悬浮三选一发牌台 */
+.sts2-loot-scroll {
+  width: min(560px, 100%);
+  padding: 20px 22px;
+  border-radius: 14px;
+  border: 2px solid rgba(235, 198, 122, 0.62);
+  background: linear-gradient(170deg, rgba(32, 26, 20, 0.94), rgba(16, 14, 14, 0.96));
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.78), inset 0 0 28px rgba(255, 214, 130, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sts2-loot-banner {
+  text-align: center;
+  padding: 8px 14px;
+  border-top: 1px solid rgba(255, 224, 144, 0.55);
+  border-bottom: 1px solid rgba(255, 224, 144, 0.55);
+  background: linear-gradient(90deg, transparent, rgba(72, 52, 24, 0.65) 50%, transparent);
+}
+.sts2-loot-banner span {
+  font-size: 19px;
+  font-weight: 900;
+  color: #ffe8a3;
+  letter-spacing: 1.5px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+}
+.sts2-ascension-note {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 216, 117, 0.6);
+  background: rgba(56, 42, 16, 0.52);
+  color: #fff3cc;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.sts2-loot-summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.sts2-loot-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  background: rgba(18, 24, 30, 0.88);
+  border: 1px solid rgba(255, 224, 142, 0.45);
+  color: #ffe8a3;
+}
+.sts2-loot-pill.hp { border-color: #7ee4a8; color: #b5f8ce; }
+.sts2-loot-pill.key { border-color: #7fe3d6; color: #b8fbf2; }
+.sts2-reward-section h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.sts2-loot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sts2-loot-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(226, 192, 124, 0.45);
+  background: linear-gradient(90deg, rgba(40, 34, 28, 0.92), rgba(22, 24, 30, 0.94));
+  color: #f4ece0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+}
+.sts2-loot-row:hover {
+  transform: translateX(4px);
+  border-color: #ffe599;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 14px rgba(255, 220, 126, 0.28);
+}
+.sts2-loot-row.is-cards {
+  border-color: rgba(128, 224, 255, 0.65);
+  background: linear-gradient(90deg, rgba(24, 46, 58, 0.92), rgba(16, 26, 36, 0.95));
+}
+.sts2-loot-row.is-supreme-drop {
+  border-color: #a8f4ff;
+  box-shadow: 0 0 18px rgba(144, 236, 255, 0.42);
+}
+.sts2-loot-row.is-relic {
+  border-color: rgba(255, 212, 118, 0.72);
+}
+.sts2-loot-icon {
+  font-size: 22px;
+  width: 30px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.sts2-loot-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sts2-loot-text strong {
+  font-size: 14px;
+  color: #fff2cc;
+}
+.sts2-loot-text small {
+  font-size: 11.5px;
+  color: #b7c4c2;
+  line-height: 1.4;
+}
+.sts2-loot-arrow {
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffe388;
+  white-space: nowrap;
+}
+.sts2-loot-empty {
+  text-align: center;
+  padding: 14px;
+  color: var(--green);
+  font-size: 13.5px;
+}
+.sts2-loot-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+/* 全屏暗底悬浮三选一发牌台 */
+.sts2-draft-overlay {
+  background: rgba(4, 7, 11, 0.84) !important;
+  backdrop-filter: blur(6px);
+}
+.sts2-draft-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  max-width: 96vw;
+}
+.sts2-draft-title {
+  font-size: 22px;
+  font-weight: 900;
+  color: #ffe9a3;
+  letter-spacing: 2px;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.95);
+}
+.sts2-draft-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 22px;
+}
+.sts2-draft-card-slot {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sts2-draft-card-slot:hover {
+  transform: translateY(-12px) scale(1.06);
+}
+
+/* 2. 洞府丹庐 · STS2 篝火暖光 + 环绕大圆形抉择徽章 */
+.sts2-campfire-scene {
+  background-image:
+    radial-gradient(circle at 50% 24%, rgba(255, 138, 42, 0.22), rgba(8, 10, 14, 0.93) 68%),
+    var(--scene-bg);
+}
+.sts2-campfire-stage {
+  width: min(920px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.sts2-campfire-header {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.sts2-campfire-header h2 {
+  margin: 0;
+  color: #ffe39b;
+  text-shadow: 0 2px 14px rgba(255, 128, 32, 0.55);
+}
+.sts2-campfire-header p {
+  margin: 0;
+  font-size: 13px;
+  color: #d6ccc0;
+}
+.sts2-campfire-flame {
+  width: 84px;
+  height: 84px;
+  animation: sts2CampFlicker 1.9s ease-in-out infinite alternate;
+}
+.sts2-flame-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 18px rgba(255, 142, 42, 0.72));
+}
+@keyframes sts2CampFlicker {
+  0% { transform: scale(0.96) rotate(-1.5deg); }
+  100% { transform: scale(1.05) rotate(1.5deg); }
+}
+.sts2-dao-bonus-bar {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 216, 117, 0.58);
+  background: rgba(44, 34, 16, 0.72);
+}
+.sts2-dao-bonus-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #ffe599;
+  margin-bottom: 6px;
+}
+.sts2-camp-orbs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+.sts2-camp-orb {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(236, 192, 118, 0.62);
+  background: radial-gradient(circle at 35% 28%, rgba(56, 38, 26, 0.94), rgba(16, 14, 18, 0.96) 80%);
+  color: #fff2cc;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.72);
+  transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s;
+}
+.sts2-camp-orb:hover {
+  transform: translateY(-5px) scale(1.05);
+  border-color: #ffe599;
+  box-shadow: 0 0 24px rgba(255, 174, 66, 0.45), 0 12px 26px rgba(0, 0, 0, 0.78);
+}
+.sts2-camp-orb.is-selected {
+  border-color: #ffe388;
+  box-shadow: 0 0 28px rgba(255, 198, 86, 0.68), inset 0 0 16px rgba(255, 182, 72, 0.25);
+}
+.sts2-camp-orb.is-key {
+  border-color: #7fe3d6;
+}
+.sts2-camp-orb-ico { font-size: 28px; line-height: 1; }
+.sts2-camp-orb strong { font-size: 13px; }
+.sts2-camp-orb small { font-size: 10px; color: #c7bdb0; }
+.sts2-camp-drawer,
+.sts2-camp-done-box {
+  width: 100%;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(232, 194, 122, 0.42);
+  background: rgba(14, 16, 22, 0.88);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+}
+.sts2-camp-done-box {
+  text-align: center;
+}
+.sts2-camp-done-box p {
+  margin: 0 0 14px;
+  color: #ffe599;
+  font-size: 15px;
+}
+
+/* 3. 红尘奇遇 · STS2 左氛围画框 + 右羊皮卷绿红利弊长条 */
+.sts2-event-board {
+  width: min(940px, 100%);
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  gap: 0;
+  border-radius: 14px;
+  border: 2px solid rgba(226, 190, 122, 0.58);
+  background: rgba(18, 16, 18, 0.94);
+  overflow: hidden;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.78);
+}
+.sts2-event-art-frame {
+  position: relative;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px;
+  background-image:
+    linear-gradient(180deg, rgba(10, 14, 20, 0.35), rgba(8, 10, 14, 0.86)),
+    var(--event-bg);
+  background-size: cover;
+  background-position: center;
+  border-right: 1.5px solid rgba(226, 190, 122, 0.42);
+}
+.sts2-event-art-emblem {
+  margin: auto;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 224, 142, 0.68);
+  background: rgba(10, 14, 20, 0.68);
+  color: #ffe8a3;
+  font-size: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 32px rgba(255, 214, 120, 0.35);
+}
+.sts2-event-art-plaque {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(10, 12, 16, 0.82);
+  border: 1px solid rgba(232, 196, 124, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sts2-event-art-plaque small { color: #9ff3e6; font-size: 11px; }
+.sts2-event-art-plaque strong { color: #ffe8a3; font-size: 15px; }
+.sts2-event-scroll {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: linear-gradient(165deg, rgba(30, 25, 21, 0.96), rgba(16, 15, 18, 0.98));
+}
+.sts2-event-scroll h2 {
+  margin: 0;
+  color: #ffe6a0;
+  font-size: 20px;
+}
+.sts2-event-prose {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.8;
+  color: #e4ded2;
+}
+.sts2-event-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.sts2-event-choice {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(212, 180, 118, 0.45);
+  background: rgba(24, 22, 26, 0.92);
+  color: #f4ece0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: transform 0.14s, border-color 0.14s, background 0.14s;
+}
+.sts2-event-choice:hover:not(:disabled) {
+  transform: translateX(4px);
+  border-color: #ffe388;
+  background: rgba(38, 32, 28, 0.96);
+}
+.sts2-event-choice:disabled { opacity: 0.48; cursor: not-allowed; }
+.sts2-event-choice.is-secret {
+  border-color: #ffd875;
+  box-shadow: 0 0 14px rgba(255, 216, 117, 0.25);
+}
+.sts2-ev-ch-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.sts2-ev-ch-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+}
+.sts2-tag-gain { color: #8ff5b8; font-weight: 700; }
+.sts2-tag-cost { color: #ff9c94; }
+.sts2-event-result {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1.5px solid #ffd875;
+  background: rgba(42, 34, 20, 0.65);
+}
+.sts2-event-result p {
+  margin: 0 0 12px;
+  color: #ffe9a3;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* 4. 仙城坊市 · STS2 商人地毯摊位 + 红标五折特惠 + 掌柜气泡 */
+.sts2-shop-header {
+  width: min(1040px, 100%);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.sts2-merchant-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 260px;
+}
+.sts2-merchant-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 2px solid #f0c975;
+  background: radial-gradient(circle at 35% 30%, #4a2420, #1a0d0e);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+.sts2-merchant-bark {
+  padding: 7px 12px;
+  border-radius: 10px 10px 10px 2px;
+  border: 1px solid rgba(242, 202, 122, 0.55);
+  background: rgba(16, 14, 20, 0.92);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sts2-merchant-bark strong { font-size: 12px; color: #ffe388; }
+.sts2-merchant-bark span { font-size: 12.5px; color: #ece5d8; }
+.sts2-shop-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sts2-shop-gold {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid #ffd875;
+  background: rgba(24, 18, 12, 0.9);
+  color: #ffe89e;
+  font-weight: 900;
+  font-size: 14px;
+}
+
+.sts2-shop-rug {
+  width: min(1040px, 100%);
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 3px solid #c99449;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 212, 130, 0.03) 0 12px, transparent 12px 24px),
+    linear-gradient(170deg, rgba(64, 20, 24, 0.94), rgba(34, 12, 18, 0.96));
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.8), inset 0 0 34px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sts2-shop-scene.is-black-market .sts2-shop-rug {
+  border-color: #9e68d8;
+  background:
+    repeating-linear-gradient(45deg, rgba(190, 126, 255, 0.04) 0 12px, transparent 12px 24px),
+    linear-gradient(170deg, rgba(32, 16, 46, 0.95), rgba(14, 10, 22, 0.97));
+}
+.sts2-shelf-label {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #f3d38b;
+  letter-spacing: 0.8px;
+  margin-bottom: 8px;
+}
+.sts2-shop-cards-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+.sts2-shop-card-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.sts2-shop-card-slot.is-sold { opacity: 0.35; }
+.sts2-sale-ribbon {
+  position: absolute;
+  top: -8px;
+  left: -6px;
+  z-index: 8;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #e03131, #ff5c5c);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  transform: rotate(-8deg);
+  box-shadow: 0 4px 12px rgba(224, 49, 49, 0.65);
+  pointer-events: none;
+}
+.sts2-orig-price {
+  font-size: 11px;
+  color: #d6a4a4;
+  text-decoration: line-through;
+}
+.sts2-rug-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 236px;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(236, 198, 122, 0.35);
+}
+.sts2-tray-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+}
+.sts2-shop-item {
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(232, 194, 122, 0.42);
+  background: rgba(16, 12, 16, 0.84);
+  color: #f4ece0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: transform 0.14s, border-color 0.14s;
+}
+.sts2-shop-item:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #ffe388;
+}
+.sts2-shop-item:disabled { opacity: 0.44; cursor: not-allowed; }
+.sts2-shop-item.is-relic { border-color: rgba(255, 214, 118, 0.68); }
+.sts2-shop-item strong { font-size: 13px; color: #ffe8a3; }
+.sts2-shop-item small { font-size: 11px; color: #c4b8b0; line-height: 1.38; flex: 1; }
+.sts2-item-price { font-size: 12px; font-weight: 800; color: #9ff3e6; }
+
+.sts2-rug-services {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.sts2-purge-plaque {
+  padding: 12px;
+  border-radius: 10px;
+  border: 2px solid #f0b868;
+  background: linear-gradient(155deg, rgba(48, 22, 34, 0.94), rgba(20, 12, 18, 0.96));
+  color: #ffe8c2;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  transition: transform 0.14s, box-shadow 0.14s;
+}
+.sts2-purge-plaque:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 0 18px rgba(240, 184, 104, 0.42);
+}
+.sts2-purge-plaque:disabled { opacity: 0.44; cursor: not-allowed; }
+.sts2-purge-ico { font-size: 24px; }
+.sts2-service-btn {
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 194, 122, 0.42);
+  background: rgba(18, 14, 20, 0.86);
+  color: #f0e6d8;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.sts2-service-btn:hover:not(:disabled) { border-color: #ffe388; }
+.sts2-service-btn:disabled { opacity: 0.44; cursor: not-allowed; }
+.sts2-purge-drawer {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 214, 120, 0.55);
+  background: rgba(12, 10, 16, 0.9);
+}
+
+@media (max-width: 820px) {
+  .sts2-event-board {
+    grid-template-columns: 1fr;
+  }
+  .sts2-event-art-frame {
+    min-height: 150px;
+    border-right: none;
+    border-bottom: 1.5px solid rgba(226, 190, 122, 0.42);
+  }
+  .sts2-rug-lower {
+    grid-template-columns: 1fr;
+  }
+  .sts2-camp-orb {
+    width: 92px;
+    height: 92px;
+  }
+}
