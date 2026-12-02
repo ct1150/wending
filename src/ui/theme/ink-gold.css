@@ -3509,3 +3509,206 @@ button.status-tag {
     padding: 4px 12px !important;
   }
 }
+
+/* ==========================================================================
+   v15.1.0 《杀戮尖塔 2》实体卡牌重塑：
+   五大道统厚涂卡身 + 按类型异形画框 + 顶部立体丝带牌名 + 中缝浮雕类型牌 + 扇面可出光环
+   ========================================================================== */
+
+/* 1. 五大道统专属厚涂石纹/漆金卡身底板（与五阶品阶外框和流光自然叠加） */
+.tcg-card.sts2-card {
+  border-width: 2.5px;
+  border-radius: 13px;
+  padding: 6px 7px 7px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 210, 0.25),
+    inset 0 -3px 10px rgba(0, 0, 0, 0.72),
+    0 10px 24px rgba(0, 0, 0, 0.78);
+}
+.tcg-card.sts2-card.lineage-sword {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(112, 184, 240, 0.2), transparent 58%),
+    linear-gradient(175deg, #1b2d42 0%, #111c2b 52%, #0a1019 100%);
+}
+.tcg-card.sts2-card.lineage-demon {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(214, 72, 92, 0.22), transparent 58%),
+    linear-gradient(175deg, #3c1822 0%, #220e15 52%, #13070b 100%);
+}
+.tcg-card.sts2-card.lineage-alchemy {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(86, 198, 134, 0.2), transparent 58%),
+    linear-gradient(175deg, #173428 0%, #0f221b 52%, #08130f 100%);
+}
+.tcg-card.sts2-card.lineage-array {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(218, 166, 92, 0.22), transparent 58%),
+    linear-gradient(175deg, #342718 0%, #20170f 52%, #120d09 100%);
+}
+.tcg-card.sts2-card.lineage-body {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(238, 178, 86, 0.25), transparent 58%),
+    linear-gradient(175deg, #3c2b16 0%, #24190d 52%, #140e07 100%);
+}
+.tcg-card.sts2-card.lineage-neutral {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(214, 200, 170, 0.16), transparent 58%),
+    linear-gradient(175deg, #2b2926 0%, #1c1b19 52%, #11100f 100%);
+}
+/* 仙品鎏金与玄天钻晶在道统底色上叠加强烈神光 */
+.tcg-card.sts2-card.rarity-mythic {
+  border-color: #ffd978;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 232, 152, 0.56),
+    0 0 18px rgba(255, 206, 92, 0.34),
+    0 12px 26px rgba(0, 0, 0, 0.8);
+}
+.tcg-card.sts2-card.rarity-supreme {
+  border-color: #a8f4ff;
+  box-shadow:
+    inset 0 0 0 1.4px rgba(208, 250, 255, 0.78),
+    0 0 24px rgba(134, 232, 255, 0.52),
+    0 12px 28px rgba(176, 128, 255, 0.36);
+}
+
+/* 2. 左上角超大立体雕刻能量宝石球 */
+.tcg-card.sts2-card .tcg-cost-orb {
+  top: -11px;
+  left: -11px;
+  width: 34px;
+  height: 34px;
+  font-size: 15.5px;
+  font-weight: 900;
+  border-width: 2.5px;
+  border-color: #f4d284;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.9);
+  box-shadow:
+    0 0 0 2px rgba(10, 14, 18, 0.92),
+    inset 0 2px 6px rgba(255, 255, 255, 0.52),
+    0 5px 14px rgba(0, 0, 0, 0.82);
+}
+
+/* 3. 顶部居中厚重立体丝带卷轴牌名条（STS2 Banner） */
+.tcg-card.sts2-card .tcg-header {
+  margin: -1px -3px 5px;
+  padding: 3px 6px 3px 22px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(64, 54, 40, 0.94) 0%, rgba(34, 28, 22, 0.96) 100%);
+  border: 1px solid rgba(229, 194, 123, 0.55);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 242, 200, 0.32);
+}
+.tcg-card.sts2-card.rarity-rare .tcg-header {
+  background: linear-gradient(180deg, rgba(32, 74, 114, 0.96) 0%, rgba(18, 42, 68, 0.96) 100%);
+  border-color: rgba(128, 208, 255, 0.72);
+}
+.tcg-card.sts2-card.rarity-mythic .tcg-header {
+  background: linear-gradient(180deg, rgba(124, 86, 26, 0.96) 0%, rgba(72, 48, 14, 0.96) 100%);
+  border-color: rgba(255, 224, 134, 0.86);
+}
+.tcg-card.sts2-card.rarity-supreme .tcg-header {
+  background: linear-gradient(90deg, rgba(38, 108, 136, 0.96) 0%, rgba(92, 54, 138, 0.96) 52%, rgba(46, 114, 142, 0.96) 100%);
+  border-color: rgba(188, 248, 255, 0.92);
+}
+
+/* 4. 按卡牌类型区分 STS2 标志性异形画框轮廓（攻伐双切角 / 守御拱门 / 阵盘圆轮） */
+.tcg-card.sts2-card .tcg-art-frame {
+  border: 2px solid rgba(226, 192, 124, 0.68);
+  box-shadow:
+    inset 0 0 14px rgba(0, 0, 0, 0.72),
+    0 4px 10px rgba(0, 0, 0, 0.58);
+}
+.tcg-card.sts2-card.type-attack .tcg-art-frame,
+.tcg-card.sts2-card.type-forbidden .tcg-art-frame {
+  clip-path: polygon(5% 0%, 95% 0%, 100% 13%, 100% 88%, 94% 100%, 6% 100%, 0% 88%, 0% 13%);
+  border-color: rgba(255, 168, 122, 0.78);
+}
+.tcg-card.sts2-card.type-defense .tcg-art-frame,
+.tcg-card.sts2-card.type-skill .tcg-art-frame {
+  border-radius: 14px 14px 7px 7px;
+  border-color: rgba(132, 206, 242, 0.72);
+}
+.tcg-card.sts2-card.type-array .tcg-art-frame {
+  border-radius: 48% 48% 18% 18% / 28% 28% 16% 16%;
+  border-color: rgba(255, 224, 134, 0.85);
+}
+
+/* 5. 中缝凸起「类型盾形浮雕铭牌」（压在画框底边正中央，极似 STS2 牌中铭牌） */
+.tcg-card.sts2-card .tcg-ribbon {
+  position: relative;
+  z-index: 4;
+  margin: -9px auto 4px;
+  padding: 2px 10px;
+  width: fit-content;
+  max-width: 96%;
+  border-radius: 999px;
+  border: 1.2px solid rgba(232, 198, 130, 0.78);
+  background: linear-gradient(180deg, #322c24 0%, #1b1713 100%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.78);
+  font-size: 10px;
+}
+
+/* 6. 下沉内凹羊皮暗盒描述区（居中排版，高对比度秒读） */
+.tcg-card.sts2-card .tcg-body {
+  background: linear-gradient(180deg, rgba(10, 14, 18, 0.74) 0%, rgba(16, 20, 24, 0.86) 100%);
+  border: 1px solid rgba(214, 182, 120, 0.24);
+  border-radius: 7px;
+  padding: 6px 6px 5px;
+  text-align: center;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.68);
+}
+.tcg-card.sts2-card .tcg-desc {
+  text-align: center;
+  line-height: 1.42;
+}
+
+/* 7. 战斗扇面手牌：STS2 经典可打出青金描边光环 + 紧凑弧形重叠 + 悬停直立放大 */
+.tcg-hand-fan.sts2-fan {
+  gap: 0;
+  padding-top: 18px;
+}
+.tcg-hand-fan.sts2-fan .tcg-card.sts2-card {
+  margin: 0 -6px;
+}
+.tcg-hand-fan.sts2-fan .tcg-card.sts2-card:not(.is-unplayable):not(:disabled) {
+  box-shadow:
+    0 0 0 1.5px rgba(126, 232, 224, 0.52),
+    0 0 16px rgba(96, 212, 210, 0.3),
+    0 12px 24px rgba(0, 0, 0, 0.82);
+}
+.tcg-hand-fan.sts2-fan .tcg-card.sts2-card.resonates:not(.is-unplayable):not(:disabled) {
+  box-shadow:
+    0 0 0 2px #ffe285,
+    0 0 26px rgba(255, 216, 114, 0.68),
+    0 12px 26px rgba(0, 0, 0, 0.85);
+}
+.tcg-hand-fan.sts2-fan .tcg-card.sts2-card.is-selected {
+  transform: translateY(-28px) scale(1.15) rotate(0deg) !important;
+  z-index: 30 !important;
+  box-shadow:
+    0 0 0 2.5px #ffe99e,
+    0 0 32px rgba(255, 224, 128, 0.78),
+    0 18px 34px rgba(0, 0, 0, 0.88) !important;
+}
+
+@media (max-width: 900px) and (orientation: landscape), (max-height: 460px) {
+  .tcg-card.sts2-card .tcg-cost-orb {
+    width: 26px;
+    height: 26px;
+    font-size: 12.5px;
+    top: -8px;
+    left: -8px;
+  }
+  .tcg-card.sts2-card .tcg-ribbon {
+    margin: -7px auto 2px;
+    padding: 1px 6px;
+    font-size: 9px;
+  }
+  .tcg-hand-fan.sts2-fan {
+    padding-top: 8px;
+  }
+  .tcg-hand-fan.sts2-fan .tcg-card.sts2-card {
+    margin: 0 -4px;
+  }
+}

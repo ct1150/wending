@@ -121,7 +121,7 @@ export function CardView({
   return (
     <button
       type="button"
-      class={`tcg-card rarity-${def.rarity} lineage-${def.lineage} ${costClass}${isUpgraded ? ' is-upgraded' : ''}${resonanceHint ? ' resonates' : ''}${selected ? ' is-selected' : ''}${unplayable ? ' is-unplayable' : ''}`}
+      class={`tcg-card sts2-card type-${def.type} rarity-${def.rarity} lineage-${def.lineage} ${costClass}${isUpgraded ? ' is-upgraded' : ''}${resonanceHint ? ' resonates' : ''}${selected ? ' is-selected' : ''}${unplayable ? ' is-unplayable' : ''}`}
       style={fanStyle}
       disabled={disabled}
       onClick={onClick}
