@@ -20,6 +20,7 @@ import {
   SEAL_LABELS,
 } from '../../core/combat-engine';
 import type { ElementTag, RunState } from '../../core/types';
+import { getArenaStageBackdrop } from '../components/ArenaBackdrops';
 import {
   BattleParticleCanvas,
   type ParticleBurstSignal,
@@ -649,12 +650,44 @@ export function BattleArena({
   const selectedGlossary = selectedInst ? extractCardGlossary(selectedInst) : null;
   const selectedEnchant = selectedInst?.enchant ? ENCHANTS[selectedInst.enchant] : null;
   const selectedDmgPreview = selectedInst ? previewCardDamage(run, selectedInst) : null;
+  const stageBackdrop = getArenaStageBackdrop(run.act, worldId);
+  const showTargetArc =
+    Boolean(selectedInst && selectedDef && selectedPlayable && combat.outcome === 'ongoing') &&
+    (selectedDef!.type === 'attack' || selectedDef!.type === 'forbidden' || Boolean(selectedDmgPreview));
 
   return (
-    <main class={`battle-one-screen${!visualPrefs.reducedShake && stageShake ? ' stage-shake' : ''}${!visualPrefs.reducedShake && hitStop ? ' hit-stop' : ''}`}>
-      <section class={`panel duel-arena one-screen-arena world-${worldId}`}>
+    <main
+      class={`battle-one-screen sts2-stage${!visualPrefs.reducedShake && stageShake ? ' stage-shake' : ''}${!visualPrefs.reducedShake && hitStop ? ' hit-stop' : ''}`}
+      style={{ '--stage-bg': `url(${stageBackdrop})` } as Record<string, string>}
+    >
+      <section class={`duel-arena one-screen-arena sts2-arena world-${worldId}`}>
         {/* 60FPS 三界环境灵尘与元素迸射粒子画布（省电模式可关闭，零布局占用） */}
         {!visualPrefs.lowPowerParticles && <BattleParticleCanvas world={worldId} burst={particleBurst} />}
+
+        {/* 杀戮尖塔 2 标志性：选牌指向目标的动态虚线弧箭 */}
+        {showTargetArc && (
+          <svg class="sts2-target-arc" viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <marker id="sts2-arrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M1 1 L11 6 L1 11 L3.5 6 Z" fill={selectedDmgPreview?.willKill ? '#ff6e82' : '#ffe285'} />
+              </marker>
+            </defs>
+            <path
+              d={
+                combat.targetMode === 'minion' && combat.minion
+                  ? 'M 500 410 Q 535 160 660 150'
+                  : 'M 500 410 Q 600 130 785 185'
+              }
+              fill="none"
+              stroke={selectedDmgPreview?.willKill ? '#ff6e82' : '#ffe285'}
+              stroke-width="4"
+              stroke-dasharray="14 10"
+              stroke-linecap="round"
+              marker-end="url(#sts2-arrow)"
+              class="sts2-arc-path"
+            />
+          </svg>
+        )}
 
         {combat.isSandbox && (
           <div class="sandbox-dps-bar">
@@ -997,15 +1030,6 @@ export function BattleArena({
           <div class="qi-and-seals">
             <button
               type="button"
-              class="qi-orb compact-orb"
-              style={{ cursor: 'pointer', fontFamily: 'inherit', color: 'var(--text)' }}
-              onClick={() => openTip(describeStatusTag('qi'))}
-            >
-              <span>{combat.qi}/{combat.maxQi}</span>
-              <small>{worldEnergyName}</small>
-            </button>
-            <button
-              type="button"
               class="seal-bar seal-bar-btn"
               onClick={() =>
                 openTip({
@@ -1244,18 +1268,43 @@ export function BattleArena({
         </div>
       </section>
 
-      {/* 下半屏：单排横滑实体卡牌（单击预览白话注释，再点一次打出） + 右侧法宝与结束回合操作坞 */}
-      <section class="hand-dock">
+      {/* 杀戮尖塔 2 经典三段式操控坞：左下大能量球+抽牌圆徽 | 中间弧形扇面手牌 | 右下金属结束回合+弃牌圆徽+法宝 */}
+      <section class="hand-dock sts2-dock">
+        <aside class="sts2-left-dock">
+          <button
+            type="button"
+            class="sts2-energy-orb"
+            title={`当前 ${worldEnergyName}：${combat.qi}/${combat.maxQi}（点击查看说明）`}
+            onClick={() => openTip(describeStatusTag('qi'))}
+          >
+            <span class="sts2-orb-ring" aria-hidden="true" />
+            <strong class="sts2-orb-val">{combat.qi}/{combat.maxQi}</strong>
+            <small class="sts2-orb-label">{worldEnergyName}</small>
+          </button>
+          <button
+            type="button"
+            class="sts2-pile-orb draw"
+            title="点击检视抽牌堆（已按牌名排序防剧透）"
+            onClick={() => {
+              sfx.click();
+              setInspectPile('draw');
+            }}
+          >
+            <strong>{combat.drawPile.length}</strong>
+            <small>抽牌</small>
+          </button>
+        </aside>
+
         <div class="hand-scroll-zone">
-          <div class="tcg-hand-fan one-row-hand">
+          <div class="tcg-hand-fan one-row-hand sts2-fan">
             {combat.hand.map((inst, i) => {
               const def = getCardDef(inst.defId);
               const playable = canPlayInstance(inst.uid);
               const res = playable ? previewResonance(combat.seals, def.element, Boolean(root.mixedFiveBonus)) : null;
               const mid = (handLen - 1) / 2;
               const offset = i - mid;
-              const deg = Math.max(-7, Math.min(7, offset * 2.1));
-              const drop = Math.abs(offset) * 3;
+              const deg = Math.max(-10, Math.min(10, offset * 2.8));
+              const drop = Math.min(18, offset * offset * 1.65);
               return (
                 <div
                   key={inst.uid}
@@ -1292,89 +1341,85 @@ export function BattleArena({
           </div>
         </div>
 
-        <aside class="action-dock panel">
-          <div class="pile-mini">
-            <button
-              type="button"
-              class="pile-mini-btn"
-              title="点击检视抽牌堆（按牌名排序，不剧透抽牌顺序）"
-              onClick={() => {
-                sfx.click();
-                setInspectPile('draw');
-              }}
-            >
-              抽{combat.drawPile.length}
-            </button>
-            <button
-              type="button"
-              class="pile-mini-btn"
-              title="点击检视弃牌堆"
-              onClick={() => {
-                sfx.click();
-                setInspectPile('discard');
-              }}
-            >
-              弃{combat.discardPile.length}
-            </button>
-            <button
-              type="button"
-              class="pile-mini-btn"
-              title="点击检视本场已消耗的卡牌"
-              onClick={() => {
-                sfx.click();
-                setInspectPile('exhaust');
-              }}
-            >
-              耗{combat.exhaustPile.length}
-            </button>
-          </div>
-          {onRewindTurn && !run.pureMode && (run.rewindsLeft ?? 0) > 0 && run.turnSnapshot && (
-            <button
-              type="button"
-              class="pile-mini-btn rewind-btn"
-              disabled={combat.outcome !== 'ongoing' || enemyTurnBusy || combat.cardsPlayedThisTurn === 0}
-              title="掌天瓶 · 光阴回溯：退回本回合初刚抽完手牌时的状态（纠正出牌顺序或手滑，纯净模式不可用）"
-              onClick={() => {
-                sfx.resonance();
-                setSelectedCardUid(null);
-                onRewindTurn();
-              }}
-            >
-              ⏳ 回溯({run.rewindsLeft})
-            </button>
-          )}
-          {run.treasures.map((tid, tIdx) => {
-            const tDef = TREASURES[tid];
-            if (!tDef) return null;
-            const maxChg = getTreasureEffectiveMaxCharge(run, tDef);
-            const charge = combat.treasureCharges[tid] ?? 0;
-            const ready = charge >= maxChg && combat.outcome === 'ongoing' && !enemyTurnBusy;
-            const keyHint = tIdx === 0 ? 'Q' : tIdx === 1 ? 'W' : '';
-            return (
+        <aside class="action-dock sts2-right-dock">
+          <div class="sts2-right-tools">
+            {run.treasures.map((tid, tIdx) => {
+              const tDef = TREASURES[tid];
+              if (!tDef) return null;
+              const maxChg = getTreasureEffectiveMaxCharge(run, tDef);
+              const charge = combat.treasureCharges[tid] ?? 0;
+              const ready = charge >= maxChg && combat.outcome === 'ongoing' && !enemyTurnBusy;
+              const keyHint = tIdx === 0 ? 'Q' : tIdx === 1 ? 'W' : '';
+              return (
+                <button
+                  key={tid}
+                  type="button"
+                  class={`treasure-btn compact-treasure${ready ? ' ready' : ' is-charging'}`}
+                  title={keyHint ? `快捷键 [${keyHint}]` : undefined}
+                  onClick={() => handleTreasureClick(tid, ready, charge, maxChg)}
+                >
+                  <div>
+                    🏺 {tDef.name.slice(0, 4)}
+                    {(run.treasureTier ?? 0) > 0 ? `+${run.treasureTier}` : ''}
+                  </div>
+                  <small>{ready ? '✦ 祭出' : `${charge}/${maxChg}`}</small>
+                </button>
+              );
+            })}
+            {onRewindTurn && !run.pureMode && (run.rewindsLeft ?? 0) > 0 && run.turnSnapshot && (
               <button
-                key={tid}
                 type="button"
-                class={`treasure-btn compact-treasure${ready ? ' ready' : ' is-charging'}`}
-                title={keyHint ? `快捷键 [${keyHint}]` : undefined}
-                onClick={() => handleTreasureClick(tid, ready, charge, maxChg)}
+                class="pile-mini-btn rewind-btn"
+                disabled={combat.outcome !== 'ongoing' || enemyTurnBusy || combat.cardsPlayedThisTurn === 0}
+                title="快捷键 [R] 掌天瓶 · 光阴回溯至本回合初"
+                onClick={() => {
+                  sfx.resonance();
+                  setSelectedCardUid(null);
+                  onRewindTurn();
+                }}
               >
-                <div>
-                  🏺 {tDef.name.slice(0, 4)}
-                  {(run.treasureTier ?? 0) > 0 ? `+${run.treasureTier}` : ''}
-                </div>
-                <small>{ready ? '✦ 祭出' : `${charge}/${maxChg}`}</small>
+                ⏳ 回溯({run.rewindsLeft})
               </button>
-            );
-          })}
-          <button
-            type="button"
-            class="btn btn-primary end-turn-btn"
-            title="快捷键 [E]"
-            disabled={combat.outcome !== 'ongoing' || enemyTurnBusy}
-            onClick={handleEndTurnClick}
-          >
-            {enemyTurnBusy ? '敌动中' : '结束回合'}
-          </button>
+            )}
+          </div>
+          <div class="sts2-end-row">
+            <button
+              type="button"
+              class="btn btn-primary end-turn-btn sts2-end-turn-btn"
+              title="快捷键 [E]"
+              disabled={combat.outcome !== 'ongoing' || enemyTurnBusy}
+              onClick={handleEndTurnClick}
+            >
+              {enemyTurnBusy ? '敌动中' : '结束回合'}
+            </button>
+            <div class="sts2-discard-col">
+              <button
+                type="button"
+                class="sts2-pile-orb discard"
+                title="点击检视弃牌堆"
+                onClick={() => {
+                  sfx.click();
+                  setInspectPile('discard');
+                }}
+              >
+                <strong>{combat.discardPile.length}</strong>
+                <small>弃牌</small>
+              </button>
+              {combat.exhaustPile.length > 0 && (
+                <button
+                  type="button"
+                  class="pile-mini-btn"
+                  title="点击检视已消耗牌堆"
+                  onClick={() => {
+                    sfx.click();
+                    setInspectPile('exhaust');
+                  }}
+                >
+                  耗{combat.exhaustPile.length}
+                </button>
+              )}
+            </div>
+          </div>
         </aside>
       </section>
 
