@@ -10,6 +10,7 @@ import type {
   CardEffect,
   CardInstance,
   CombatState,
+  CombatTargetId,
   ElementTag,
   EnemyDef,
   EnemyIntent,
@@ -530,14 +531,36 @@ function createEncounterMinion(
     : { id: 'min-immortal-wraith', name: '灰界煞灵', title: '九幽随从', hp, maxHp: hp, block: 12, damage: Math.round(11 * worldMult), applyVuln: 1 };
 }
 
-export function playCardOnTarget(run: RunState, cardUid: string, target?: 'boss' | 'minion'): RunState {
-  const targeted = target && run.combat?.minion && run.combat.minion.hp > 0 ? switchCombatTarget(run, target) : run;
+function createSecondMinion(
+  act: ActNumber,
+  nodeType: MapNodeType,
+  worldMult: number,
+  firstMinion: MinionState | null,
+  rng: SeededRng,
+): MinionState | null {
+  if (!firstMinion) return null;
+  if (nodeType !== 'elite' && nodeType !== 'fury-elite' && nodeType !== 'boss') return null;
+  if (rng.next() >= 0.42) return null;
+  const stage = getStageByAct(act);
+  const hp = Math.round((stage === 1 ? 24 : stage === 2 ? 42 : 64) * worldMult);
+  return rng.next() < 0.5
+    ? { id: 'min2-healer', name: '青木疗伤灵', title: '后排巫祝', hp, maxHp: hp, block: 0, damage: Math.round(4 * worldMult), healBoss: Math.round(8 * worldMult) }
+    : { id: 'min2-drummer', name: '血煞战鼓手', title: '后排增伤', hp, maxHp: hp, block: Math.round(6 * worldMult), damage: Math.round(5 * worldMult), buffBossStr: 1 };
+}
+
+export function playCardOnTarget(run: RunState, cardUid: string, target?: CombatTargetId): RunState {
+  const canTarget =
+    (target === 'minion' && run.combat?.minion && run.combat.minion.hp > 0) ||
+    (target === 'minion2' && run.combat?.minion2 && run.combat.minion2.hp > 0) ||
+    target === 'boss';
+  const targeted = target && canTarget ? switchCombatTarget(run, target) : run;
   return playCard(targeted, cardUid);
 }
 
-export function switchCombatTarget(run: RunState, target: 'boss' | 'minion'): RunState {
+export function switchCombatTarget(run: RunState, target: CombatTargetId): RunState {
   if (!run.combat || run.combat.outcome !== 'ongoing') return run;
   if (target === 'minion' && (!run.combat.minion || run.combat.minion.hp <= 0)) return run;
+  if (target === 'minion2' && (!run.combat.minion2 || run.combat.minion2.hp <= 0)) return run;
   return {
     ...run,
     combat: {
@@ -545,6 +568,70 @@ export function switchCombatTarget(run: RunState, target: 'boss' | 'minion'): Ru
       targetMode: target,
     },
   };
+}
+
+export function resolveCombatChoice(run: RunState, selectedUids: string[]): RunState {
+  if (!run.combat || !run.combat.pendingChoice) return run;
+  const nextRun: RunState = structuredClone(run);
+  const combat = nextRun.combat!;
+  const choice = combat.pendingChoice!;
+  const rng = new SeededRng(nextRun.rngState);
+  const pickedSet = new Set(selectedUids.slice(0, choice.maxSelect));
+
+  if (choice.kind === 'scry') {
+    let discarded = 0;
+    const kept: CardInstance[] = [];
+    for (const c of combat.drawPile) {
+      if (pickedSet.has(c.uid)) {
+        combat.discardPile.push(c);
+        discarded += 1;
+      } else {
+        kept.push(c);
+      }
+    }
+    combat.drawPile = kept;
+    combat.combatLog.unshift(
+      discarded > 0
+        ? `🔮【${choice.sourceCardName} · 预见】洞悉牌堆顶，弃置了 ${discarded} 张冗余神通！`
+        : `🔮【${choice.sourceCardName} · 预见】确认牌堆顶次序，保留全部神通。`,
+    );
+  } else if (choice.kind === 'upgrade-hand') {
+    let upCount = 0;
+    for (const c of combat.hand) {
+      if (pickedSet.has(c.uid) && !c.upgraded) {
+        c.upgraded = true;
+        upCount += 1;
+      }
+    }
+    if (upCount > 0) {
+      combat.combatLog.unshift(`✨【${choice.sourceCardName} · 淬炼】将 ${upCount} 张手牌本场升阶为【+】！`);
+    }
+  } else if (choice.kind === 'exhaust-hand') {
+    let exhCount = 0;
+    const remain: CardInstance[] = [];
+    for (const c of combat.hand) {
+      if (pickedSet.has(c.uid)) {
+        combat.exhaustPile.push(c);
+        exhCount += 1;
+      } else {
+        remain.push(c);
+      }
+    }
+    combat.hand = remain;
+    if (exhCount > 0) {
+      onCardsExhausted(nextRun, combat, exhCount, rng);
+      const b = choice.exhaustBonus;
+      if (b?.gainQi) combat.qi += b.gainQi * exhCount;
+      if (b?.block) addBlockToPlayer(nextRun, combat, b.block * exhCount);
+      if (b?.draw) drawCards(nextRun, combat, b.draw * exhCount, rng);
+      combat.combatLog.unshift(`🔥【${choice.sourceCardName} · 焚牌】炼化 ${exhCount} 张手牌，真元涌动！`);
+    }
+  }
+
+  combat.pendingChoice = null;
+  combat.combatLog = combat.combatLog.slice(0, 14);
+  nextRun.rngState = rng.state;
+  return nextRun;
 }
 
 export function initCombat(
@@ -677,6 +764,9 @@ export function initCombat(
     });
   }
 
+  const firstMinion = createEncounterMinion(run.act, nodeType, enemyDef.id, worldMult, nodeRow, rng);
+  const secondMinion = createSecondMinion(run.act, nodeType, worldMult, firstMinion, rng);
+
   const combat: CombatState = {
     enemy: {
       uid: `foe-${nextUid}`,
@@ -717,8 +807,10 @@ export function initCombat(
     },
     nodeType,
     nodeAnomaly: anomaly,
-    minion: createEncounterMinion(run.act, nodeType, enemyDef.id, worldMult, nodeRow, rng),
+    minion: firstMinion,
+    minion2: secondMinion,
     targetMode: 'boss',
+    pendingChoice: null,
     turnDamageDealt: 0,
     bestTurnDamage: 0,
     turn: 1,
@@ -888,8 +980,13 @@ function recordTurnDamage(combat: CombatState, dealt: number): void {
   combat.bestTurnDamage = Math.max(combat.bestTurnDamage ?? 0, combat.turnDamageDealt);
 }
 
-function damageMinion(combat: CombatState, rawDmg: number, pierce = false): number {
-  const m = combat.minion;
+function damageMinion(
+  combat: CombatState,
+  rawDmg: number,
+  pierce = false,
+  slot: 'minion' | 'minion2' = 'minion',
+): number {
+  const m = slot === 'minion2' ? combat.minion2 : combat.minion;
   if (!m || m.hp <= 0) return 0;
   let dmg = Math.max(1, rawDmg);
   if (!pierce && m.block > 0) {
@@ -902,8 +999,9 @@ function damageMinion(combat: CombatState, rawDmg: number, pierce = false): numb
   recordTurnDamage(combat, actual);
   if (m.hp <= 0) {
     combat.combatLog.unshift(`⚔️ 斩灭护法随从【${m.name}】！锁定自动切回主敌！`);
-    combat.minion = null;
-    combat.targetMode = 'boss';
+    if (slot === 'minion2') combat.minion2 = null;
+    else combat.minion = null;
+    if (combat.targetMode === slot) combat.targetMode = 'boss';
   }
   return actual;
 }
@@ -939,14 +1037,20 @@ function dealDamageToEnemy(
   }
   if (combat.weak > 0) dmg = Math.floor(dmg * 0.75);
 
-  // 群攻 AOE：先同步轰击护法随从，再继续轰击主敌！
+  // 群攻 AOE：先同步轰击所有护法随从，再继续轰击主敌！
   let minionDealt = 0;
   if (isAoe && combat.minion && combat.minion.hp > 0) {
-    minionDealt = damageMinion(combat, dmg, pierce);
+    minionDealt += damageMinion(combat, dmg, pierce, 'minion');
   }
-  // 单体直击且锁定护法随从时，直接集火随从！
+  if (isAoe && combat.minion2 && combat.minion2.hp > 0) {
+    minionDealt += damageMinion(combat, dmg, pierce, 'minion2');
+  }
+  // 单体直击且锁定护法随从时，直接集火对应随从！
   if (!isAoe && isDirectHit && combat.targetMode === 'minion' && combat.minion && combat.minion.hp > 0) {
-    return damageMinion(combat, dmg, pierce);
+    return damageMinion(combat, dmg, pierce, 'minion');
+  }
+  if (!isAoe && isDirectHit && combat.targetMode === 'minion2' && combat.minion2 && combat.minion2.hp > 0) {
+    return damageMinion(combat, dmg, pierce, 'minion2');
   }
 
   if (combat.enemy.vulnerable > 0) dmg = Math.floor(dmg * 1.5);
@@ -1463,6 +1567,52 @@ function applyEffectBundle(
     if (beads > 0) {
       run.maxHp += beads;
       run.hp = Math.min(run.maxHp, run.hp + beads);
+    }
+  }
+
+  // v18.0.0 STS2 深度交互：预见（Scry）/ 自选手牌淬炼升阶 / 自选手牌焚牌炼元
+  if (!opts.isEcho && !combat.pendingChoice && combat.enemy.hp > 0) {
+    if (effect.scry && effect.scry > 0) {
+      if (combat.drawPile.length < effect.scry && combat.discardPile.length > 0) {
+        combat.drawPile = [...combat.drawPile, ...rng.shuffle(combat.discardPile)];
+        combat.discardPile = [];
+      }
+      const peek = combat.drawPile.slice(0, effect.scry);
+      if (peek.length > 0) {
+        combat.pendingChoice = {
+          kind: 'scry',
+          title: `🔮 天机预见 · 窥视牌堆顶 ${peek.length} 张`,
+          subtitle: '点击勾选想要弃置的冗余神通，其余将保留在牌堆顶',
+          minSelect: 0,
+          maxSelect: peek.length,
+          cards: peek,
+          sourceCardName: opts.sourceName,
+        };
+      }
+    } else if (effect.upgradeHandPick && effect.upgradeHandPick > 0) {
+      const cands = combat.hand.filter((c) => !c.upgraded && getCardDef(c.defId).type !== 'curse');
+      if (cands.length > 0) {
+        combat.pendingChoice = {
+          kind: 'upgrade-hand',
+          title: '✨ 灵火淬炼 · 自选手牌升阶',
+          subtitle: '选择 1 张手牌，本场战斗立即升阶为【+】强化版',
+          minSelect: 1,
+          maxSelect: Math.min(effect.upgradeHandPick, cands.length),
+          cards: cands,
+          sourceCardName: opts.sourceName,
+        };
+      }
+    } else if (effect.exhaustHandPick && combat.hand.length > 0) {
+      combat.pendingChoice = {
+        kind: 'exhaust-hand',
+        title: '🔥 焚牌炼元 · 自选手牌消耗',
+        subtitle: '任选 1 张手牌焚毁化灰，立即换取真元与补牌收益（可跳过）',
+        minSelect: 0,
+        maxSelect: 1,
+        cards: [...combat.hand],
+        sourceCardName: opts.sourceName,
+        exhaustBonus: effect.exhaustHandPick,
+      };
     }
   }
 }
@@ -2037,9 +2187,13 @@ export function endPlayerTurn(run: RunState): RunState {
     }
   }
 
-  // 护法随从回合行动（若存活则协同攻击并为主敌施加增益！）
-  if (combat.minion && combat.minion.hp > 0 && combat.enemy.hp > 0 && !combat.isSandbox) {
-    const m = combat.minion;
+  // 护法随从回合行动（支持最多 2 名护法随从 + 1 名主敌 = 3 敌协同！）
+  combat.pendingChoice = null;
+  const activeMinions: Array<{ slot: 'minion' | 'minion2'; m: MinionState }> = [];
+  if (combat.minion && combat.minion.hp > 0) activeMinions.push({ slot: 'minion', m: combat.minion });
+  if (combat.minion2 && combat.minion2.hp > 0) activeMinions.push({ slot: 'minion2', m: combat.minion2 });
+  for (const { slot, m } of activeMinions) {
+    if (combat.enemy.hp <= 0 || combat.isSandbox) break;
     if (m.damage > 0) {
       let md = m.damage;
       if (combat.vulnerable > 0) md = Math.floor(md * 1.5);
@@ -2051,7 +2205,7 @@ export function endPlayerTurn(run: RunState): RunState {
         nextRun.hp = Math.max(0, nextRun.hp - rem);
       }
       if (combat.counterAura > 0) {
-        damageMinion(combat, combat.counterAura, true);
+        damageMinion(combat, combat.counterAura, true, slot);
       }
     }
     if (m.healBoss && combat.enemy.hp > 0) {
@@ -2314,8 +2468,12 @@ export interface CardDamagePreview {
   willKill: boolean;
 }
 
-/** 战中牌佬实时伤害 / 破盾 / 斩杀预演（纯函数，无副作用） */
-export function previewCardDamage(run: RunState, inst: CardInstance): CardDamagePreview | null {
+/** 战中牌佬实时伤害 / 破盾 / 斩杀预演（纯函数，无副作用，支持三目标各自独立血条预扣） */
+export function previewCardDamage(
+  run: RunState,
+  inst: CardInstance,
+  targetOverride?: CombatTargetId,
+): CardDamagePreview | null {
   const combat = run.combat;
   if (!combat || combat.outcome !== 'ongoing') return null;
   const def = getCardDef(inst.defId);
@@ -2323,6 +2481,14 @@ export function previewCardDamage(run: RunState, inst: CardInstance): CardDamage
   const worldMult = getWorldPowerMultiplier(run.act);
   const root = getRootById(run.rootId);
   const enemy = combat.enemy;
+  const resolvedTarget = targetOverride ?? combat.targetMode ?? 'boss';
+  const targetMinion =
+    resolvedTarget === 'minion'
+      ? combat.minion
+      : resolvedTarget === 'minion2'
+        ? combat.minion2
+        : null;
+  const aimMinion = Boolean(!eff.aoe && targetMinion && targetMinion.hp > 0);
 
   let baseDmg = 0;
   let hits = eff.hits ?? 1;
@@ -2358,17 +2524,21 @@ export function previewCardDamage(run: RunState, inst: CardInstance): CardDamage
     (root.elements.includes(def.element as never) ? 10 : 0);
   perHit = Math.round(perHit * (1 + boostPct / 100));
   if (combat.weak > 0) perHit = Math.floor(perHit * 0.75);
-  if (enemy.vulnerable > 0) perHit = Math.floor(perHit * 1.5);
-  if (enemy.phase2WardThisTurn) perHit = Math.max(1, Math.floor(perHit * 0.5));
+  if (!aimMinion && enemy.vulnerable > 0) perHit = Math.floor(perHit * 1.5);
+  if (!aimMinion && enemy.phase2WardThisTurn) perHit = Math.max(1, Math.floor(perHit * 0.5));
   if (inst.enchant === 'double-cast') hits *= 2;
   if (run.supremeLaw === 'supreme-time' && !combat.firstNonExhaustEchoDone && !def.exhaust) {
     hits *= 2;
   }
 
   const totalDamage = Math.max(1, perHit) * Math.max(1, hits);
-  const willBreakShield = !eff.pierce && enemy.block > 0 && totalDamage >= enemy.block;
-  const hpDmg = eff.pierce ? totalDamage : Math.max(0, totalDamage - enemy.block);
-  const willKill = hpDmg >= enemy.hp && !(enemy.tier === 'boss' && !enemy.phase2Triggered && ENEMIES[enemy.defId]?.phase2);
+  const tBlock = aimMinion ? targetMinion!.block : enemy.block;
+  const tHp = aimMinion ? targetMinion!.hp : enemy.hp;
+  const willBreakShield = !eff.pierce && tBlock > 0 && totalDamage >= tBlock;
+  const hpDmg = eff.pierce ? totalDamage : Math.max(0, totalDamage - tBlock);
+  const willKill =
+    hpDmg >= tHp &&
+    (aimMinion || !(enemy.tier === 'boss' && !enemy.phase2Triggered && ENEMIES[enemy.defId]?.phase2));
 
   return { totalDamage, hits: Math.max(1, hits), willBreakShield, willKill };
 }

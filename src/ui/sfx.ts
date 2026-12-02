@@ -1399,6 +1399,59 @@ class AAAXianxiaAudioEngine {
       hits: isAttack || isPoison ? 1 : 0,
     });
   }
+
+  /** 破盾冰晶碎裂声（高Q玻璃晶振泛音 + 清脆碎裂噪） */
+  shieldShatter() {
+    [2240, 2980, 3620, 4450].forEach((f, i) => {
+      this.playBianzhong(this.jitter(f, 0.04), 0.24, {
+        delay: i * 0.024,
+        volume: 0.075,
+        pan: 0.22 + (i - 1.5) * 0.12,
+        hall: 0.42,
+      });
+    });
+    this.noiseSweep({
+      duration: 0.18,
+      white: true,
+      filterType: 'highpass',
+      freqStart: 5200,
+      freqEnd: 2400,
+      volume: 0.14,
+      attack: 0.002,
+      pan: 0.28,
+      hall: 0.35,
+    });
+  }
+
+  /** 消耗牌紫焰化灰焚烧声 */
+  cardExhaust() {
+    this.noiseSweep({
+      duration: 0.28,
+      white: false,
+      filterType: 'bandpass',
+      freqStart: 920,
+      freqEnd: 2800,
+      q: 1.8,
+      volume: 0.12,
+      attack: 0.012,
+      pan: 0.1,
+      hall: 0.48,
+    });
+    this.playBianzhong(392, 0.42, { delay: 0.03, volume: 0.055, hall: 0.65 });
+  }
+
+  /** 能力/阵盘牌融入主角金光共鸣声 */
+  powerAbsorb() {
+    const s = SCALES[this.world];
+    [s[4], s[6], s[8], s[10]].forEach((f, i) => {
+      this.playBianzhong(f, 0.55, {
+        delay: i * 0.045,
+        volume: 0.068,
+        pan: -0.32,
+        hall: 0.72,
+      });
+    });
+  }
 }
 
 const audio = new AAAXianxiaAudioEngine();
@@ -1441,6 +1494,9 @@ export const sfx = {
   victory: () => audio.victory(),
   breakthrough: () => audio.breakthrough(),
   defeat: () => audio.defeat(),
+  shieldShatter: () => audio.shieldShatter(),
+  cardExhaust: () => audio.cardExhaust(),
+  powerAbsorb: () => audio.powerAbsorb(),
   playCardSignature: (params: {
     element: ElementTag;
     type: CardType;

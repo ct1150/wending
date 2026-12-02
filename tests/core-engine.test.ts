@@ -679,4 +679,60 @@ describe('三幕飞升、掌天秘钥与隐藏第四幕斩时间道祖结局', (
     }
     expect(eliteWithMinionCount).toBeGreaterThan(0);
   });
+
+  it('v18.0.0 预见(Scry)/手牌自选淬炼/自选焚牌交互与三敌目标精准打击', async () => {
+    const { playCardOnTarget, previewCardDamage, resolveCombatChoice } = await import('../src/core/combat-engine');
+    const { buildSandboxRun } = await import('../src/ui/screens/SandboxView');
+
+    // 1. 预见（ar-water-mirror）弹出待选牌堆顶，勾选 1 张弃置后准确移入弃牌堆
+    let sb = buildSandboxRun({
+      lineage: 'array',
+      trueSpirit: 'spirit-roc',
+      supremeLaw: 'supreme-time',
+      cardIds: ['ar-water-mirror', 'sw-thunder-sheath', 'sw-slash'],
+      relicIds: [],
+      withMinion: true,
+    });
+    sb.combat!.drawPile = [
+      { uid: 'scry-1', defId: 'sw-slash', upgraded: false },
+      { uid: 'scry-2', defId: 'sw-ward', upgraded: false },
+      { uid: 'scry-3', defId: 'sw-focus', upgraded: false },
+    ];
+    const mirrorUid = sb.combat!.hand.find((c) => c.defId === 'ar-water-mirror')!.uid;
+    sb = playCard(sb, mirrorUid);
+    expect(sb.combat!.pendingChoice?.kind).toBe('scry');
+    expect(sb.combat!.pendingChoice?.cards.length).toBe(3);
+    sb = resolveCombatChoice(sb, ['scry-2']);
+    expect(sb.combat!.pendingChoice).toBeNull();
+    expect(sb.combat!.discardPile.some((c) => c.uid === 'scry-2')).toBe(true);
+    expect(sb.combat!.drawPile.map((c) => c.uid)).toEqual(['scry-1', 'scry-3']);
+
+    // 2. 手牌淬炼（sw-thunder-sheath）弹出手牌自选升阶+
+    const unupgradedSlash = sb.combat!.hand.find((c) => c.defId === 'sw-slash')!;
+    unupgradedSlash.upgraded = false;
+    const sheathUid = sb.combat!.hand.find((c) => c.defId === 'sw-thunder-sheath')!.uid;
+    sb = playCard(sb, sheathUid);
+    expect(sb.combat!.pendingChoice?.kind).toBe('upgrade-hand');
+    const pickUid = sb.combat!.pendingChoice!.cards[0].uid;
+    sb = resolveCombatChoice(sb, [pickUid]);
+    expect(sb.combat!.hand.find((c) => c.uid === pickUid)?.upgraded).toBe(true);
+
+    // 3. 三敌站位（boss + minion + minion2）：拖拽锁定 minion2 精准预演与扣血
+    sb.combat!.minion2 = {
+      id: 'min2-test',
+      name: '青木疗伤灵',
+      title: '后排巫祝',
+      hp: 8,
+      maxHp: 30,
+      block: 0,
+      damage: 4,
+      healBoss: 8,
+    };
+    const slashCard = sb.combat!.hand.find((c) => c.defId === 'sw-slash')!;
+    const prevM2 = previewCardDamage(sb, slashCard, 'minion2');
+    expect(prevM2).not.toBeNull();
+    expect(prevM2!.willKill).toBe(true);
+    sb = playCardOnTarget(sb, slashCard.uid, 'minion2');
+    expect(sb.combat!.minion2).toBeNull();
+  });
 });

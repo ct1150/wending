@@ -4197,3 +4197,369 @@ button.status-tag {
     min-width: 140px;
   }
 }
+
+/* ==========================================================================
+   v18.0.0 《杀戮尖塔 2》终极战斗完全体抛光：
+   角标防重叠 · 邻牌推开让位 · 抽牌/弃牌/消耗/能力物理飞牌 · 血条内嵌预扣斩杀
+   顶栏遗物计数栏 · 悬停连体关键词浮窗 · 破盾/焚牌/融入特效 · 预见/选牌浮层
+   ========================================================================== */
+
+/* 1. 修复 PC 快捷键角标与右上五行标重叠：移至卡牌底部居中极简微标 */
+.sts2-dock .tcg-hotkey-tag {
+  top: auto !important;
+  right: auto !important;
+  left: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+  min-width: 16px;
+  height: 15px;
+  font-size: 9.5px;
+  background: rgba(8, 14, 20, 0.94);
+  border-color: rgba(235, 204, 138, 0.65);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+}
+
+/* 2. 手牌悬停邻牌推开让位 + 错峰入场抽牌动画 */
+.sts2-fan .tcg-card {
+  transform: translateX(var(--fan-spread, 0px)) translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg));
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s, border-color 0.16s !important;
+}
+.sts2-fan .hand-card-swipe-wrap.is-hovered-card .tcg-card:not(.is-unplayable) {
+  transform: translateX(0px) translateY(-28px) rotate(0deg) scale(1.1) !important;
+  z-index: 28;
+}
+.sts2-deal-in .tcg-card {
+  animation: sts2CardDeal 0.26s cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+  animation-delay: calc(var(--deal-idx, 0) * 38ms);
+}
+@keyframes sts2CardDeal {
+  0% { opacity: 0; transform: translate(-220px, 85px) scale(0.45) rotate(-18deg); }
+  100% { opacity: 1; }
+}
+
+/* 3. 物理飞牌演出（弃牌抛物线 / 消耗紫焰化灰 / 能力融入主角金光） */
+.sts2-flying-card {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  z-index: 26;
+  pointer-events: none;
+  padding: 10px 14px;
+  border-radius: 9px;
+  border: 2px solid #f2cf84;
+  background: linear-gradient(160deg, rgba(22, 34, 46, 0.94), rgba(10, 14, 22, 0.96));
+  color: #fff2cc;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.78);
+}
+.sts2-flying-card.kind-discard {
+  animation: sts2FlyDiscard 0.48s cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
+}
+.sts2-flying-card.kind-exhaust {
+  border-color: #d685ff;
+  box-shadow: 0 0 24px rgba(196, 102, 255, 0.85);
+  animation: sts2FlyExhaust 0.54s ease-out forwards;
+}
+.sts2-flying-card.kind-power {
+  border-color: #ffe388;
+  box-shadow: 0 0 26px rgba(255, 222, 126, 0.9);
+  animation: sts2FlyPower 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes sts2FlyDiscard {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(1) rotate(0deg); }
+  45% { opacity: 0.95; transform: translate(110px, -95px) scale(0.75) rotate(14deg); }
+  100% { opacity: 0; transform: translate(380px, 90px) scale(0.22) rotate(32deg); }
+}
+@keyframes sts2FlyExhaust {
+  0% { opacity: 1; transform: translate(-50%, -20px) scale(1.06); filter: brightness(1.3); }
+  55% { opacity: 0.88; transform: translate(-50%, -88px) scale(1.16); filter: hue-rotate(40deg) brightness(1.8) blur(1px); }
+  100% { opacity: 0; transform: translate(-50%, -145px) scale(0.35); filter: brightness(2.5) blur(6px); }
+}
+@keyframes sts2FlyPower {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  50% { opacity: 0.95; transform: translate(-180px, -110px) scale(0.82); }
+  100% { opacity: 0; transform: translate(-310px, -60px) scale(0.2); filter: brightness(2.4); }
+}
+
+/* 4. 破盾碎冰 / 能力融入金环 / 消耗紫焰灰烬特效 */
+.vfx-shatter-burst {
+  position: absolute;
+  right: 18%;
+  top: 38%;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  border: 4px dashed #9ee8ff;
+  box-shadow: 0 0 32px rgba(136, 224, 255, 0.9), inset 0 0 26px rgba(210, 246, 255, 0.7);
+  animation: sts2ShatterPop 0.42s ease-out forwards;
+}
+@keyframes sts2ShatterPop {
+  0% { opacity: 1; transform: scale(0.4) rotate(0deg); }
+  100% { opacity: 0; transform: scale(1.75) rotate(48deg); }
+}
+.vfx-power-absorb {
+  position: absolute;
+  left: 18%;
+  top: 40%;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  border: 3px solid #ffe488;
+  box-shadow: 0 0 36px rgba(255, 222, 120, 0.88);
+  animation: sts2PowerRing 0.48s ease-out forwards;
+}
+@keyframes sts2PowerRing {
+  0% { opacity: 0.95; transform: scale(1.45); }
+  100% { opacity: 0; transform: scale(0.28); }
+}
+.vfx-exhaust-ash {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 130px;
+  height: 130px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(214, 132, 255, 0.72), rgba(74, 24, 98, 0.32) 55%, transparent 72%);
+  animation: sts2AshFade 0.46s ease-out forwards;
+}
+@keyframes sts2AshFade {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.5); }
+  100% { opacity: 0; transform: translate(-50%, -85%) scale(1.65); }
+}
+
+/* 5. STS2 血条内嵌数字 + 实时预扣血斜纹段 + 斩杀跳动高亮 + 敌方重击预警 */
+.sts2-embed-bar {
+  position: relative;
+  height: 18px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible !important;
+}
+.sts2-embed-bar .bar-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  border-radius: 999px;
+}
+.sts2-bar-hp-text {
+  position: relative;
+  z-index: 4;
+  font-size: 11px;
+  font-weight: 900;
+  color: #fffdf5;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98), 0 0 2px #000;
+  letter-spacing: 0.3px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.bar-fill.preview-loss {
+  z-index: 3;
+  border-radius: 0 999px 999px 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 224, 120, 0.92),
+    rgba(255, 224, 120, 0.92) 5px,
+    rgba(255, 84, 84, 0.92) 5px,
+    rgba(255, 84, 84, 0.92) 10px
+  );
+  animation: sts2LossPulse 0.65s ease-in-out infinite alternate;
+}
+@keyframes sts2LossPulse {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+.sts2-embed-bar.is-lethal-bar {
+  border-color: #ff6e82 !important;
+  box-shadow: 0 0 14px rgba(255, 92, 114, 0.85);
+}
+.sts2-kill-skull {
+  display: inline-block;
+  animation: sts2LossPulse 0.5s ease-in-out infinite alternate;
+}
+.sts2-heavy-telegraph .sts2-sprite-img {
+  filter: drop-shadow(0 0 14px rgba(255, 82, 74, 0.72)) drop-shadow(0 10px 12px rgba(0, 0, 0, 0.72));
+}
+
+/* 6. 顶栏下方独立 STS2 遗物（古宝）展示条 + 实时计数角标 */
+.sts2-relic-strip {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  max-width: 38%;
+}
+.sts2-relic-chip {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(236, 198, 122, 0.68);
+  background: radial-gradient(circle at 32% 30%, #2d3d4a, #0e161d 82%);
+  color: #ffe8a6;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+  transition: transform 0.14s, border-color 0.14s;
+}
+.sts2-relic-chip:hover {
+  transform: scale(1.14);
+  border-color: #fff2b8;
+}
+.sts2-relic-chip.is-active {
+  border-color: #8df8e6;
+  box-shadow: 0 0 12px rgba(126, 245, 224, 0.75);
+}
+.sts2-relic-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  padding: 0 3px;
+  min-width: 14px;
+  height: 13px;
+  border-radius: 999px;
+  background: #0d161e;
+  border: 1px solid #ffd875;
+  color: #fff2b8;
+  font-size: 8.5px;
+  font-weight: 900;
+  line-height: 11px;
+  text-align: center;
+}
+
+/* 7. STS2 鼠标悬停手牌侧边连体关键词浮窗 */
+.sts2-hover-keywords {
+  position: fixed;
+  right: 186px;
+  bottom: 204px;
+  z-index: 32;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 210px;
+  pointer-events: none;
+}
+.sts2-kw-card {
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(236, 198, 122, 0.58);
+  background: rgba(10, 16, 22, 0.94);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.75);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sts2-kw-card strong {
+  font-size: 11.5px;
+  color: #ffe599;
+}
+.sts2-kw-card span {
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: #d7e2df;
+}
+@media (max-width: 960px), (hover: none) {
+  .sts2-hover-keywords {
+    display: none;
+  }
+}
+
+/* 8. STS2 预见（Scry）/ 手牌自选淬炼 / 焚牌交互浮层 */
+.sts2-choice-modal {
+  max-width: 680px;
+  width: min(94vw, 680px);
+}
+.sts2-choice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.sts2-choice-head h3 {
+  margin: 0;
+  color: var(--gold-bright);
+  font-size: 17px;
+}
+.sts2-choice-head p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.sts2-choice-count {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 224, 142, 0.55);
+  background: rgba(20, 30, 38, 0.85);
+  color: #ffe9a3;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.sts2-choice-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.sts2-choice-slot {
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.14s;
+}
+.sts2-choice-slot:hover {
+  transform: translateY(-4px);
+}
+.sts2-choice-slot.is-picked {
+  transform: translateY(-8px) scale(1.04);
+}
+.sts2-picked-tag {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  z-index: 6;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #ff6e82;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 900;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+}
+.sts2-choice-actions {
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 900px) and (orientation: landscape), (max-height: 460px) {
+  .sts2-relic-strip {
+    top: 2px;
+    left: 6px;
+    gap: 3px;
+  }
+  .sts2-relic-chip {
+    width: 21px;
+    height: 21px;
+    font-size: 10px;
+  }
+  .sts2-embed-bar {
+    height: 14px !important;
+  }
+  .sts2-bar-hp-text {
+    font-size: 9.5px;
+  }
+}

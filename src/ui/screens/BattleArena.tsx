@@ -6,7 +6,7 @@ import {
 } from '../../content/glossary';
 import { getRootById, getWorldByAct, LINEAGES, WORLD_INFO } from '../../content/lineages';
 import { getEnemyBark } from '../../content/story';
-import { ENCHANTS, TREASURES } from '../../content/treasures';
+import { ENCHANTS, RELICS, TREASURES } from '../../content/treasures';
 import {
   getCardCost,
   getCardDef,
@@ -19,7 +19,7 @@ import {
   previewResonance,
   SEAL_LABELS,
 } from '../../core/combat-engine';
-import type { ElementTag, RunState } from '../../core/types';
+import type { CombatTargetId, ElementTag, RunState } from '../../core/types';
 import { getArenaStageBackdrop } from '../components/ArenaBackdrops';
 import {
   BattleParticleCanvas,
@@ -40,7 +40,19 @@ interface FloatText {
 
 interface ActiveVfx {
   id: number;
-  kind: 'slash' | 'thunder' | 'fire' | 'water' | 'earth' | 'poison' | 'shield' | 'sha' | 'enemy-hit';
+  kind:
+    | 'slash'
+    | 'thunder'
+    | 'fire'
+    | 'water'
+    | 'earth'
+    | 'poison'
+    | 'shield'
+    | 'sha'
+    | 'enemy-hit'
+    | 'shatter'
+    | 'power-absorb'
+    | 'exhaust-ash';
 }
 
 interface ActiveTip {
@@ -52,11 +64,12 @@ interface ActiveTip {
 interface BattleArenaProps {
   run: RunState;
   fastPlay?: boolean;
-  onPlayCard: (cardUid: string, target?: 'boss' | 'minion') => void;
+  onPlayCard: (cardUid: string, target?: CombatTargetId) => void;
   onActivateTreasure: (treasureId: string) => void;
   onEndTurn: () => void;
   onRewindTurn?: () => void;
-  onSwitchTarget?: (target: 'boss' | 'minion') => void;
+  onSwitchTarget?: (target: CombatTargetId) => void;
+  onResolveChoice?: (selectedUids: string[]) => void;
   onClaimVictory: () => void;
   onAcceptDefeat: () => void;
 }
@@ -69,6 +82,7 @@ export function BattleArena({
   onEndTurn,
   onRewindTurn,
   onSwitchTarget,
+  onResolveChoice,
   onClaimVictory,
   onAcceptDefeat,
 }: BattleArenaProps) {
@@ -108,10 +122,18 @@ export function BattleArena({
     startY: number;
     curX: number;
     curY: number;
-    hoverTarget: 'boss' | 'minion' | null;
+    hoverTarget: CombatTargetId | null;
   } | null>(null);
+  const [hoveredCardIdx, setHoveredCardIdx] = useState<number | null>(null);
+  const [flyingCard, setFlyingCard] = useState<{
+    id: number;
+    name: string;
+    kind: 'discard' | 'exhaust' | 'power';
+  } | null>(null);
+  const [choicePicked, setChoicePicked] = useState<string[]>([]);
   const bossHitRef = useRef<HTMLDivElement | null>(null);
   const minionHitRef = useRef<HTMLButtonElement | null>(null);
+  const minion2HitRef = useRef<HTMLButtonElement | null>(null);
   const pointerDownRef = useRef<{ uid: string; isTargeted: boolean; startX: number; startY: number; playable: boolean } | null>(null);
   const suppressNextClickRef = useRef(false);
   const visualPrefs = getVisualPrefs();
@@ -266,6 +288,10 @@ export function BattleArena({
       pushFloat('player', `🛡 +${combat.block - prev.pBlock}`, 'shield');
     }
   }, [enemy.defId, run.hp, combat.block, enemy.hp, enemy.block, enemy.poison, combat.turn]);
+
+  useEffect(() => {
+    setChoicePicked([]);
+  }, [combat.pendingChoice?.kind, combat.pendingChoice?.sourceCardName, combat.turn]);
 
   useEffect(() => {
     if (combat.outcome !== 'ongoing') return;
@@ -427,7 +453,7 @@ export function BattleArena({
     return combat.qi >= cost;
   };
 
-  const executePlayCard = (uid: string, targetOverride?: 'boss' | 'minion') => {
+  const executePlayCard = (uid: string, targetOverride?: CombatTargetId) => {
     if (!canPlayInstance(uid)) return;
     const inst = combat.hand.find((c) => c.uid === uid);
     if (!inst) return;
@@ -455,7 +481,20 @@ export function BattleArena({
     });
 
     setSelectedCardUid(null);
+    setHoveredCardIdx(null);
     setActiveTip(null);
+    const flyKind: 'discard' | 'exhaust' | 'power' =
+      def.type === 'array' ? 'power' : def.exhaust ? 'exhaust' : 'discard';
+    const flyId = ++vfxIdRef.current;
+    setFlyingCard({ id: flyId, name: getCardDisplayName(inst), kind: flyKind });
+    setTimeout(() => setFlyingCard((cur) => (cur?.id === flyId ? null : cur)), 560);
+    if (flyKind === 'exhaust') {
+      sfx.cardExhaust();
+      triggerVfx('exhaust-ash');
+    } else if (flyKind === 'power') {
+      sfx.powerAbsorb();
+      triggerVfx('power-absorb');
+    }
     triggerEffectVisuals(
       def.element,
       def.type === 'attack' || def.type === 'forbidden' || Boolean(eff.damage || eff.damagePerBlock || eff.detonateAllArrays),
@@ -596,8 +635,9 @@ export function BattleArena({
       const dy = pd.startY - e.clientY;
       const dist = Math.hypot(e.clientX - pd.startX, dy);
       if (dist > 18 && dy > 16) {
-        let hoverTarget: 'boss' | 'minion' | null = null;
+        let hoverTarget: CombatTargetId | null = null;
         if (hitRect(minionHitRef.current, e.clientX, e.clientY, 16)) hoverTarget = 'minion';
+        else if (hitRect(minion2HitRef.current, e.clientX, e.clientY, 16)) hoverTarget = 'minion2';
         else if (hitRect(bossHitRef.current, e.clientX, e.clientY, 22)) hoverTarget = 'boss';
         setDragPlay({
           uid: pd.uid,
@@ -617,8 +657,9 @@ export function BattleArena({
       const dy = pd.startY - e.clientY;
       const inStage = e.clientY < window.innerHeight * 0.68;
       if (pd.playable && dy > 36 && inStage) {
-        let target: 'boss' | 'minion' | undefined;
+        let target: CombatTargetId | undefined;
         if (hitRect(minionHitRef.current, e.clientX, e.clientY, 16)) target = 'minion';
+        else if (hitRect(minion2HitRef.current, e.clientX, e.clientY, 16)) target = 'minion2';
         else if (hitRect(bossHitRef.current, e.clientX, e.clientY, 22)) target = 'boss';
         suppressNextClickRef.current = true;
         setDragPlay(null);
@@ -735,6 +776,33 @@ export function BattleArena({
   const selectedGlossary = selectedInst ? extractCardGlossary(selectedInst) : null;
   const selectedEnchant = selectedInst?.enchant ? ENCHANTS[selectedInst.enchant] : null;
   const selectedDmgPreview = selectedInst ? previewCardDamage(run, selectedInst) : null;
+  const hoverInst =
+    hoveredCardIdx !== null && hoveredCardIdx >= 0 && hoveredCardIdx < combat.hand.length
+      ? combat.hand[hoveredCardIdx]
+      : null;
+  const hoverGlossary = hoverInst && !dragPlay && !selectedCardUid ? extractCardGlossary(hoverInst) : null;
+  const aimInst =
+    (dragPlay ? combat.hand.find((c) => c.uid === dragPlay.uid) ?? null : null) ??
+    hoverInst ??
+    selectedInst;
+  const aimEff = aimInst ? getCardEffect(aimInst) : null;
+  const aimTarget: CombatTargetId = dragPlay?.hoverTarget ?? combat.targetMode ?? 'boss';
+  const bossPreview =
+    aimInst && (aimEff?.aoe || aimTarget === 'boss')
+      ? previewCardDamage(run, aimInst, 'boss')
+      : null;
+  const minionPreview =
+    aimInst && combat.minion && combat.minion.hp > 0 && (aimEff?.aoe || aimTarget === 'minion')
+      ? previewCardDamage(run, aimInst, 'minion')
+      : null;
+  const minion2Preview =
+    aimInst && combat.minion2 && combat.minion2.hp > 0 && (aimEff?.aoe || aimTarget === 'minion2')
+      ? previewCardDamage(run, aimInst, 'minion2')
+      : null;
+  const bossLossPct = bossPreview
+    ? Math.min(enemyHpPct, Math.round((Math.max(0, bossPreview.totalDamage - (aimEff?.pierce ? 0 : enemy.block)) / enemy.maxHp) * 100))
+    : 0;
+  const bossRemainPct = Math.max(0, enemyHpPct - bossLossPct);
   const stageBackdrop = getArenaStageBackdrop(run.act, worldId);
   const showTargetArc =
     Boolean(selectedInst && selectedDef && selectedPlayable && combat.outcome === 'ongoing') &&
@@ -748,6 +816,46 @@ export function BattleArena({
       <section class={`duel-arena one-screen-arena sts2-arena world-${worldId}`}>
         {/* 60FPS 三界环境灵尘与元素迸射粒子画布（省电模式可关闭，零布局占用） */}
         {!visualPrefs.lowPowerParticles && <BattleParticleCanvas world={worldId} burst={particleBurst} />}
+
+        {/* 杀戮尖塔 2 顶栏下方独立遗物（古宝）展示条：带实时触发计数角标与点击详情 */}
+        {run.relics.length > 0 && (
+          <div class="sts2-relic-strip" aria-label="持有古宝遗物">
+            {run.relics.map((rid) => {
+              const rDef = RELICS[rid];
+              if (!rDef) return null;
+              let counter: string | null = null;
+              if (rDef.hook === 'fifth-card-echo') counter = `${Math.min(5, combat.cardsPlayedThisTurn)}/5`;
+              else if (rDef.hook === 'sword-cascade') counter = `${combat.cardsPlayedThisTurn % 3}/3`;
+              else if (rDef.hook === 'dead-branch') counter = `${combat.deadBranchCountThisTurn ?? 0}/2`;
+              else if (rDef.hook === 'first-atk-bonus') counter = (combat.attacksPlayedThisTurn ?? 0) === 0 ? '✦' : '✓';
+              else if (rDef.hook === 'opening-tempest') counter = combat.turn === 1 ? '✦' : null;
+              return (
+                <button
+                  key={rid}
+                  type="button"
+                  class={`sts2-relic-chip${counter === '✦' || counter === '5/5' ? ' is-active' : ''}`}
+                  title={`${rDef.name}：${rDef.description}`}
+                  onClick={() =>
+                    openTip({
+                      title: `🏺 古宝遗物 · ${rDef.name}`,
+                      body: rDef.description,
+                    })
+                  }
+                >
+                  <span class="sts2-relic-icon">{rDef.name.slice(0, 1)}</span>
+                  {counter && <span class="sts2-relic-badge">{counter}</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* 物理飞牌演出：弃牌弧线 / 消耗紫焰灰烬 / 能力融入主角金光 */}
+        {flyingCard && (
+          <div key={flyingCard.id} class={`sts2-flying-card kind-${flyingCard.kind}`} aria-hidden="true">
+            <span>{flyingCard.name}</span>
+          </div>
+        )}
 
         {/* 杀戮尖塔 2 回合切换水墨横幅 */}
         {turnBanner && combat.outcome === 'ongoing' && (
@@ -936,6 +1044,9 @@ export function BattleArena({
             )}
             {vfx.kind === 'shield' && <div class="vfx-shield-ring" />}
             {vfx.kind === 'enemy-hit' && <div class="vfx-enemy-slash" />}
+            {vfx.kind === 'shatter' && <div class="vfx-shatter-burst" />}
+            {vfx.kind === 'power-absorb' && <div class="vfx-power-absorb" />}
+            {vfx.kind === 'exhaust-ash' && <div class="vfx-exhaust-ash" />}
           </div>
         )}
 
@@ -1033,21 +1144,21 @@ export function BattleArena({
               <strong>{run.name}</strong>
               <small>{lineage.sect}</small>
             </div>
-            <div class={`bar-track${combat.block > 0 ? ' has-shield-bar' : ''}`}>
-              {combat.block > 0 && <span class="sts2-bar-shield-badge">🛡{combat.block}</span>}
+            <div
+              class={`bar-track sts2-embed-bar${combat.block > 0 ? ' has-shield-bar' : ''}`}
+              onClick={() => openTip(describeStatusTag('player-block', combat.block))}
+              style={{ cursor: 'pointer' }}
+            >
+              {combat.block > 0 && (
+                <span class="sts2-bar-shield-badge">
+                  🛡{combat.block}{combat.retainBlockThisTurn ? '留' : ''}
+                </span>
+              )}
               <div class="bar-fill ghost" style={{ width: `${playerGhostPct}%` }} />
               <div class="bar-fill hp" style={{ width: `${playerHpPct}%` }} />
-            </div>
-            <div class="fighter-hp-line">
-              <span>❤ {run.hp}/{run.maxHp}</span>
-              <button
-                type="button"
-                class="inline-stat-btn"
-                style={{ color: '#8fd2ff' }}
-                onClick={() => openTip(describeStatusTag('player-block', combat.block))}
-              >
-                🛡 {combat.block}{combat.retainBlockThisTurn ? '(留)' : ''}
-              </button>
+              <span class="sts2-bar-hp-text">
+                {run.hp}/{run.maxHp}
+              </span>
             </div>
             <div class="status-row">
               {combat.swordIntent > 0 && (
@@ -1227,7 +1338,7 @@ export function BattleArena({
             </button>
           )}
 
-          <div class={`sts2-enemy-formation${combat.minion && combat.minion.hp > 0 ? ' has-minion' : ''}`}>
+            <div class="sts2-enemy-formation">
             {combat.minion && combat.minion.hp > 0 && combat.outcome === 'ongoing' && (
               <button
                 ref={minionHitRef}
@@ -1237,9 +1348,12 @@ export function BattleArena({
                   sfx.cardSelect();
                   onSwitchTarget?.(combat.targetMode === 'minion' ? 'boss' : 'minion');
                 }}
-                title="轻触切换锁定护法随从 / 主敌（群攻卡可同时轰击两者）"
+                title="轻触切换锁定护法随从 / 主敌（群攻卡可同时轰击全部敌人）"
               >
-                <div class="sts2-minion-intent">⚔️{combat.minion.damage}</div>
+                <div class="sts2-minion-intent">
+                  ⚔️{combat.minion.damage}
+                  {minionPreview?.willKill ? <span class="sts2-kill-skull"> 💀</span> : null}
+                </div>
                 <MinionSprite name={combat.minion.name} hasBlock={combat.minion.block > 0} />
                 <div class="sts2-minion-plate">
                   <div class="minion-head">
@@ -1257,7 +1371,7 @@ export function BattleArena({
                         if (m.applyVuln) perks.push(`对你施加 ${m.applyVuln} 层破绽`);
                         openTip({
                           title: `👹 护法随从 · ${m.name}`,
-                          body: `${perks.join('，')}。拖牌瞄准或点击即可锁定集火先清，群攻神通可同时轰击主敌与护法！`,
+                          body: `${perks.join('，')}。拖牌瞄准或点击即可锁定集火先清，群攻神通可同时轰击全部敌人！`,
                         });
                       }}
                     >
@@ -1268,8 +1382,39 @@ export function BattleArena({
                     <div style={{ width: `${Math.max(4, Math.round((combat.minion.hp / combat.minion.maxHp) * 100))}%` }} />
                   </div>
                   <div class="minion-meta">
-                    ❤{combat.minion.hp}/{combat.minion.maxHp}
+                    {combat.minion.hp}/{combat.minion.maxHp}
                     {combat.minion.block > 0 ? ` 🛡${combat.minion.block}` : ''}
+                  </div>
+                </div>
+              </button>
+            )}
+
+            {combat.minion2 && combat.minion2.hp > 0 && combat.outcome === 'ongoing' && (
+              <button
+                ref={minion2HitRef}
+                type="button"
+                class={`sts2-minion-unit is-backline${combat.targetMode === 'minion2' ? ' is-targeted' : ''}${dragPlay?.hoverTarget === 'minion2' ? ' sts2-reticle-hit' : ''}`}
+                onClick={() => {
+                  sfx.cardSelect();
+                  onSwitchTarget?.(combat.targetMode === 'minion2' ? 'boss' : 'minion2');
+                }}
+                title="轻触或拖牌瞄准锁定后排护法（群攻卡可同时轰击全部 3 敌）"
+              >
+                <div class="sts2-minion-intent">
+                  {combat.minion2.healBoss ? `💚+${combat.minion2.healBoss}` : `🔥+攻`} · ⚔️{combat.minion2.damage}
+                  {minion2Preview?.willKill ? <span class="sts2-kill-skull"> 💀</span> : null}
+                </div>
+                <MinionSprite name={combat.minion2.name} hasBlock={combat.minion2.block > 0} />
+                <div class="sts2-minion-plate">
+                  <div class="minion-head">
+                    <strong>{combat.minion2.name}</strong>
+                  </div>
+                  <div class="minion-hp-bar">
+                    <div style={{ width: `${Math.max(4, Math.round((combat.minion2.hp / combat.minion2.maxHp) * 100))}%` }} />
+                  </div>
+                  <div class="minion-meta">
+                    {combat.minion2.hp}/{combat.minion2.maxHp}
+                    {combat.minion2.block > 0 ? ` 🛡${combat.minion2.block}` : ''}
                   </div>
                 </div>
               </button>
@@ -1278,9 +1423,9 @@ export function BattleArena({
             <div class="sts2-main-enemy-unit">
               <div
                 ref={bossHitRef}
-                class={`portrait-wrap${combat.minion && combat.targetMode !== 'minion' ? ' boss-targeted' : ''}${dragPlay?.hoverTarget === 'boss' ? ' sts2-reticle-hit' : ''}`}
+                class={`portrait-wrap${(combat.minion || combat.minion2) && combat.targetMode === 'boss' ? ' boss-targeted' : ''}${dragPlay?.hoverTarget === 'boss' ? ' sts2-reticle-hit' : ''}${intent && intentDamage >= 18 ? ' sts2-heavy-telegraph' : ''}`}
                 onClick={() => {
-                  if (combat.minion && combat.targetMode === 'minion') {
+                  if ((combat.minion || combat.minion2) && combat.targetMode !== 'boss') {
                     sfx.cardSelect();
                     onSwitchTarget?.('boss');
                   }
@@ -1299,40 +1444,40 @@ export function BattleArena({
               </div>
 
               <div class="fighter-plate">
-            <div class="fighter-name">
-              <strong>{enemy.name}</strong>
-              {enemy.trait ? (
-                <button
-                  type="button"
-                  class="inline-stat-btn"
-                  style={{ color: '#ffb88c', fontSize: '11px' }}
-                  onClick={() => openTip(describeStatusTag('trait', undefined, enemy.trait))}
+                <div class="fighter-name">
+                  <strong>{enemy.name}</strong>
+                  {enemy.trait ? (
+                    <button
+                      type="button"
+                      class="inline-stat-btn"
+                      style={{ color: '#ffb88c', fontSize: '11px' }}
+                      onClick={() => openTip(describeStatusTag('trait', undefined, enemy.trait))}
+                    >
+                      ⚖{enemy.trait.name}
+                    </button>
+                  ) : (
+                    <small>{enemy.title.slice(0, 8)}</small>
+                  )}
+                </div>
+                <div
+                  class={`bar-track sts2-embed-bar${enemy.block > 0 ? ' has-shield-bar' : ''}${bossPreview?.willKill ? ' is-lethal-bar' : ''}`}
+                  onClick={() => enemy.block > 0 && openTip(describeStatusTag('enemy-block', enemy.block))}
                 >
-                  ⚖{enemy.trait.name}
-                </button>
-              ) : (
-                <small>{enemy.title.slice(0, 8)}</small>
-              )}
-            </div>
-            <div class={`bar-track${enemy.block > 0 ? ' has-shield-bar' : ''}`}>
-              {enemy.block > 0 && <span class="sts2-bar-shield-badge">🛡{enemy.block}</span>}
-              <div class="bar-fill ghost" style={{ width: `${enemyGhostPct}%` }} />
-              <div class="bar-fill hp" style={{ width: `${enemyHpPct}%` }} />
-            </div>
-            <div class="fighter-hp-line">
-              <span>❤ {enemy.hp}/{enemy.maxHp}</span>
-              {enemy.block > 0 && (
-                <button
-                  type="button"
-                  class="inline-stat-btn"
-                  style={{ color: '#8fd2ff' }}
-                  onClick={() => openTip(describeStatusTag('enemy-block', enemy.block))}
-                >
-                  🛡 {enemy.block}
-                </button>
-              )}
-            </div>
-            <div class="status-row">
+                  {enemy.block > 0 && <span class="sts2-bar-shield-badge">🛡{enemy.block}</span>}
+                  <div class="bar-fill ghost" style={{ width: `${enemyGhostPct}%` }} />
+                  <div class="bar-fill hp" style={{ width: `${bossLossPct > 0 ? bossRemainPct : enemyHpPct}%` }} />
+                  {bossLossPct > 0 && (
+                    <div
+                      class="bar-fill preview-loss"
+                      style={{ left: `${bossRemainPct}%`, width: `${bossLossPct}%` }}
+                    />
+                  )}
+                  <span class="sts2-bar-hp-text">
+                    {enemy.hp}/{enemy.maxHp}
+                    {bossPreview?.willKill ? ' 💀斩杀!' : bossPreview ? ` (-${bossPreview.totalDamage})` : ''}
+                  </span>
+                </div>
+                <div class="status-row">
               {enemy.trait && (
                 <button
                   type="button"
@@ -1413,7 +1558,19 @@ export function BattleArena({
         </aside>
 
         <div class="hand-scroll-zone">
-          <div class="tcg-hand-fan one-row-hand sts2-fan">
+          {/* STS2 鼠标悬停手牌侧边连体关键词浮窗（零点击即看懂所有词条！） */}
+          {hoverGlossary && hoverGlossary.entries.length > 0 && (
+            <div class="sts2-hover-keywords" aria-hidden="true">
+              {hoverGlossary.entries.slice(0, 3).map((g) => (
+                <div key={g.plainTitle} class="sts2-kw-card">
+                  <strong>{g.plainTitle}</strong>
+                  <span>{g.desc}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div class="tcg-hand-fan one-row-hand sts2-fan" onMouseLeave={() => setHoveredCardIdx(null)}>
             {combat.hand.map((inst, i) => {
               const def = getCardDef(inst.defId);
               const playable = canPlayInstance(inst.uid);
@@ -1422,6 +1579,13 @@ export function BattleArena({
               const offset = i - mid;
               const deg = Math.max(-10, Math.min(10, offset * 2.8));
               const drop = Math.min(18, offset * offset * 1.65);
+              // STS2 邻牌自动推开让位计算
+              const spreadX =
+                hoveredCardIdx === null || hoveredCardIdx === i
+                  ? 0
+                  : i < hoveredCardIdx
+                    ? -Math.max(10, 26 - (hoveredCardIdx - i) * 6)
+                    : Math.max(10, 26 - (i - hoveredCardIdx) * 6);
               const isTargetedCard =
                 def.type === 'attack' ||
                 def.type === 'forbidden' ||
@@ -1429,7 +1593,9 @@ export function BattleArena({
               return (
                 <div
                   key={inst.uid}
-                  class={`hand-card-swipe-wrap${dragPlay?.uid === inst.uid ? ' is-dragging-card' : ''}`}
+                  class={`hand-card-swipe-wrap sts2-deal-in${dragPlay?.uid === inst.uid ? ' is-dragging-card' : ''}${hoveredCardIdx === i ? ' is-hovered-card' : ''}`}
+                  style={{ '--deal-idx': String(i), '--fan-spread': `${spreadX}px` } as Record<string, string>}
+                  onMouseEnter={() => setHoveredCardIdx(i)}
                   onPointerDown={(e) => {
                     if (e.button === 2) return;
                     pointerDownRef.current = {
@@ -1448,7 +1614,11 @@ export function BattleArena({
                     unplayable={!playable}
                     selected={selectedCardUid === inst.uid || dragPlay?.uid === inst.uid}
                     resonanceHint={res ? `${res.name.split(' · ')[0]}·${res.detail.slice(0, 14)}` : null}
-                    fanStyle={{ '--fan-rot': `${deg}deg`, '--fan-y': `${drop}px` }}
+                    fanStyle={{
+                      '--fan-rot': `${deg}deg`,
+                      '--fan-y': `${drop}px`,
+                      '--fan-spread': `${spreadX}px`,
+                    }}
                     onClick={() => handleCardTap(inst.uid)}
                   />
                 </div>
@@ -1538,6 +1708,70 @@ export function BattleArena({
           </div>
         </aside>
       </section>
+
+      {combat.pendingChoice && combat.outcome === 'ongoing' && (
+        <div class="modal-backdrop sts2-choice-backdrop">
+          <div class="panel modal-box sts2-choice-modal">
+            <div class="sts2-choice-head">
+              <div>
+                <h3>{combat.pendingChoice.title}</h3>
+                <p>{combat.pendingChoice.subtitle}</p>
+              </div>
+              <span class="sts2-choice-count">
+                已选 {choicePicked.length} / {combat.pendingChoice.maxSelect}
+              </span>
+            </div>
+            <div class="sts2-choice-cards">
+              {combat.pendingChoice.cards.map((c) => {
+                const picked = choicePicked.includes(c.uid);
+                return (
+                  <div
+                    key={c.uid}
+                    class={`sts2-choice-slot${picked ? ' is-picked' : ''}`}
+                    onClick={() => {
+                      sfx.cardSelect();
+                      setChoicePicked((prev) => {
+                        if (prev.includes(c.uid)) return prev.filter((id) => id !== c.uid);
+                        if (prev.length >= combat.pendingChoice!.maxSelect) {
+                          return [...prev.slice(1), c.uid];
+                        }
+                        return [...prev, c.uid];
+                      });
+                    }}
+                  >
+                    <CardView instance={c} run={run} selected={picked} />
+                    {picked && (
+                      <span class="sts2-picked-tag">
+                        {combat.pendingChoice!.kind === 'scry'
+                          ? '弃置'
+                          : combat.pendingChoice!.kind === 'upgrade-hand'
+                            ? '升阶+'
+                            : '焚毁'}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <div class="sts2-choice-actions">
+              <button
+                type="button"
+                class="btn btn-primary"
+                disabled={choicePicked.length < combat.pendingChoice.minSelect}
+                onClick={() => {
+                  sfx.click();
+                  onResolveChoice?.(choicePicked);
+                  setChoicePicked([]);
+                }}
+              >
+                {choicePicked.length === 0 && combat.pendingChoice.minSelect === 0
+                  ? '全部保留 / 跳过'
+                  : `确认选择（${choicePicked.length} 张）`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {inspectPile && (
         <div class="modal-backdrop" onClick={() => setInspectPile(null)}>

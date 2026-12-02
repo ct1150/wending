@@ -53,9 +53,9 @@ export const CARDS: Record<string, CardDef> = {
   'sw-thunder-sheath': {
     id: 'sw-thunder-sheath', name: '雷引归鞘', lineage: 'sword', type: 'skill', rarity: 'rare', element: 'thunder', cost: 1,
     exhaust: true,
-    description: '获得 2 点真元，置入 2 张 0 费【御剑术】入手牌。消耗。',
-    effect: { gainQi: 2, addCardsToHand: ['sw-flying', 'sw-flying'] },
-    upgradeName: '雷引归鞘+', upgradeCost: 0, upgradeDescription: '获得 2 点真元，置入 2 张【御剑术】。消耗。', upgradeEffect: { gainQi: 2, addCardsToHand: ['sw-flying', 'sw-flying'] },
+    description: '获得 2 点真元，置入 2 张【御剑术】，并自选 1 张手牌本场淬炼升阶+。消耗。',
+    effect: { gainQi: 2, addCardsToHand: ['sw-flying', 'sw-flying'], upgradeHandPick: 1 },
+    upgradeName: '雷引归鞘+', upgradeCost: 0, upgradeDescription: '获得 2 点真元，置入 2 张【御剑术】，并自选 1 张手牌本场淬炼升阶+。消耗。', upgradeEffect: { gainQi: 2, addCardsToHand: ['sw-flying', 'sw-flying'], upgradeHandPick: 1 },
   },
   'sw-myriad-return': {
     id: 'sw-myriad-return', name: '万剑归宗', lineage: 'sword', type: 'attack', rarity: 'mythic', element: 'metal', cost: 2,
@@ -124,9 +124,9 @@ export const CARDS: Record<string, CardDef> = {
   },
   'dm-devour-heart': {
     id: 'dm-devour-heart', name: '噬心魔火', lineage: 'demon', type: 'attack', rarity: 'common', element: 'fire', cost: 1,
-    description: '燃血 4 点：造成 14 点伤害并施加 1 层【破绽】。',
-    effect: { selfHpCost: 4, damage: 14, vulnerable: 1 },
-    upgradeName: '噬心魔火+', upgradeDescription: '燃血 3 点：造成 19 点伤害并施加 2 层【破绽】。', upgradeEffect: { selfHpCost: 3, damage: 19, vulnerable: 2 },
+    description: '燃血 4 点：造成 14 点伤害并施加 1 层【破绽】，可自选焚毁 1 张手牌换取 1 真元与 1 抽牌。',
+    effect: { selfHpCost: 4, damage: 14, vulnerable: 1, exhaustHandPick: { gainQi: 1, draw: 1 } },
+    upgradeName: '噬心魔火+', upgradeDescription: '燃血 3 点：造成 19 点伤害并施加 2 层【破绽】，可自选焚毁 1 张手牌换取 1 真元与 1 抽牌。', upgradeEffect: { selfHpCost: 3, damage: 19, vulnerable: 2, exhaustHandPick: { gainQi: 1, draw: 1 } },
   },
   'dm-soul-reap': {
     id: 'dm-soul-reap', name: '夺元魔镰', lineage: 'demon', type: 'attack', rarity: 'common', element: 'sha', cost: 1,
@@ -311,9 +311,9 @@ export const CARDS: Record<string, CardDef> = {
   },
   'ar-water-mirror': {
     id: 'ar-water-mirror', name: '玄水明镜', lineage: 'array', type: 'defense', rarity: 'common', element: 'water', cost: 1,
-    description: '获得 9 点护体罡气，施加 1 层【虚弱】。',
-    effect: { block: 9, weak: 1 },
-    upgradeName: '玄水明镜+', upgradeDescription: '获得 12 点护体罡气，施加 2 层【虚弱】。', upgradeEffect: { block: 12, weak: 2 },
+    description: '获得 9 点护体罡气，施加 1 层【虚弱】，并【预见 3】窥视牌堆顶弃置冗余牌。',
+    effect: { block: 9, weak: 1, scry: 3 },
+    upgradeName: '玄水明镜+', upgradeDescription: '获得 12 点护体罡气，施加 2 层【虚弱】，并【预见 3】窥视牌堆顶。', upgradeEffect: { block: 12, weak: 2, scry: 3 },
   },
   'ar-shield-slam': {
     id: 'ar-shield-slam', name: '镇岳盾反', lineage: 'array', type: 'attack', rarity: 'common', element: 'earth', cost: 1,

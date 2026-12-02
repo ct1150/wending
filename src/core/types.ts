@@ -112,6 +112,9 @@ export interface CardEffect {
   exhaustRandomHand?: number;
   damagePerExhausted?: number;
   detonateAllArrays?: number;
+  scry?: number;
+  upgradeHandPick?: number;
+  exhaustHandPick?: { gainQi?: number; draw?: number; block?: number };
 }
 
 export interface CardDef {
@@ -439,10 +442,25 @@ export interface MinionState {
   applyVuln?: number;
 }
 
+export type CombatTargetId = 'boss' | 'minion' | 'minion2';
+
+export interface CombatPendingChoice {
+  kind: 'scry' | 'upgrade-hand' | 'exhaust-hand';
+  title: string;
+  subtitle: string;
+  minSelect: number;
+  maxSelect: number;
+  cards: CardInstance[];
+  sourceCardName: string;
+  exhaustBonus?: { gainQi?: number; draw?: number; block?: number };
+}
+
 export interface CombatState {
   enemy: EnemyInstance;
   minion?: MinionState | null;
-  targetMode?: 'boss' | 'minion';
+  minion2?: MinionState | null;
+  targetMode?: CombatTargetId;
+  pendingChoice?: CombatPendingChoice | null;
   turnDamageDealt?: number;
   bestTurnDamage?: number;
   isSandbox?: boolean;

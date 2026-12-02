@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { ACT_TITLES, getRootById, getWorldByAct, LINEAGE_LIST, REALM_NAMES } from '../content/lineages';
 import { ACHIEVEMENTS, ASCENSION_TIERS, DAILY_MUTATORS } from '../content/methods';
-import { activateTreasure, endPlayerTurn, playCardOnTarget, rewindCombatTurn, switchCombatTarget, useConsumable } from '../core/combat-engine';
+import { activateTreasure, endPlayerTurn, playCardOnTarget, resolveCombatChoice, rewindCombatTurn, switchCombatTarget, useConsumable } from '../core/combat-engine';
 import {
   buyMetaTalent,
   buyRerollUpgradeInMeta,
@@ -742,6 +742,7 @@ export function App() {
                 onEndTurn={() => setRun((prev) => (prev ? endPlayerTurn(prev) : prev))}
                 onRewindTurn={() => setRun((prev) => (prev ? rewindCombatTurn(prev) : prev))}
                 onSwitchTarget={(t) => setRun((prev) => (prev ? switchCombatTarget(prev, t) : prev))}
+                onResolveChoice={(uids) => setRun((prev) => (prev ? resolveCombatChoice(prev, uids) : prev))}
                 onClaimVictory={() => {
                   if (run.combat?.isSandbox) {
                     setRun(loadActiveRun());
