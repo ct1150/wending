@@ -54,6 +54,8 @@ interface ActiveVfx {
     | 'shatter'
     | 'power-absorb'
     | 'exhaust-ash';
+  xPct?: number;
+  yPct?: number;
 }
 
 interface ActiveTip {
@@ -408,12 +410,41 @@ export function BattleArena({
       )
     : 0;
 
-  const triggerVfx = (kind: ActiveVfx['kind']) => {
+  const arenaRef = useRef<HTMLElement | null>(null);
+  const triggerVfx = (kind: ActiveVfx['kind'], side?: 'player' | 'enemy') => {
     const id = ++vfxIdRef.current;
-    setVfx({ id, kind });
+    let xPct: number | undefined;
+    let yPct: number | undefined;
+    const arenaEl = arenaRef.current;
+    if (arenaEl) {
+      const ar = arenaEl.getBoundingClientRect();
+      if (ar.width > 0 && ar.height > 0) {
+        const isPlayerHit = side === 'player' || kind === 'shield' || kind === 'enemy-hit' || kind === 'power-absorb';
+        if (isPlayerHit) {
+          xPct = 24;
+          yPct = 48;
+        } else {
+          const targetEl =
+            combat.targetMode === 'minion' && minionHitRef.current
+              ? minionHitRef.current
+              : combat.targetMode === 'minion2' && minion2HitRef.current
+                ? minion2HitRef.current
+                : bossHitRef.current;
+          if (targetEl) {
+            const tr = targetEl.getBoundingClientRect();
+            xPct = Math.max(15, Math.min(88, ((tr.left + tr.width * 0.5 - ar.left) / ar.width) * 100));
+            yPct = Math.max(18, Math.min(78, ((tr.top + tr.height * 0.45 - ar.top) / ar.height) * 100));
+          } else {
+            xPct = 76;
+            yPct = 46;
+          }
+        }
+      }
+    }
+    setVfx({ id, kind, xPct, yPct });
     setTimeout(() => {
       setVfx((prev) => (prev?.id === id ? null : prev));
-    }, 500);
+    }, 520);
   };
 
   const triggerEffectVisuals = (
@@ -871,7 +902,7 @@ export function BattleArena({
       class={`battle-one-screen sts2-stage${!visualPrefs.reducedShake && stageShake ? ' stage-shake' : ''}${!visualPrefs.reducedShake && hitStop ? ' hit-stop' : ''}${!visualPrefs.reducedShake && impactTier !== 'none' ? ` impact-${impactTier}` : ''}`}
       style={{ '--stage-bg': `url(${stageBackdrop})` } as Record<string, string>}
     >
-      <section class={`duel-arena one-screen-arena sts2-arena world-${worldId}`}>
+      <section ref={arenaRef} class={`duel-arena one-screen-arena sts2-arena world-${worldId}`}>
         {/* 60FPS 三界环境灵尘与元素迸射粒子画布（省电模式可关闭，零布局占用） */}
         {!visualPrefs.lowPowerParticles && <BattleParticleCanvas world={worldId} burst={particleBurst} />}
 
@@ -1102,7 +1133,12 @@ export function BattleArena({
         )}
 
         {vfx && (
-          <div key={vfx.id} class={`vfx-layer vfx-${vfx.kind}`} aria-hidden="true">
+          <div
+            key={vfx.id}
+            class={`vfx-layer vfx-${vfx.kind}${vfx.xPct !== undefined ? ' is-anchored' : ''}`}
+            style={vfx.xPct !== undefined ? { left: `${vfx.xPct}%`, top: `${vfx.yPct}%` } : undefined}
+            aria-hidden="true"
+          >
             {vfx.kind === 'slash' && (
               <svg viewBox="0 0 320 180" class="vfx-svg">
                 <path d="M50 150 Q160 20 280 50" fill="none" stroke="#fae0ae" stroke-width="10" stroke-linecap="round" class="vfx-slash-path" />
@@ -1374,7 +1410,7 @@ export function BattleArena({
           {intent && combat.outcome === 'ongoing' && (
             <button
               type="button"
-              class="intent-bubble"
+              class={`intent-bubble${intent.damage && intentDamage * (intent.hits ?? 1) >= 15 ? ' is-danger-intent' : ''}`}
               style={{ cursor: 'pointer', fontFamily: 'inherit' }}
               onClick={() => {
                 const hits = intent.hits ?? 1;
@@ -1397,7 +1433,7 @@ export function BattleArena({
             >
               <span class="intent-b-title">{intent.label}</span>
               <strong class="intent-b-val">
-                <IntentIcon kind={resolveIntentKind(intent, intentDamage, enemy)} size={18} />
+                <IntentIcon kind={resolveIntentKind(intent, intentDamage, enemy)} size={24} />
                 {intent.damage ? (
                   <span>
                     {intent.shredBlockPct ? '碎罡 ' : ''}
@@ -1595,15 +1631,6 @@ export function BattleArena({
                   🦝窃:{getCardDisplayName(enemy.stolenCard).slice(0, 4)}
                 </button>
               )}
-              {enemy.trait && (
-                <button
-                  type="button"
-                  class="status-tag intent"
-                  onClick={() => openTip(describeStatusTag('trait', undefined, enemy.trait))}
-                >
-                  ⚖{enemy.trait.name}
-                </button>
-              )}
               {enemy.poison > 0 && (
                 <button
                   type="button"
@@ -1652,11 +1679,12 @@ export function BattleArena({
         <aside class="sts2-left-dock">
           <button
             type="button"
-            class="sts2-energy-orb"
+            class={`sts2-energy-orb${combat.qi === 0 ? ' is-empty' : combat.qi >= combat.maxQi ? ' is-full' : ''}`}
             title={`当前 ${worldEnergyName}：${combat.qi}/${combat.maxQi}（点击查看说明）`}
             onClick={() => openTip(describeStatusTag('qi'))}
           >
             <span class="sts2-orb-ring" aria-hidden="true" />
+            <span class="sts2-orb-vortex" aria-hidden="true" />
             <strong class="sts2-orb-val">{combat.qi}/{combat.maxQi}</strong>
             <small class="sts2-orb-label">{worldEnergyName}</small>
           </button>

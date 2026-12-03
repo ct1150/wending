@@ -6132,3 +6132,240 @@ button:focus-visible {
   border-color: rgba(214, 144, 255, 0.65);
   color: #ebd0ff;
 }
+
+
+/* ============================================================================
+   v24.0.0 — 战斗画面 STS2 深度精修：100vw 无缝舞台 · 手牌零裁剪 · 火盆光影融合 · 旋涡真元球 · 差异化卡框
+   ============================================================================ */
+
+/* 1. 真正 100vw 边到边全幅沉浸战斗舞台（彻底消除左右黑边切缝） */
+.app-shell.in-combat {
+  max-width: none !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+.battle-one-screen.sts2-stage {
+  width: 100%;
+  max-width: none;
+  padding: 0 18px 8px;
+}
+
+/* 2. 修复首战新手引导条遮挡顶部回合/战报栏 */
+.sts2-stage .onboard-banner {
+  top: 42px !important;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(760px, calc(100% - 36px));
+  padding: 5px 12px;
+  font-size: 12px;
+  background: rgba(10, 20, 28, 0.88);
+  border-color: rgba(154, 232, 224, 0.45);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  z-index: 18;
+}
+
+/* 3. 桌面端手牌区彻底零裁剪（消除 overflow-x:auto 强制触发 overflow-y:auto 的裁剪陷阱） */
+@media (min-width: 900px) {
+  .hand-dock.sts2-dock {
+    overflow: visible !important;
+    padding: 0 10px 8px !important;
+    grid-template-columns: 112px minmax(0, 1fr) 174px;
+  }
+
+  .hand-dock.sts2-dock .hand-scroll-zone {
+    overflow: visible !important;
+    padding: 26px 12px 12px !important;
+  }
+
+  .tcg-hand-fan.sts2-fan {
+    overflow: visible !important;
+    gap: 0 !important;
+    padding: 0 8px !important;
+  }
+
+  .tcg-hand-fan.sts2-fan .hand-card-swipe-wrap {
+    margin-left: -10px;
+    margin-right: -10px;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), z-index 0s;
+  }
+
+  .tcg-hand-fan.sts2-fan .hand-card-swipe-wrap:first-child {
+    margin-left: 0;
+  }
+
+  .tcg-hand-fan.sts2-fan .hand-card-swipe-wrap:last-child {
+    margin-right: 0;
+  }
+
+  .tcg-hand-fan.sts2-fan .hand-card-swipe-wrap.is-hovered-card {
+    z-index: 42 !important;
+  }
+
+  .tcg-hand-fan.sts2-fan .tcg-card.sts2-card {
+    flex: 0 0 148px;
+    width: 148px;
+    min-height: 198px;
+    overflow: visible;
+  }
+
+  .sts2-fan .hand-card-swipe-wrap.is-hovered-card .tcg-card:not(.is-unplayable) {
+    transform: translateY(-22px) scale(1.07) rotate(0deg) !important;
+    box-shadow:
+      0 18px 34px rgba(0, 0, 0, 0.85),
+      0 0 22px rgba(255, 224, 130, 0.52) !important;
+  }
+
+  .sts2-dock .tcg-hotkey-tag {
+    bottom: -9px !important;
+  }
+}
+
+/* 4. 角色脚底真实接触阴影 + 左右火盆暖光环境轮廓光融合 + 冲刺残影 */
+.sts2-sprite-actor .sts2-ground-shadow {
+  width: 78%;
+  height: 22px;
+  bottom: 2px;
+  background: radial-gradient(ellipse at center, rgba(4, 7, 10, 0.84) 0%, rgba(6, 10, 14, 0.45) 54%, transparent 78%);
+  filter: blur(2.5px);
+}
+
+.sts2-sprite-actor.is-player .sts2-sprite-img {
+  filter:
+    drop-shadow(-4px 1px 8px rgba(255, 168, 76, 0.32))
+    drop-shadow(0 10px 14px rgba(0, 0, 0, 0.65));
+}
+
+.sts2-sprite-actor.is-enemy .sts2-sprite-img {
+  filter:
+    drop-shadow(4px 1px 8px rgba(255, 162, 72, 0.30))
+    drop-shadow(0 10px 16px rgba(0, 0, 0, 0.68));
+}
+
+.combatant.player-side.anim-lunge .sts2-sprite-img {
+  filter:
+    drop-shadow(-18px 0 6px rgba(132, 240, 226, 0.48))
+    drop-shadow(-32px 0 10px rgba(255, 228, 140, 0.25))
+    drop-shadow(0 8px 14px rgba(0, 0, 0, 0.65)) !important;
+}
+
+/* 5. 精准落点锚定 VFX 层（打击特效直击目标主敌/随从中心） */
+.vfx-layer.is-anchored {
+  inset: auto !important;
+  width: 280px;
+  height: 220px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 6. 敌方头顶大号悬浮发光意图徽记 + 高伤赤红呼吸警报 */
+.sts2-stage .intent-bubble {
+  padding: 5px 13px !important;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(22, 16, 20, 0.9), rgba(12, 10, 14, 0.94));
+  border: 1.5px solid rgba(255, 208, 128, 0.62);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
+}
+
+.sts2-stage .intent-b-val {
+  font-size: 19px !important;
+  letter-spacing: 0.5px;
+}
+
+.sts2-stage .intent-bubble.is-danger-intent {
+  border-color: rgba(255, 92, 110, 0.92);
+  box-shadow:
+    0 0 18px rgba(255, 72, 92, 0.58),
+    0 6px 20px rgba(0, 0, 0, 0.78);
+  animation: sts2DangerIntentPulse 1.25s ease-in-out infinite alternate;
+}
+
+@keyframes sts2DangerIntentPulse {
+  from {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 0 14px rgba(255, 72, 92, 0.45), 0 6px 18px rgba(0, 0, 0, 0.72);
+  }
+  to {
+    transform: translateY(-2px) scale(1.06);
+    box-shadow: 0 0 26px rgba(255, 86, 108, 0.85), 0 8px 22px rgba(0, 0, 0, 0.82);
+  }
+}
+
+/* 7. 左下角动态旋转灵气旋涡真元球 */
+.sts2-energy-orb {
+  overflow: visible;
+}
+
+.sts2-orb-vortex {
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(164, 255, 244, 0.36),
+    rgba(32, 138, 152, 0.08) 32%,
+    rgba(255, 232, 152, 0.32) 56%,
+    rgba(24, 96, 118, 0.06) 82%,
+    rgba(164, 255, 244, 0.36)
+  );
+  animation: sts2OrbSpin 6.5s linear infinite;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.sts2-energy-orb.is-empty {
+  filter: saturate(0.28) brightness(0.68);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.7);
+}
+
+.sts2-energy-orb.is-empty .sts2-orb-vortex {
+  opacity: 0.2;
+  animation-duration: 18s;
+}
+
+.sts2-energy-orb.is-full {
+  box-shadow:
+    0 0 28px rgba(118, 242, 228, 0.68),
+    inset 0 0 20px rgba(255, 240, 180, 0.52),
+    0 8px 22px rgba(0, 0, 0, 0.75);
+}
+
+.sts2-orb-val,
+.sts2-orb-label {
+  position: relative;
+  z-index: 2;
+}
+
+/* 8. 卡牌按类型区分专属卡框造型（攻伐尖锋 / 守御圆盾 / 阵法玄光 / 仙品玄天流光） */
+.tcg-card.type-attack {
+  border-radius: 6px 6px 10px 10px;
+  border-top-color: rgba(255, 138, 118, 0.68);
+}
+
+.tcg-card.type-defense {
+  border-radius: 14px 14px 10px 10px;
+  border-top-color: rgba(116, 224, 244, 0.68);
+}
+
+.tcg-card.type-array {
+  border-radius: 10px;
+  border-color: rgba(196, 146, 255, 0.64);
+  box-shadow: inset 0 0 14px rgba(164, 98, 240, 0.18), 0 8px 20px rgba(0, 0, 0, 0.56);
+}
+
+.tcg-card.rarity-mythic {
+  box-shadow:
+    0 0 0 1px rgba(255, 214, 108, 0.45),
+    0 8px 22px rgba(255, 188, 66, 0.22);
+}
+
+.tcg-card.rarity-supreme {
+  box-shadow:
+    0 0 0 1px rgba(220, 160, 255, 0.55),
+    0 0 18px rgba(196, 126, 255, 0.34);
+}

@@ -56,6 +56,9 @@ export function BattleParticleCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const particlesRef = useRef<Particle[]>([]);
   const motesRef = useRef<AmbientMote[]>([]);
+  const embersRef = useRef<{ x: number; y: number; vy: number; phase: number; size: number; side: 0 | 1; life: number }[]>([]);
+  const worldRef = useRef<WorldId>(world);
+  worldRef.current = world;
 
   // 初始化三界专属环境天象微粒（人界青竹灵尘 / 灵界星芒元气 / 仙界光阴金砂）
   useEffect(() => {
@@ -79,6 +82,21 @@ export function BattleParticleCanvas({
       });
     }
     motesRef.current = motes;
+
+    const embers: { x: number; y: number; vy: number; phase: number; size: number; side: 0 | 1; life: number }[] = [];
+    for (let i = 0; i < 18; i++) {
+      const side: 0 | 1 = i % 2 === 0 ? 0 : 1;
+      embers.push({
+        side,
+        x: (side === 0 ? 0.085 : 0.915) + (Math.random() - 0.5) * 0.05,
+        y: 0.56 - Math.random() * 0.36,
+        vy: -(0.0014 + Math.random() * 0.0018),
+        phase: Math.random() * Math.PI * 2,
+        size: 1.2 + Math.random() * 1.9,
+        life: Math.random(),
+      });
+    }
+    embersRef.current = embers;
   }, [world]);
 
   // 响应技能命中与破盾迸射粒子
@@ -146,6 +164,67 @@ export function BattleParticleCanvas({
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
+
+      // 0. 左右火盆/灵灯动态摇曳光晕（Additive 暖光呼吸 + 地面低空流雾）
+      const curWorld = worldRef.current;
+      const flickerL = 0.78 + 0.14 * Math.sin(tick * 2.9) + 0.08 * Math.sin(tick * 6.7);
+      const flickerR = 0.78 + 0.14 * Math.sin(tick * 2.5 + 1.8) + 0.08 * Math.sin(tick * 5.9 + 0.9);
+      const glowInner =
+        curWorld === 'immortal'
+          ? 'rgba(255, 224, 132, 0.24)'
+          : curWorld === 'spirit'
+            ? 'rgba(120, 238, 228, 0.22)'
+            : 'rgba(255, 162, 68, 0.28)';
+      const glowOuter =
+        curWorld === 'immortal'
+          ? 'rgba(196, 134, 255, 0)'
+          : curWorld === 'spirit'
+            ? 'rgba(52, 168, 210, 0)'
+            : 'rgba(255, 86, 24, 0)';
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const drawBrazierGlow = (bx: number, by: number, rad: number, alpha: number) => {
+        const g = ctx.createRadialGradient(bx, by, 4, bx, by, rad);
+        g.addColorStop(0, glowInner);
+        g.addColorStop(1, glowOuter);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(bx, by, rad, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawBrazierGlow(w * 0.085, h * 0.56, Math.min(w, h) * 0.34, flickerL);
+      drawBrazierGlow(w * 0.915, h * 0.56, Math.min(w, h) * 0.34, flickerR);
+
+      // 左右火盆升腾火星
+      const emberColor = curWorld === 'spirit' ? '#9ff7ec' : '#ffd27a';
+      for (const em of embersRef.current) {
+        em.y += em.vy;
+        em.x += Math.sin(tick * 2.2 + em.phase) * 0.00045;
+        em.life -= 0.008;
+        if (em.life <= 0 || em.y < 0.14) {
+          em.x = (em.side === 0 ? 0.085 : 0.915) + (Math.random() - 0.5) * 0.045;
+          em.y = 0.56 + (Math.random() - 0.5) * 0.04;
+          em.life = 0.65 + Math.random() * 0.35;
+        }
+        ctx.globalAlpha = Math.max(0, Math.min(0.85, em.life));
+        ctx.fillStyle = emberColor;
+        ctx.beginPath();
+        ctx.arc(em.x * w, em.y * h, em.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 低空流动水墨薄雾（前景纵深感）
+      ctx.save();
+      const mistShift = ((tick * 12) % (w + 420)) - 210;
+      const mistGrad = ctx.createRadialGradient(mistShift, h * 0.92, 18, mistShift, h * 0.92, w * 0.42);
+      mistGrad.addColorStop(0, curWorld === 'spirit' ? 'rgba(130, 212, 224, 0.10)' : 'rgba(218, 206, 186, 0.08)');
+      mistGrad.addColorStop(1, 'rgba(12, 18, 24, 0)');
+      ctx.fillStyle = mistGrad;
+      ctx.fillRect(0, h * 0.68, w, h * 0.32);
+      ctx.restore();
 
       // 1. 绘制三界常驻灵韵微尘
       for (const m of motesRef.current) {
