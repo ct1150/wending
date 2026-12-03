@@ -115,6 +115,7 @@ export interface CardEffect {
   scry?: number;
   upgradeHandPick?: number;
   copyHandPick?: number;
+  retainGrowthDmg?: number;
   exhaustHandPick?: { gainQi?: number; draw?: number; block?: number };
 }
 
@@ -129,6 +130,7 @@ export interface CardDef {
   exhaust?: boolean;
   ethereal?: boolean;
   innate?: boolean;
+  retain?: boolean;
   tokenOnly?: boolean;
   unlockAchievement?: string;
   description: string;
@@ -145,6 +147,8 @@ export interface CardInstance {
   upgraded: boolean;
   enchant?: EnchantId;
   chaosCost?: number; // 大衍幻世瞳（混乱随机费用 0~2）
+  retainedBonusDmg?: number; // 单卡【保留】蓄势增伤累计
+  freeThisTurn?: boolean; // 夺回被窃牌本回合 0 费
 }
 
 export interface RootDef {
@@ -332,7 +336,11 @@ export type EnemyTraitId =
   | 'forge-heat-wave'
   | 'star-chain-lock'
   | 'myriad-blade-wheel'
-  | 'reincarnation-gaze';
+  | 'reincarnation-gaze'
+  // v22.0.0 STS2 三大高记忆点机制怪法则：半血分裂 / 偷牌大盗 / 蓄力自爆
+  | 'slime-split'
+  | 'steal-card'
+  | 'countdown-bomb';
 
 export interface EnemyTrait {
   id: EnemyTraitId;
@@ -383,6 +391,9 @@ export interface EnemyInstance {
   phase2WardThisTurn?: boolean;
   rebirthUsed?: boolean;
   moltUsed?: boolean;
+  splitUsed?: boolean;
+  stolenCard?: CardInstance | null;
+  bombCountdown?: number;
   firstHitTakenThisTurn?: boolean;
   directHitsTakenThisTurn?: number;
   hpLostThisTurn?: boolean;

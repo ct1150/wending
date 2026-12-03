@@ -99,6 +99,7 @@ function hasRelicHook(run: RunState, hook: string): number {
 
 export function getCardCost(inst: CardInstance, run?: RunState | null): number {
   const def = getCardDef(inst.defId);
+  if (inst.freeThisTurn) return 0;
   if (def.effect.xCost) return 0;
   if (run && def.type === 'skill' && hasRelicHook(run, 'corrupt-skills') > 0) {
     return 0;
@@ -811,6 +812,9 @@ export function initCombat(
       phase2WardThisTurn: false,
       rebirthUsed: false,
       moltUsed: false,
+      splitUsed: false,
+      stolenCard: null,
+      bombCountdown: enemyDef.trait?.id === 'countdown-bomb' ? 3 : undefined,
       firstHitTakenThisTurn: false,
       directHitsTakenThisTurn: 0,
       hpLostThisTurn: false,
@@ -1114,6 +1118,13 @@ function dealDamageToEnemy(
       inflictTraitChipDamage(run, combat, 5);
       combat.combatLog.unshift('🔥【托天金身】护盾崩裂震荡反击 5 点，莽胡子杀意 +2！');
     }
+    if (hadShield && combat.enemy.block === 0 && combat.enemy.stolenCard) {
+      const reclaimed = { ...combat.enemy.stolenCard, freeThisTurn: true };
+      combat.enemy.stolenCard = null;
+      if (combat.hand.length < HAND_LIMIT) combat.hand.push(reclaimed);
+      else combat.discardPile.push(reclaimed);
+      combat.combatLog.unshift(`🎉 破盾夺回被窃神通【${getCardDisplayName(reclaimed)}】（本回合 0 费）！`);
+    }
   }
 
   let totalHpDealt = dmg + spaceBonusPierce;
@@ -1147,6 +1158,31 @@ function dealDamageToEnemy(
     foe.hp = wardFloorHp;
   } else {
     foe.hp = Math.max(0, foe.hp - totalHpDealt);
+  }
+
+  // v22.0.0 STS2 机制怪：半血分裂（slime-split）& 斩杀夺回被窃神通
+  if (foeTraitId === 'slime-split' && !foe.splitUsed && foe.hp > 0 && foe.hp <= Math.floor(foe.maxHp * 0.5)) {
+    foe.splitUsed = true;
+    foe.maxHp = foe.hp;
+    const splitClone: MinionState = {
+      id: `split-${foe.uid}`,
+      name: `${foe.name.split('·').pop()?.trim() ?? foe.name}·分身`,
+      title: '半血分裂体',
+      hp: foe.hp,
+      maxHp: foe.hp,
+      block: 0,
+      damage: Math.max(6, Math.round(10 * getWorldPowerMultiplier(run.act))),
+    };
+    if (!combat.minion) combat.minion = splitClone;
+    else if (!combat.minion2) combat.minion2 = splitClone;
+    combat.combatLog.unshift(`🩸【血煞分裂】${foe.name} 受创轰然一分为二，分裂出 ${splitClone.hp} 血分身协同夹击！`);
+  }
+  if (foe.hp <= 0 && foe.stolenCard) {
+    const reclaimed = { ...foe.stolenCard, freeThisTurn: true };
+    foe.stolenCard = null;
+    if (combat.hand.length < HAND_LIMIT) combat.hand.push(reclaimed);
+    else combat.discardPile.push(reclaimed);
+    combat.combatLog.unshift(`🎉 斩敌夺回被窃神通【${getCardDisplayName(reclaimed)}】！`);
   }
   recordTurnDamage(combat, totalHpDealt);
 
@@ -1649,7 +1685,14 @@ export function playCard(run: RunState, cardUid: string): RunState {
 
   const inst = combat.hand[idx];
   const def = getCardDef(inst.defId);
-  const effect = getCardEffect(inst);
+  const rawEffect = getCardEffect(inst);
+  const retainedBonus = inst.retainedBonusDmg ?? 0;
+  const effect =
+    retainedBonus > 0 && rawEffect.damage
+      ? { ...rawEffect, damage: rawEffect.damage + retainedBonus }
+      : rawEffect;
+  inst.retainedBonusDmg = 0;
+  inst.freeThisTurn = false;
   const isX = Boolean(effect.xCost);
   const cost = getCardCost(inst, nextRun);
   if (!isX && combat.qi < cost) return run;
@@ -2269,17 +2312,63 @@ export function endPlayerTurn(run: RunState): RunState {
     combat.enemy.tribulationWave += 1;
   }
 
+  // v22.0.0 STS2 机制怪：顺手偷牌（steal-card）与三息自爆（countdown-bomb）
+  if (combat.enemy.hp > 0 && !combat.isSandbox) {
+    if (combat.enemy.trait?.id === 'steal-card' && !combat.enemy.stolenCard && intent?.damage) {
+      const pool = combat.drawPile.length > 0 ? combat.drawPile : combat.discardPile;
+      const stealIdx = pool.findIndex((c) => getCardDef(c.defId).type !== 'curse');
+      if (stealIdx >= 0) {
+        const stolen = pool.splice(stealIdx, 1)[0];
+        combat.enemy.stolenCard = stolen;
+        combat.combatLog.unshift(`🦝【顺手牵羊】${combat.enemy.name} 偷走了你的【${getCardDisplayName(stolen)}】（破盾或斩杀立即 0 费夺回）！`);
+      }
+    }
+    if (combat.enemy.trait?.id === 'countdown-bomb' && combat.enemy.bombCountdown !== undefined) {
+      combat.enemy.bombCountdown -= 1;
+      if (combat.enemy.bombCountdown <= 0) {
+        const boomDmg = Math.round(combat.enemy.trait.value * worldMult);
+        if (combat.block >= boomDmg) {
+          combat.block -= boomDmg;
+        } else {
+          const rem = boomDmg - combat.block;
+          combat.block = 0;
+          nextRun.hp = Math.max(0, nextRun.hp - rem);
+        }
+        combat.enemy.hp = 0;
+        combat.combatLog.unshift(`💥【三息自爆】${combat.enemy.name} 引爆焚天真火造成 ${boomDmg} 伤并灰飞烟灭！`);
+        if (nextRun.hp <= 0 && !tryAutoRevivePlayer(nextRun, combat)) {
+          combat.outcome = 'defeat';
+          nextRun.deathCause = `陨落于【${combat.enemy.name}】自爆真火`;
+          nextRun.combatRngState = rng.state;
+          return nextRun;
+        }
+        combat.outcome = 'victory';
+        nextRun.combatRngState = rng.state;
+        return nextRun;
+      }
+    }
+  }
+
   combat.enemy.intentIdx = nextIntentIndex(combat.enemy.defId, combat.enemy.intentIdx, combat.enemy.phase2Triggered);
 
+  const retainedHand: CardInstance[] = [];
   for (const c of combat.hand) {
-    if (getCardDef(c.defId).ethereal) {
+    const cDef = getCardDef(c.defId);
+    c.freeThisTurn = false;
+    if (cDef.ethereal) {
       combat.exhaustPile.push(c);
       onCardsExhausted(nextRun, combat, 1, rng);
+    } else if (cDef.retain) {
+      const cEff = getCardEffect(c);
+      if (cEff.retainGrowthDmg) {
+        c.retainedBonusDmg = (c.retainedBonusDmg ?? 0) + cEff.retainGrowthDmg;
+      }
+      retainedHand.push(c);
     } else {
       combat.discardPile.push(c);
     }
   }
-  combat.hand = [];
+  combat.hand = retainedHand;
 
   combat.turn += 1;
   combat.turnDamageDealt = 0;
@@ -2521,7 +2610,7 @@ export function previewCardDamage(
       hits = Math.max(1, x + (eff.xHitsBase ?? 0));
     }
   } else {
-    if (eff.damage) baseDmg += Math.round(eff.damage * worldMult);
+    if (eff.damage) baseDmg += Math.round((eff.damage + (inst.retainedBonusDmg ?? 0)) * worldMult);
     if (eff.damagePerBlock) baseDmg += Math.round(combat.block * eff.damagePerBlock);
     if (eff.damagePerSwordIntent) baseDmg += Math.round(combat.swordIntent * eff.damagePerSwordIntent * worldMult);
     if (eff.damagePerCardPlayed) baseDmg += Math.round(combat.cardsPlayedThisTurn * eff.damagePerCardPlayed * worldMult);

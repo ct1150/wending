@@ -127,6 +127,11 @@ export function CardView({
       onClick={onClick}
     >
       <span class="tcg-foil-sheen" aria-hidden="true" />
+      {def.retain && (
+        <span class="sts2-retain-chip" title="保留：回合末不弃置，留在手中">
+          留{(instance?.retainedBonusDmg ?? 0) > 0 ? `+${instance!.retainedBonusDmg}` : ''}
+        </span>
+      )}
 
       {/* 四角漆金回纹装饰折角 */}
       <svg class="tcg-corner-filigree" viewBox="0 0 168 242" preserveAspectRatio="none" aria-hidden="true">

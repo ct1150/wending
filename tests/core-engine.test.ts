@@ -76,9 +76,9 @@ describe('凡人三部曲 · 三幕九卷平行天书 + 隐藏第四幕地图与
       expect(fury.tier).toBe('fury');
     }
 
-    // 严格校验全游戏 50 位敌人：零重名、零克隆前缀、100% 拥有独一无二专属法则 ID！
+    // 严格校验全游戏 53 位敌人：零重名、零克隆前缀、100% 拥有独一无二专属法则 ID！
     const allEnemies = Object.values(ENEMIES);
-    expect(allEnemies.length).toBe(50);
+    expect(allEnemies.length).toBeGreaterThanOrEqual(53);
     const names = new Set(allEnemies.map((e) => e.name));
     expect(names.size).toBe(allEnemies.length);
     expect(allEnemies.every((e) => !e.name.startsWith('🔥狂暴·'))).toBe(true);

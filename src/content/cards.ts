@@ -65,10 +65,10 @@ export const CARDS: Record<string, CardDef> = {
   },
   'sw-heaven-cleave': {
     id: 'sw-heaven-cleave', name: '斩天拔剑术', lineage: 'sword', type: 'forbidden', rarity: 'mythic', element: 'thunder', cost: 1,
-    exhaust: true,
-    description: '燃血 8 点：造成 34 点穿甲雷伤并施加 2 层【破绽】。消耗。',
-    effect: { selfHpCost: 8, damage: 34, pierce: true, vulnerable: 2 },
-    upgradeName: '斩天拔剑术+', upgradeDescription: '燃血 5 点：造成 42 点穿甲雷伤并施加 3 层【破绽】。消耗。', upgradeEffect: { selfHpCost: 5, damage: 42, pierce: true, vulnerable: 3 },
+    exhaust: true, retain: true,
+    description: '保留（每留 1 回合伤害 +6）。燃血 8 点：造成 34 点穿甲雷伤并施加 2 层【破绽】。消耗。',
+    effect: { selfHpCost: 8, damage: 34, pierce: true, vulnerable: 2, retainGrowthDmg: 6 },
+    upgradeName: '斩天拔剑术+', upgradeDescription: '保留（每留 1 回合伤害 +9）。燃血 5 点：造成 42 点穿甲雷伤并施加 3 层【破绽】。消耗。', upgradeEffect: { selfHpCost: 5, damage: 42, pierce: true, vulnerable: 3, retainGrowthDmg: 9 },
   },
   'sw-sword-formation': {
     id: 'sw-sword-formation', name: '大庚剑阵', lineage: 'sword', type: 'array', rarity: 'rare', element: 'metal', cost: 2,
@@ -231,10 +231,10 @@ export const CARDS: Record<string, CardDef> = {
   },
   'al-rejuvenate': {
     id: 'al-rejuvenate', name: '青帝长生露', lineage: 'alchemy', type: 'skill', rarity: 'rare', element: 'water', cost: 1,
-    exhaust: true,
-    description: '恢复 12 点气血，获得 8 点护体罡气，抽 1 张牌。消耗。',
+    exhaust: true, retain: true,
+    description: '保留。恢复 12 点气血，获得 8 点护体罡气，抽 1 张牌。消耗。',
     effect: { heal: 12, block: 8, draw: 1 },
-    upgradeName: '青帝长生露+', upgradeDescription: '恢复 18 点气血，获得 10 点罡气，抽 2 张牌。消耗。', upgradeEffect: { heal: 18, block: 10, draw: 2 },
+    upgradeName: '青帝长生露+', upgradeDescription: '保留。恢复 18 点气血，获得 10 点罡气，抽 2 张牌。消耗。', upgradeEffect: { heal: 18, block: 10, draw: 2 },
   },
   'al-miasma-array': {
     id: 'al-miasma-array', name: '万毒瘴域', lineage: 'alchemy', type: 'array', rarity: 'rare', element: 'wood', cost: 2,
@@ -311,9 +311,10 @@ export const CARDS: Record<string, CardDef> = {
   },
   'ar-water-mirror': {
     id: 'ar-water-mirror', name: '玄水明镜', lineage: 'array', type: 'defense', rarity: 'common', element: 'water', cost: 1,
-    description: '获得 9 点护体罡气，施加 1 层【虚弱】，并【预见 3】窥视牌堆顶弃置冗余牌。',
+    retain: true,
+    description: '保留。获得 9 点护体罡气，施加 1 层【虚弱】，并【预见 3】窥视牌堆顶弃置冗余牌。',
     effect: { block: 9, weak: 1, scry: 3 },
-    upgradeName: '玄水明镜+', upgradeDescription: '获得 12 点护体罡气，施加 2 层【虚弱】，并【预见 3】窥视牌堆顶。', upgradeEffect: { block: 12, weak: 2, scry: 3 },
+    upgradeName: '玄水明镜+', upgradeDescription: '保留。获得 12 点护体罡气，施加 2 层【虚弱】，并【预见 3】窥视牌堆顶。', upgradeEffect: { block: 12, weak: 2, scry: 3 },
   },
   'ar-shield-slam': {
     id: 'ar-shield-slam', name: '镇岳盾反', lineage: 'array', type: 'attack', rarity: 'common', element: 'earth', cost: 1,
@@ -781,9 +782,10 @@ export const CARDS: Record<string, CardDef> = {
   },
   'dm-dark-pact': {
     id: 'dm-dark-pact', name: '魔瞳噬契', lineage: 'demon', type: 'skill', rarity: 'rare', element: 'sha', cost: 0,
-    description: '0 费过牌神技：可自选焚毁 1 张手牌，立即换取 2 点真元与 2 张抽牌！',
+    retain: true,
+    description: '保留 · 0 费过牌神技：可自选焚毁 1 张手牌，立即换取 2 点真元与 2 张抽牌！',
     effect: { exhaustHandPick: { gainQi: 2, draw: 2 } },
-    upgradeName: '魔瞳噬契+', upgradeDescription: '0 费：先抽 1 牌，再可自选焚毁 1 张手牌换取 2 真元与 2 抽牌！',
+    upgradeName: '魔瞳噬契+', upgradeDescription: '保留 · 0 费：先抽 1 牌，再可自选焚毁 1 张手牌换取 2 真元与 2 抽牌！',
     upgradeEffect: { draw: 1, exhaustHandPick: { gainQi: 2, draw: 2 } },
   },
   'al-taiqing-cauldron': {
@@ -831,9 +833,10 @@ export const CARDS: Record<string, CardDef> = {
   },
   'bd-iron-bastion': {
     id: 'bd-iron-bastion', name: '金刚不动明王', lineage: 'body', type: 'defense', rarity: 'common', element: 'earth', cost: 1,
-    description: '获得 11 点护体罡气与 3 层【反震金身】，且本回合护体罡气不消散！',
+    retain: true,
+    description: '保留。获得 11 点护体罡气与 3 层【反震金身】，且本回合护体罡气不消散！',
     effect: { block: 11, counterAura: 3, retainBlock: true },
-    upgradeName: '金刚不动明王+', upgradeDescription: '获得 15 点护体罡气与 5 层【反震金身】，本回合罡气不消散！',
+    upgradeName: '金刚不动明王+', upgradeDescription: '保留。获得 15 点护体罡气与 5 层【反震金身】，本回合罡气不消散！',
     upgradeEffect: { block: 15, counterAura: 5, retainBlock: true },
   },
   'bd-marrow-forge': {

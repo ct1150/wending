@@ -53,6 +53,8 @@ import {
 } from '../core/run-manager';
 import type { ChallengeTarget, LineageId, MetaSave, RunState } from '../core/types';
 import { CardView } from './components/CardView';
+import { getArenaStageBackdrop } from './components/ArenaBackdrops';
+import { PLAYER_BATTLE_SPRITES } from './components/BattleSprites';
 import { PLAYER_PORTRAITS } from './components/Portraits';
 import { TopHud } from './components/TopHud';
 import { BattleArena } from './screens/BattleArena';
@@ -696,57 +698,78 @@ export function App() {
               )}
             </div>
 
-            <div class="lineage-grid">
+            {/* STS2 标志性全景角色展示台：左透明全身动态立绘 + 右道统功法与先天天资 */}
+            {(() => {
+              const activeLin = LINEAGE_LIST.find((l) => l.id === selectedLineage) ?? LINEAGE_LIST[0];
+              return (
+                <section
+                  class="sts2-setup-hero"
+                  style={{ '--setup-bg': `url(${getArenaStageBackdrop(1, 'mortal')})` } as Record<string, string>}
+                >
+                  <div class="sts2-setup-sprite-stage">
+                    <div class="sts2-ground-shadow" aria-hidden="true" />
+                    <img
+                      key={activeLin.id}
+                      src={PLAYER_BATTLE_SPRITES[activeLin.id]}
+                      alt={activeLin.name}
+                      class="sts2-setup-sprite"
+                      draggable={false}
+                    />
+                  </div>
+                  <div class="sts2-setup-info">
+                    <div class="sts2-setup-title-row">
+                      <h3>{activeLin.name}</h3>
+                      <span class="sts2-setup-badge">{activeLin.sect} · {activeLin.title}</span>
+                    </div>
+                    <div class="sts2-setup-stats">
+                      <span>❤ 基础气血 {activeLin.baseHp}</span>
+                      <span>⚡ 初始真元 3</span>
+                      <span>🧬 {root.name}（{root.grade}）</span>
+                    </div>
+                    <p class="sts2-setup-desc">{activeLin.description}</p>
+                    <div class="sts2-setup-method">
+                      <strong>✦ 本命功法 · {activeLin.starterMethodName}</strong>
+                      <span>{activeLin.starterMethodDesc}</span>
+                    </div>
+                    <div class="sts2-setup-root-row">
+                      <div>
+                        <strong style={{ color: 'var(--green)', fontSize: '12.5px' }}>✦ {root.passiveText}</strong>
+                        <div style={{ color: 'var(--muted)', fontSize: '11.5px' }}>{root.description}</div>
+                      </div>
+                      <button type="button" class="btn btn-sm" disabled={rerollsLeft <= 0} onClick={handleRerollRoot}>
+                        🎲 重掷灵根（余 {rerollsLeft}）
+                      </button>
+                    </div>
+                  </div>
+                </section>
+              );
+            })()}
+
+            <div class="sts2-lineage-dock">
               {LINEAGE_LIST.map((lin) => {
                 const unlocked = meta.unlockedLineages.includes(lin.id);
                 return (
                   <button
                     key={lin.id}
                     type="button"
-                    class={`panel lineage-card${selectedLineage === lin.id ? ' selected' : ''}${!unlocked ? ' locked' : ''}`}
+                    class={`sts2-lineage-btn${selectedLineage === lin.id ? ' selected' : ''}${!unlocked ? ' locked' : ''}`}
                     onClick={() => {
                       if (!unlocked) return;
                       sfx.click();
                       setSelectedLineage(lin.id);
                     }}
                   >
-                    <div class="lineage-thumb-wrap">
-                      <img src={PLAYER_PORTRAITS[lin.id]} alt={lin.name} class="lineage-thumb" />
-                    </div>
-                    <h3>{lin.name}</h3>
-                    <div style={{ fontSize: '12px', color: 'var(--gold)' }}>
-                      {lin.title} · 基础气血 {lin.baseHp}
-                    </div>
-                    <p>{lin.description}</p>
-                    <p style={{ color: '#c8d9d7', fontSize: '12px' }}>
-                      本命功法：{lin.starterMethodName} — {lin.starterMethodDesc}
-                    </p>
-                    {!unlocked && (
-                      <div style={{ color: 'var(--red)', fontSize: '12px', marginTop: '6px' }}>
-                        🔒 需在【轮回天书】消耗 {lin.unlockCost} 道果解锁
-                      </div>
-                    )}
+                    <img src={PLAYER_PORTRAITS[lin.id]} alt={lin.name} class="lineage-thumb" />
+                    <strong>{lin.name}</strong>
+                    <small>{unlocked ? `❤${lin.baseHp}` : `🔒${lin.unlockCost}道果`}</small>
                   </button>
                 );
               })}
             </div>
 
-            <div class="panel root-box">
-              <div>
-                <div style={{ color: 'var(--gold-bright)', fontWeight: 700, fontSize: '16px' }}>
-                  先天天资：{root.name}（{root.grade}）
-                </div>
-                <div style={{ color: 'var(--muted)', fontSize: '13px', marginTop: '4px' }}>{root.description}</div>
-                <div style={{ color: 'var(--green)', fontSize: '13px', marginTop: '4px' }}>✦ {root.passiveText}</div>
-              </div>
-              <button type="button" class="btn" disabled={rerollsLeft <= 0} onClick={handleRerollRoot}>
-                🎲 重掷灵根（余 {rerollsLeft} 次）
-              </button>
-            </div>
-
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button type="button" class="btn btn-primary" onClick={startNewRun}>
-                破壳降生 · 开启
+              <button type="button" class="btn btn-primary sts2-proceed-btn" onClick={startNewRun}>
+                ⚔ 破壳降生 · 开启
                 {runMode === 'wild' ? '狂野天道试炼' : runMode === 'boss-rush' ? '三界大能连战' : '新一世仙途'} ➔
               </button>
             </div>

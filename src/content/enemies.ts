@@ -601,6 +601,35 @@ export const ENEMIES: Record<string, EnemyDef> = {
       { kind: 'attack', label: '大罗混沌归墟印', damage: 180 },
     ],
   },
+
+  // ==================== v22.0.0 STS2 三大高记忆点机制怪（半血分裂 / 顺手偷牌 / 三息自爆） ====================
+  'e1-split-slime': {
+    id: 'e1-split-slime', name: '血禁秘境 · 血煞分身傀', title: '受创即一分为二的诡异血傀', act: 1, tier: 'normal', maxHp: 76, artStyle: 'demon',
+    trait: { id: 'slime-split', name: '血煞分裂', description: '气血首次降至 ≤50% 时轰然一分为二，立即在场上分裂出 1 名同等气血的【分裂分身】协同进攻！', value: 50 },
+    intents: [
+      { kind: 'attack', label: '血浆扑击', damage: 11 },
+      { kind: 'debuff', label: '粘液缠身', damage: 7, weak: 1, block: 8 },
+      { kind: 'attack', label: '煞影重压', damage: 14 },
+    ],
+  },
+  'e2-thief-monkey': {
+    id: 'e2-thief-monkey', name: '虚天秘市 · 夺宝六耳魔猴', title: '专窃修士玉简的狡黠妖猴', act: 2, tier: 'normal', maxHp: 148, artStyle: 'beast',
+    trait: { id: 'steal-card', name: '顺手牵羊', description: '出手命中时会偷走你牌库中 1 张神通藏于怀中；击破其护盾或斩杀它时立即 0 费夺回手中！', value: 1 },
+    intents: [
+      { kind: 'attack', label: '猴爪窃宝', damage: 16, block: 16 },
+      { kind: 'multi-attack', label: '乱棍疾打', damage: 9, hits: 2 },
+      { kind: 'defend', label: '缩身护赃', damage: 12, block: 26 },
+    ],
+  },
+  'e3-bomb-spirit': {
+    id: 'e3-bomb-spirit', name: '坠魔谷 · 焚天自爆火灵', title: '三息后引爆焚毁一切的劫火残灵', act: 3, tier: 'normal', maxHp: 245, artStyle: 'thunder',
+    trait: { id: 'countdown-bomb', name: '三息自爆', description: '头顶倒计时 3→2→1，第 3 回合末引爆真火造成 46 点穿甲巨伤并自我毁灭，务必抢杀或叠高盾！', value: 46 },
+    intents: [
+      { kind: 'buff', label: '劫火蓄能（3）', block: 22, strengthGain: 2 },
+      { kind: 'attack', label: '烈焰溅射（2）', damage: 18 },
+      { kind: 'attack', label: '焚天引爆（1）', damage: 24 },
+    ],
+  },
 };
 
 export function pickEnemyForNode(

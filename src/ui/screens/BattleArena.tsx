@@ -131,8 +131,20 @@ export function BattleArena({
     id: number;
     name: string;
     kind: 'discard' | 'exhaust' | 'power';
+    startX: number;
+    startY: number;
+  } | null>(null);
+  const [projectile, setProjectile] = useState<{
+    id: number;
+    element: ElementTag;
+  } | null>(null);
+  const [ultimateCutIn, setUltimateCutIn] = useState<{
+    id: number;
+    name: string;
+    subtitle: string;
   } | null>(null);
   const [choicePicked, setChoicePicked] = useState<string[]>([]);
+  const cardNodeMapRef = useRef<Map<string, HTMLDivElement>>(new Map());
   const bossHitRef = useRef<HTMLDivElement | null>(null);
   const minionHitRef = useRef<HTMLButtonElement | null>(null);
   const minion2HitRef = useRef<HTMLButtonElement | null>(null);
@@ -505,8 +517,34 @@ export function BattleArena({
     const flyKind: 'discard' | 'exhaust' | 'power' =
       def.type === 'array' ? 'power' : def.exhaust ? 'exhaust' : 'discard';
     const flyId = ++vfxIdRef.current;
-    setFlyingCard({ id: flyId, name: getCardDisplayName(inst), kind: flyKind });
+    const cardEl = cardNodeMapRef.current.get(uid);
+    const rect = cardEl?.getBoundingClientRect();
+    const startX = rect ? rect.left + rect.width / 2 : window.innerWidth * 0.5;
+    const startY = rect ? rect.top + rect.height / 2 : window.innerHeight * 0.78;
+    setFlyingCard({ id: flyId, name: getCardDisplayName(inst), kind: flyKind, startX, startY });
     setTimeout(() => setFlyingCard((cur) => (cur?.id === flyId ? null : cur)), 560);
+
+    const isAtkCard =
+      def.type === 'attack' ||
+      def.type === 'forbidden' ||
+      Boolean(eff.damage || eff.damagePerBlock || eff.detonateAllArrays);
+    if (isAtkCard) {
+      const projId = ++vfxIdRef.current;
+      setProjectile({ id: projId, element: def.element });
+      setTimeout(() => setProjectile((cur) => (cur?.id === projId ? null : cur)), 360);
+    }
+
+    if (def.cost >= 3 || def.rarity === 'supreme') {
+      const ultId = ++vfxIdRef.current;
+      sfx.ultimateCast();
+      setUltimateCutIn({
+        id: ultId,
+        name: getCardDisplayName(inst),
+        subtitle: def.rarity === 'supreme' ? '❖ 玄天钻晶 · 绝世奥义 ❖' : '✦ 三费大核 · 大道显化 ✦',
+      });
+      setTimeout(() => setUltimateCutIn((cur) => (cur?.id === ultId ? null : cur)), 780);
+    }
+
     if (flyKind === 'exhaust') {
       sfx.cardExhaust();
       triggerVfx('exhaust-ash');
@@ -516,7 +554,7 @@ export function BattleArena({
     }
     triggerEffectVisuals(
       def.element,
-      def.type === 'attack' || def.type === 'forbidden' || Boolean(eff.damage || eff.damagePerBlock || eff.detonateAllArrays),
+      isAtkCard,
       def.type === 'defense' || Boolean(eff.block),
       Boolean(eff.poison || eff.detonatePoison || eff.xPoisonDetonate),
       res ? res.name : null,
@@ -869,10 +907,28 @@ export function BattleArena({
           </div>
         )}
 
-        {/* 物理飞牌演出：弃牌弧线 / 消耗紫焰灰烬 / 能力融入主角金光 */}
+        {/* 真实卡牌坐标起飞的物理飞牌演出 */}
         {flyingCard && (
-          <div key={flyingCard.id} class={`sts2-flying-card kind-${flyingCard.kind}`} aria-hidden="true">
+          <div
+            key={flyingCard.id}
+            class={`sts2-flying-card kind-${flyingCard.kind}`}
+            style={{ left: `${flyingCard.startX}px`, top: `${flyingCard.startY}px` }}
+            aria-hidden="true"
+          >
             <span>{flyingCard.name}</span>
+          </div>
+        )}
+
+        {/* 实体元素投射物飞行轨迹（主角武器 ➔ 敌方命中） */}
+        {projectile && (
+          <div key={projectile.id} class={`sts2-projectile el-${projectile.element}`} aria-hidden="true" />
+        )}
+
+        {/* 三费构筑大核 / 玄天钻晶卡全屏奥义特写横幅 */}
+        {ultimateCutIn && (
+          <div key={ultimateCutIn.id} class="sts2-ultimate-cutin" aria-hidden="true">
+            <small>{ultimateCutIn.subtitle}</small>
+            <strong>{ultimateCutIn.name}</strong>
           </div>
         )}
 
@@ -1500,6 +1556,29 @@ export function BattleArena({
                   </span>
                 </div>
                 <div class="status-row">
+              {enemy.bombCountdown !== undefined && (
+                <button
+                  type="button"
+                  class="status-tag vuln"
+                  onClick={() => openTip(describeStatusTag('trait', undefined, enemy.trait))}
+                >
+                  💣{enemy.bombCountdown}息爆
+                </button>
+              )}
+              {enemy.stolenCard && (
+                <button
+                  type="button"
+                  class="status-tag intent"
+                  onClick={() =>
+                    openTip({
+                      title: `🦝 窃得神通 · ${getCardDisplayName(enemy.stolenCard!)}`,
+                      body: '击破该敌护盾或直接将其斩杀，即可立即把此牌 0 费夺回手中！',
+                    })
+                  }
+                >
+                  🦝窃:{getCardDisplayName(enemy.stolenCard).slice(0, 4)}
+                </button>
+              )}
               {enemy.trait && (
                 <button
                   type="button"
@@ -1615,6 +1694,10 @@ export function BattleArena({
               return (
                 <div
                   key={inst.uid}
+                  ref={(el) => {
+                    if (el) cardNodeMapRef.current.set(inst.uid, el);
+                    else cardNodeMapRef.current.delete(inst.uid);
+                  }}
                   class={`hand-card-swipe-wrap sts2-deal-in${dragPlay?.uid === inst.uid ? ' is-dragging-card' : ''}${hoveredCardIdx === i ? ' is-hovered-card' : ''}`}
                   style={{ '--deal-idx': String(i), '--fan-spread': `${spreadX}px` } as Record<string, string>}
                   onMouseEnter={() => setHoveredCardIdx(i)}

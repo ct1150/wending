@@ -198,4 +198,52 @@ describe('v20.0.0 卡牌引擎不变量压测 + 洗牌均匀度 + 多流种子�
       expect(stat.avgDmgPerTurn + stat.avgBlockPerTurn, `${lin} starter too weak`).toBeGreaterThanOrEqual(16);
     }
   });
+
+  it('5. v22.0.0 单卡保留(Retain蓄势) + 三大机制怪（半血分裂 / 顺手偷牌破盾0费夺回 / 三息自爆）', async () => {
+    const { ENEMIES } = await import('../src/content/enemies');
+    const meta = defaultMetaSave();
+
+    // 1. 单卡保留 Retain + 蓄势增伤：回合末留在手中且 retainedBonusDmg +6
+    let r1 = createNewRun({ name: '留牌', lineage: 'sword', rootId: 'root-heaven-sword', seed: 2201, ascension: 0, meta, skipBlessing: true });
+    r1 = initCombat(r1, ENEMIES['e1-split-slime'], 'battle');
+    r1.combat!.hand.push({ uid: 'ret-1', defId: 'sw-heaven-cleave', upgraded: false });
+    r1 = endPlayerTurn(r1);
+    const kept = r1.combat!.hand.find((c) => c.uid === 'ret-1');
+    expect(kept).toBeTruthy();
+    expect(kept!.retainedBonusDmg).toBe(6);
+
+    // 2. 半血分裂（e1-split-slime）：压至半血以下立即分裂出同名分身
+    r1.combat!.enemy.hp = Math.floor(r1.combat!.enemy.maxHp * 0.55);
+    r1.combat!.minion = null;
+    r1.combat!.qi = 5;
+    const afterSplit = playCard(r1, 'ret-1');
+    expect(afterSplit.combat!.enemy.splitUsed).toBe(true);
+    expect(afterSplit.combat!.minion?.name).toContain('分身');
+
+    // 3. 顺手偷牌 + 破盾 0 费夺回（e2-thief-monkey）
+    let r2 = createNewRun({ name: '盗猴', lineage: 'sword', rootId: 'root-heaven-sword', seed: 2202, ascension: 0, meta, skipBlessing: true });
+    r2 = initCombat(r2, ENEMIES['e2-thief-monkey'], 'battle');
+    r2.combat!.block = 99;
+    r2 = endPlayerTurn(r2);
+    expect(r2.combat!.enemy.stolenCard).toBeTruthy();
+    const stolenUid = r2.combat!.enemy.stolenCard!.uid;
+    r2.combat!.enemy.block = 5;
+    r2.combat!.hand.push({ uid: 'brk-1', defId: 'sw-slash', upgraded: true });
+    r2.combat!.qi = 3;
+    r2 = playCard(r2, 'brk-1');
+    expect(r2.combat!.enemy.stolenCard).toBeNull();
+    const reclaimed = r2.combat!.hand.find((c) => c.uid === stolenUid);
+    expect(reclaimed).toBeTruthy();
+    expect(getCardCost(reclaimed!, r2)).toBe(0);
+
+    // 4. 三息自爆（e3-bomb-spirit）：3->2->1->0 引爆并自我毁灭
+    let r3 = createNewRun({ name: '自爆', lineage: 'sword', rootId: 'root-heaven-sword', seed: 2203, ascension: 0, meta, skipBlessing: true });
+    r3 = initCombat(r3, ENEMIES['e3-bomb-spirit'], 'battle');
+    expect(r3.combat!.enemy.bombCountdown).toBe(3);
+    for (let i = 0; i < 3; i++) {
+      r3.combat!.block = 200;
+      r3 = endPlayerTurn(r3);
+    }
+    expect(r3.combat!.outcome).toBe('victory');
+  });
 });

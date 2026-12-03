@@ -99,7 +99,9 @@ class AAAXianxiaAudioEngine {
       localStorage.setItem(SFX_VOL_KEY, String(this.sfxVol));
     } catch {}
     if (this.sfxDryBus && this.ctx) {
-      this.sfxDryBus.gain.setTargetAtTime(Math.max(0.0001, this.sfxVol * 0.95), this.ctx.currentTime, 0.03);
+      // audio-design Pattern 1: 平方听感曲线（gain = v * v），保证 0~100% 滑块听感均匀
+      const curved = this.sfxVol <= 0.001 ? 0.0001 : Math.max(0.0001, this.sfxVol * this.sfxVol * 0.95);
+      this.sfxDryBus.gain.setTargetAtTime(curved, this.ctx.currentTime, 0.03);
     }
   }
 
@@ -109,7 +111,8 @@ class AAAXianxiaAudioEngine {
       localStorage.setItem(BGM_VOL_KEY, String(this.bgmVol));
     } catch {}
     if (this.bgmMasterBus && this.ctx) {
-      const target = this.bgmEnabled && !this.sfxMuted ? Math.max(0.0001, this.bgmVol * 0.45) : 0.0001;
+      const curved = this.bgmVol <= 0.001 ? 0.0001 : Math.max(0.0001, this.bgmVol * this.bgmVol * 0.48);
+      const target = this.bgmEnabled && !this.sfxMuted ? curved : 0.0001;
       this.bgmMasterBus.gain.setTargetAtTime(target, this.ctx.currentTime, 0.06);
     }
   }
@@ -1452,6 +1455,61 @@ class AAAXianxiaAudioEngine {
       });
     });
   }
+
+  /** 三费构筑大核 / 玄天钻晶卡奥义切屏震撼音效 */
+  ultimateCast() {
+    this.duckBgm(0.28, 0.25, 0.55);
+    this.playTanggu({ pitch: 64, volume: 0.3, heavy: true });
+    const s = SCALES[this.world];
+    [s[3], s[5], s[7], s[10]].forEach((f, i) => {
+      this.playBianzhong(f, 0.95, {
+        delay: 0.03 + i * 0.05,
+        volume: 0.085,
+        pan: (i - 1.5) * 0.24,
+        hall: 0.85,
+      });
+    });
+    this.noiseSweep({
+      delay: 0.04,
+      duration: 0.38,
+      white: true,
+      filterType: 'bandpass',
+      freqStart: 2800,
+      freqEnd: 720,
+      q: 1.6,
+      volume: 0.14,
+      hall: 0.65,
+    });
+  }
+
+  /** Boss / 镇关强敌进场低沉青铜号角 */
+  bossHorn() {
+    const c = this.ensureContext();
+    if (!c || this.sfxMuted) return;
+    this.duckBgm(0.35, 0.3, 0.6);
+    const t = c.currentTime;
+    [110, 165].forEach((freq, i) => {
+      const osc = c.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq * 0.96, t);
+      osc.frequency.linearRampToValueAtTime(freq, t + 0.18);
+      const lp = c.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(520, t);
+      lp.frequency.linearRampToValueAtTime(980, t + 0.28);
+      lp.frequency.exponentialRampToValueAtTime(240, t + 1.05);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(i === 0 ? 0.11 : 0.06, t + 0.12);
+      g.gain.exponentialRampToValueAtTime(0.0006, t + 1.1);
+      osc.connect(lp);
+      lp.connect(g);
+      this.routeSfx(g, { pan: 0.2, room: 0.35, hall: 0.82 });
+      osc.start(t);
+      osc.stop(t + 1.15);
+    });
+    this.playTanggu({ pitch: 72, volume: 0.24, heavy: true });
+  }
 }
 
 const audio = new AAAXianxiaAudioEngine();
@@ -1497,6 +1555,8 @@ export const sfx = {
   shieldShatter: () => audio.shieldShatter(),
   cardExhaust: () => audio.cardExhaust(),
   powerAbsorb: () => audio.powerAbsorb(),
+  ultimateCast: () => audio.ultimateCast(),
+  bossHorn: () => audio.bossHorn(),
   playCardSignature: (params: {
     element: ElementTag;
     type: CardType;
