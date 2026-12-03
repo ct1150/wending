@@ -260,7 +260,14 @@ export type RelicHook =
   // === v26.0.0 STS2 幕间 Boss 高风险 +1 常驻真元奇物 ===
   | 'boss-energy-no-brew' // 【不灭真火盏】：每回合真元上限 +1，但洞府无法再开炉炼丹回血
   | 'boss-energy-no-gold' // 【断尘问道印】：每回合真元上限 +1，但此后战斗不再掉落灵石
-  | 'boss-energy-six-cap'; // 【天道玄枷】：每回合真元上限 +1，但每回合至多打出 6 张神通牌
+  | 'boss-energy-six-cap' // 【天道玄枷】：每回合真元上限 +1，但每回合至多打出 6 张神通牌
+  // === v27.0.0 商业精品扩充：6 件改写规则型古宝钩子 ===
+  | 'first-exhaust-echo'  // 【玄光回响玉】：每回合首次消耗卡牌时，真元 +1、护体罡气 +6
+  | 'block-carry-draw'    // 【青莲护心灯】：回合末持有 ≥15 点护体罡气，下回合多抽 1 牌
+  | 'fourth-card-thunder' // 【九霄引雷鼓】：每回合打出第 4 张牌时，对全体敌人降下 12 点穿甲雷伤
+  | 'start-poison'        // 【万毒噬灵戒】：开战自动给敌方施加 6 层丹毒
+  | 'start-sword-intent'  // 【太阿养剑匣】：开战自带 3 层剑意
+  | 'crisis-revive-burst'; // 【不死涅槃羽】：每战首次气血跌破 35% 时，回 22 气血并获 16 护体罡气
 
 export interface RelicDef {
   id: string;
@@ -518,6 +525,8 @@ export interface CombatState {
   turnLocked?: boolean;
   shackleTriggeredThisTurn?: boolean;
   firstNonExhaustEchoDone?: boolean;
+  firstExhaustEchoDone?: boolean;
+  phoenixBurstUsed?: boolean;
   samsaraReviveUsed?: boolean;
   foxDodgeUsed?: boolean;
   lastResonance: ResonanceEvent | null;

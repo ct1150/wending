@@ -408,6 +408,14 @@ function onCardsExhausted(run: RunState, combat: CombatState, count: number, rng
     combat.qi += 1;
     combat.combatLog.unshift('🌌【空间裂隙】首张消耗神通共鸣空间节点，返还 1 点真元！');
   }
+  // 【玄光回响玉】（first-exhaust-echo）：每回合首次消耗回 1 真元并获 6 护体罡气
+  const mirrorEchoBlk = hasRelicHook(run, 'first-exhaust-echo');
+  if (mirrorEchoBlk > 0 && !combat.firstExhaustEchoDone) {
+    combat.firstExhaustEchoDone = true;
+    combat.qi += 1;
+    addBlockToPlayer(run, combat, mirrorEchoBlk, false);
+    combat.combatLog.unshift(`🪞【玄光回响玉】首次消耗共鸣：真元 +1，护体罡气 +${mirrorEchoBlk}！`);
+  }
   // 平行卷 8（灰界斩尸·灰煞洗锋）：每消耗 1 张牌本场攻击伤害 +6%
   if (run.act === 8) {
     combat.damageBoostPct += 6 * count;
@@ -540,13 +548,22 @@ function createSecondMinion(
   rng: SeededRng,
 ): MinionState | null {
   if (!firstMinion) return null;
-  if (nodeType !== 'elite' && nodeType !== 'fury-elite' && nodeType !== 'boss') return null;
-  if (rng.next() >= 0.42) return null;
+  const allowThree = nodeType === 'elite' || nodeType === 'fury-elite' || nodeType === 'boss' || (act >= 2 && rng.next() < 0.25);
+  if (!allowThree) return null;
+  if (nodeType !== 'battle' && rng.next() >= 0.52) return null;
   const stage = getStageByAct(act);
   const hp = Math.round((stage === 1 ? 24 : stage === 2 ? 42 : 64) * worldMult);
-  return rng.next() < 0.5
-    ? { id: 'min2-healer', name: '青木疗伤灵', title: '后排巫祝', hp, maxHp: hp, block: 0, damage: Math.round(4 * worldMult), healBoss: Math.round(8 * worldMult) }
-    : { id: 'min2-drummer', name: '血煞战鼓手', title: '后排增伤', hp, maxHp: hp, block: Math.round(6 * worldMult), damage: Math.round(5 * worldMult), buffBossStr: 1 };
+  const roll = rng.next();
+  if (roll < 0.28) {
+    return { id: 'min2-healer', name: '青木疗伤灵', title: '后排巫祝', hp, maxHp: hp, block: 0, damage: Math.round(4 * worldMult), healBoss: Math.round(8 * worldMult) };
+  }
+  if (roll < 0.54) {
+    return { id: 'min2-drummer', name: '血煞战鼓手', title: '后排增伤', hp, maxHp: hp, block: Math.round(6 * worldMult), damage: Math.round(5 * worldMult), buffBossStr: 1 };
+  }
+  if (roll < 0.78) {
+    return { id: 'min2-warder', name: '玄甲护阵傀儡', title: '后排布盾', hp: Math.round(hp * 1.15), maxHp: Math.round(hp * 1.15), block: Math.round(10 * worldMult), damage: Math.round(4 * worldMult), shieldBoss: Math.round(10 * worldMult) };
+  }
+  return { id: 'min2-hexer', name: '毒蛊破甲巫祝', title: '后排施咒', hp, maxHp: hp, block: Math.round(4 * worldMult), damage: Math.round(6 * worldMult), applyVuln: 1 };
 }
 
 export function playCardOnTarget(run: RunState, cardUid: string, target?: CombatTargetId): RunState {
@@ -799,7 +816,7 @@ export function initCombat(
         ascInitialShield +
         (run.ascension >= 7 && (nodeType === 'elite' || nodeType === 'fury-elite') ? Math.round(maxHp * 0.12) : 0) +
         (run.ascension >= 10 && nodeType === 'boss' ? Math.round(maxHp * 0.12) : 0),
-      poison: 0,
+      poison: hasRelicHook(run, 'start-poison'),
       vulnerable: hatchedTihun ? 2 : 0,
       weak: hatchedTihun ? 2 : 0,
       strength:
@@ -838,7 +855,7 @@ export function initCombat(
     maxQi,
     block: startBlock,
     retainBlockThisTurn: false,
-    swordIntent: (glassSword ? 3 : 0) + rocSword + drumSword,
+    swordIntent: (glassSword ? 3 : 0) + rocSword + drumSword + hasRelicHook(run, 'start-sword-intent'),
     counterAura: hasRelicHook(run, 'counter-start') + (run.lineage === 'body' ? 4 : 0),
     damageBoostPct: 0,
     nextResonanceDouble: false,
@@ -1814,6 +1831,13 @@ export function playCard(run: RunState, cardUid: string): RunState {
     combat.combatLog.unshift('🌩️【摩诃雷海 · 狂雷淬道】轰落 18 点狂雷并凝结雷罡！');
   }
 
+  // 【九霄引雷鼓】（fourth-card-thunder）：每回合第 4 张牌对全体降下 12 点穿甲雷劫！
+  const thunderDrumDmg = hasRelicHook(nextRun, 'fourth-card-thunder');
+  if (thunderDrumDmg > 0 && combat.cardsPlayedThisTurn === 4 && combat.enemy.hp > 0) {
+    dealDamageToEnemy(nextRun, combat, thunderDrumDmg, true, false, true);
+    combat.combatLog.unshift(`⚡【九霄引雷鼓】第 4 牌引动天雷，对全体轰出 ${thunderDrumDmg} 点穿甲雷伤！`);
+  }
+
   // 【万宝乾坤连环囊】（fifth-card-echo）：每回合第 5 张牌回 1 真元并追加结算 1 次！
   if (
     hasRelicHook(nextRun, 'fifth-card-echo') > 0 &&
@@ -2391,7 +2415,12 @@ export function endPlayerTurn(run: RunState): RunState {
   combat.turnLocked = false;
   combat.shackleTriggeredThisTurn = false;
   combat.frostQiFrozen = false;
+  const blockCarryBonus =
+    combat.block >= 15 && hasRelicHook(nextRun, 'block-carry-draw') > 0
+      ? hasRelicHook(nextRun, 'block-carry-draw')
+      : 0;
   combat.firstNonExhaustEchoDone = false;
+  combat.firstExhaustEchoDone = false;
   if (nextRun.act !== 8) {
     combat.damageBoostPct = 0;
   }
@@ -2539,8 +2568,22 @@ export function endPlayerTurn(run: RunState): RunState {
     combat.block += 6;
   }
 
+  // 【不死涅槃羽】（crisis-revive-burst）：每战首次气血跌破 35% 立即回血并叠盾！
+  const phoenixHeal = hasRelicHook(nextRun, 'crisis-revive-burst');
+  if (
+    phoenixHeal > 0 &&
+    !combat.phoenixBurstUsed &&
+    nextRun.hp > 0 &&
+    nextRun.hp <= Math.floor(nextRun.maxHp * 0.35)
+  ) {
+    combat.phoenixBurstUsed = true;
+    healPlayerInCombat(nextRun, combat, phoenixHeal);
+    addBlockToPlayer(nextRun, combat, 16, false);
+    combat.combatLog.unshift(`🔥【不死涅槃羽】绝境涅槃！恢复 ${phoenixHeal} 气血并凝结 16 点护体罡气！`);
+  }
+
   const drumPenalty = combat.turn >= 4 && hasRelicHook(nextRun, 'opening-tempest') > 0 ? -1 : 0;
-  const turnDraw = Math.max(3, 5 + (nextRun.supremeLaw === 'supreme-space' ? 1 : 0) + hasRelicHook(nextRun, 'chaos-eye') + drumPenalty);
+  const turnDraw = Math.max(3, 5 + (nextRun.supremeLaw === 'supreme-space' ? 1 : 0) + hasRelicHook(nextRun, 'chaos-eye') + blockCarryBonus + drumPenalty);
   drawCards(nextRun, combat, turnDraw, rng);
   combat.combatLog = combat.combatLog.slice(0, 14);
   nextRun.combatRngState = rng.state;

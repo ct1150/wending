@@ -142,9 +142,9 @@ describe('v20.0.0 卡牌引擎不变量压测 + 洗牌均匀度 + 多流种子�
       }
     }
     expect(totalActions).toBe(10000);
-    // 验证卡池总数已达 125 张且包含 5 张 3 费构筑灯塔大核
+    // 验证卡池总数已达 150 张且包含 5 张 3 费构筑灯塔大核
     const allCards = Object.values(CARDS);
-    expect(allCards.length).toBeGreaterThanOrEqual(125);
+    expect(allCards.length).toBeGreaterThanOrEqual(150);
     expect(allCards.filter((c) => c.cost === 3).length).toBe(5);
   });
 
@@ -351,5 +351,48 @@ describe('v20.0.0 卡牌引擎不变量压测 + 洗牌均匀度 + 多流种子�
     rChoker.combat!.hand.push({ uid: 'cap-7', defId: 'sw-slash', upgraded: false });
     const blockedPlay = playCard(rChoker, 'cap-7');
     expect(blockedPlay.combat!.hand.some((c) => c.uid === 'cap-7')).toBe(true);
+  });
+
+  it('8. v27.0.0 150张全卡池专属卡画完整覆盖 + 6件改写规则古宝全钩子验证', async () => {
+    const { ENEMIES } = await import('../src/content/enemies');
+    const { ALL_CARD_SCENES } = await import('../src/ui/components/CardArt');
+    const meta = defaultMetaSave();
+
+    // 1. 验证 150 张卡池完整性 + 所有非心魔卡 100% 有专属 SVG 卡画
+    const allCards = Object.values(CARDS);
+    expect(allCards.length).toBeGreaterThanOrEqual(150);
+    const missingArt = allCards.filter((c) => c.type !== 'curse' && !ALL_CARD_SCENES[c.id]).map((c) => c.id);
+    expect(missingArt).toEqual([]);
+
+    // 2. 万毒噬灵戒 + 太阿养剑匣：开战自动叠毒 + 自带剑意
+    let rStart = createNewRun({ name: '毒剑', lineage: 'sword', rootId: 'root-heaven-sword', seed: 2701, ascension: 0, meta, skipBlessing: true });
+    rStart.relics.push('rel-venom-ring', 'rel-sword-scabbard');
+    rStart = initCombat(rStart, ENEMIES['e1-wolf'], 'battle');
+    expect(rStart.combat!.enemy.poison).toBe(6);
+    expect(rStart.combat!.swordIntent).toBeGreaterThanOrEqual(3);
+
+    // 3. 九霄引雷鼓：每回合第 4 张牌对全体降下 12 点穿甲雷伤
+    let rDrum = createNewRun({ name: '雷鼓', lineage: 'sword', rootId: 'root-heaven-sword', seed: 2702, ascension: 0, meta, skipBlessing: true });
+    rDrum.relics.push('rel-thunder-drum');
+    rDrum = initCombat(rDrum, ENEMIES['e1-wolf'], 'battle');
+    rDrum.combat!.cardsPlayedThisTurn = 3;
+    rDrum.combat!.qi = 3;
+    rDrum.combat!.enemy.block = 20;
+    const hpBefore = rDrum.combat!.enemy.hp;
+    rDrum.combat!.hand.push({ uid: 'd4', defId: 'sw-ward', upgraded: false });
+    rDrum = playCard(rDrum, 'd4');
+    expect(rDrum.combat!.enemy.hp).toBeLessThan(hpBefore);
+
+    // 4. 青莲护心灯 + 不死涅槃羽：持有 >=15 盾下回合多抽 1 牌；跌破 35% 血触发绝境回血
+    let rEnd = createNewRun({ name: '青莲', lineage: 'sword', rootId: 'root-heaven-sword', seed: 2703, ascension: 0, meta, skipBlessing: true });
+    rEnd.relics.push('rel-lotus-lantern', 'rel-phoenix-feather');
+    rEnd = initCombat(rEnd, ENEMIES['e1-wolf'], 'battle');
+    rEnd.hp = Math.floor(rEnd.maxHp * 0.25);
+    rEnd.combat!.block = 40;
+    const hpLow = rEnd.hp;
+    rEnd = endPlayerTurn(rEnd);
+    expect(rEnd.combat!.hand.length).toBeGreaterThanOrEqual(6);
+    expect(rEnd.hp).toBeGreaterThan(hpLow);
+    expect(rEnd.combat!.phoenixBurstUsed).toBe(true);
   });
 });

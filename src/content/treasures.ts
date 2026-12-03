@@ -642,6 +642,55 @@ export const RELICS: Record<string, RelicDef> = {
     hook: 'boss-energy-six-cap',
     value: 1,
   },
+  // === v27.0.0 商业精品扩充：6 件改写规则型古宝 ===
+  'rel-mirror-jade': {
+    id: 'rel-mirror-jade',
+    name: '玄光回响玉',
+    rarity: 'rare',
+    description: '【消耗引擎】每回合首次触发卡牌【消耗】时，立即获得 1 点真元与 6 点护体罡气！',
+    hook: 'first-exhaust-echo',
+    value: 6,
+  },
+  'rel-lotus-lantern': {
+    id: 'rel-lotus-lantern',
+    name: '青莲护心灯',
+    rarity: 'rare',
+    description: '【守御过牌】每回合结束时若仍持有 ≥15 点护体罡气，下回合开局额外多抽 1 张牌！',
+    hook: 'block-carry-draw',
+    value: 1,
+  },
+  'rel-thunder-drum': {
+    id: 'rel-thunder-drum',
+    name: '九霄引雷鼓',
+    rarity: 'mythic',
+    description: '【连击天雷】每回合打出第 4 张牌时，对全体敌人降下 12 点穿甲雷劫真伤！',
+    hook: 'fourth-card-thunder',
+    value: 12,
+  },
+  'rel-venom-ring': {
+    id: 'rel-venom-ring',
+    name: '万毒噬灵戒',
+    rarity: 'common',
+    description: '【丹毒先手】每场战斗开局自动给主敌施加 6 层【丹毒】！',
+    hook: 'start-poison',
+    value: 6,
+  },
+  'rel-sword-scabbard': {
+    id: 'rel-sword-scabbard',
+    name: '太阿养剑匣',
+    rarity: 'common',
+    description: '【养剑先手】每场战斗开局自带 3 层【剑意】！',
+    hook: 'start-sword-intent',
+    value: 3,
+  },
+  'rel-phoenix-feather': {
+    id: 'rel-phoenix-feather',
+    name: '不死涅槃羽',
+    rarity: 'mythic',
+    description: '【绝境涅槃】每场战斗首次气血跌破 35% 时，立即恢复 22 点气血并凝结 16 点护体罡气！',
+    hook: 'crisis-revive-burst',
+    value: 22,
+  },
 };
 
 export const BOSS_ENERGY_RELIC_IDS = ['rel-boss-coffee', 'rel-boss-ectoplasm', 'rel-boss-choker'] as const;
