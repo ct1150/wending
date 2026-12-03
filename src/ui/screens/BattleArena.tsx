@@ -26,6 +26,7 @@ import {
   type ParticleBurstSignal,
 } from '../components/BattleParticleCanvas';
 import { CardView, ELEMENT_COLORS } from '../components/CardView';
+import { IntentIcon, resolveIntentKind } from '../components/IntentIcons';
 import { EnemyPortrait, MinionSprite, PlayerPortrait } from '../components/Portraits';
 import { getVisualPrefs, sfx } from '../sfx';
 
@@ -1396,11 +1397,22 @@ export function BattleArena({
             >
               <span class="intent-b-title">{intent.label}</span>
               <strong class="intent-b-val">
-                {intent.damage
-                  ? `${intent.shredBlockPct ? '⚡碎罡 ' : ''}⚔️${intentDamage}${intent.hits && intent.hits > 1 ? `×${intent.hits}` : ''}`
-                  : intent.block
-                    ? `🛡+${intent.block}`
-                    : '✦蓄势'}
+                <IntentIcon kind={resolveIntentKind(intent, intentDamage, enemy)} size={18} />
+                {intent.damage ? (
+                  <span>
+                    {intent.shredBlockPct ? '碎罡 ' : ''}
+                    {intentDamage}
+                    {intent.hits && intent.hits > 1 ? `×${intent.hits}` : ''}
+                  </span>
+                ) : intent.block ? (
+                  <span>+{intent.block}</span>
+                ) : enemy.trait?.id === 'countdown-bomb' && (enemy.bombCountdown ?? 0) > 0 ? (
+                  <span>蓄爆({enemy.bombCountdown})</span>
+                ) : enemy.trait?.id === 'steal-card' ? (
+                  <span>窃牌</span>
+                ) : (
+                  <span>蓄势</span>
+                )}
               </strong>
             </button>
           )}
@@ -1429,7 +1441,8 @@ export function BattleArena({
                 title="轻触切换锁定护法随从 / 主敌（群攻卡可同时轰击全部敌人）"
               >
                 <div class="sts2-minion-intent">
-                  ⚔️{combat.minion.damage}
+                  <IntentIcon kind="attack" size={14} />
+                  <span>{combat.minion.damage}</span>
                   {minionPreview?.willKill ? <span class="sts2-kill-skull"> 💀</span> : null}
                 </div>
                 <MinionSprite name={combat.minion.name} hasBlock={combat.minion.block > 0} />
@@ -1479,7 +1492,10 @@ export function BattleArena({
                 title="轻触或拖牌瞄准锁定后排护法（群攻卡可同时轰击全部 3 敌）"
               >
                 <div class="sts2-minion-intent">
-                  {combat.minion2.healBoss ? `💚+${combat.minion2.healBoss}` : `🔥+攻`} · ⚔️{combat.minion2.damage}
+                  <IntentIcon kind={combat.minion2.healBoss ? 'defend' : 'buff'} size={13} />
+                  <span>{combat.minion2.healBoss ? `+${combat.minion2.healBoss}` : '+攻'}</span>
+                  <IntentIcon kind="attack" size={13} />
+                  <span>{combat.minion2.damage}</span>
                   {minion2Preview?.willKill ? <span class="sts2-kill-skull"> 💀</span> : null}
                 </div>
                 <MinionSprite name={combat.minion2.name} hasBlock={combat.minion2.block > 0} />

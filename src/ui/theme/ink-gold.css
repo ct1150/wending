@@ -5800,3 +5800,335 @@ button:focus-visible {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+
+/* ============================================================================
+   v23.0.0 — 星图交互图例高亮 · 手绘 SVG 敌方意图图标 · 图鉴历世战绩 & 全界面视觉统一
+   ============================================================================ */
+
+/* 1. 星图 STS2 交互式图例高亮筛选栏 */
+.sts2-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  margin-top: 8px;
+  border-top: 1px dashed rgba(223, 196, 149, 0.2);
+}
+
+.sts2-legend-title {
+  font-size: 11.5px;
+  color: var(--gold);
+  font-weight: 700;
+  margin-right: 2px;
+}
+
+.sts2-legend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(223, 196, 149, 0.28);
+  background: rgba(14, 24, 30, 0.85);
+  color: var(--text);
+  font-size: 11.5px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.sts2-legend-pill:hover,
+.sts2-legend-pill.active {
+  border-color: #ffe388;
+  background: rgba(62, 46, 18, 0.92);
+  color: #fff3c4;
+  transform: translateY(-1px);
+  box-shadow: 0 0 12px rgba(255, 224, 128, 0.35);
+}
+
+.sts2-legend-pill.locked {
+  border-color: #ffd060;
+  background: linear-gradient(135deg, rgba(112, 78, 20, 0.94), rgba(58, 40, 14, 0.96));
+  box-shadow: 0 0 0 2px rgba(255, 218, 118, 0.45), 0 0 14px rgba(255, 212, 102, 0.48);
+}
+
+.sts2-legend-icon {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.sts2-legend-count {
+  font-size: 10.5px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(255, 226, 138, 0.16);
+  color: #ffe49c;
+  font-weight: 700;
+}
+
+.sts2-legend-clear {
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 134, 146, 0.45);
+  background: rgba(88, 22, 30, 0.72);
+  color: #ffc2c9;
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.sts2-legend-clear:hover {
+  background: rgba(126, 30, 42, 0.88);
+}
+
+/* 地图节点图例匹配脉冲高亮 / 非匹配柔暗 */
+.map-node-btn.is-legend-match {
+  z-index: 16 !important;
+  opacity: 1 !important;
+  filter: none !important;
+  animation: sts2LegendPulse 1.15s ease-in-out infinite alternate;
+}
+
+.map-node-btn.is-legend-match .medallion-disc {
+  box-shadow:
+    0 0 0 3px #ffe58f,
+    0 0 22px rgba(255, 220, 118, 0.92),
+    inset 0 0 12px rgba(255, 232, 154, 0.45) !important;
+  transform: scale(1.14);
+}
+
+.map-node-btn.is-legend-dim {
+  opacity: 0.24 !important;
+  filter: grayscale(0.55) brightness(0.75);
+  transition: opacity 0.18s ease, filter 0.18s ease;
+}
+
+@keyframes sts2LegendPulse {
+  from {
+    transform: translate(-50%, -50%) scale(1.03);
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.11);
+  }
+}
+
+/* 2. 手绘 SVG 敌方意图图标样式 */
+.intent-b-val {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.sts2-minion-intent {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sts2-intent-svg {
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.85));
+}
+
+.sts2-intent-svg.kind-heavy-attack,
+.sts2-intent-svg.kind-bomb {
+  filter: drop-shadow(0 0 6px rgba(255, 92, 110, 0.85));
+}
+
+.sts2-intent-svg.kind-shred-attack {
+  filter: drop-shadow(0 0 6px rgba(255, 220, 108, 0.85));
+}
+
+.sts2-intent-svg.kind-defend {
+  filter: drop-shadow(0 0 5px rgba(124, 231, 255, 0.72));
+}
+
+/* 3. 图鉴与结算界面 STS2 深色卷轴鎏金统一视觉 + 历世战绩 */
+.sts2-codex-stage,
+.sts2-settlement-stage {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 214, 120, 0.11), transparent 56%),
+    linear-gradient(180deg, rgba(16, 26, 33, 0.96), rgba(10, 16, 22, 0.98)) !important;
+  border-color: rgba(236, 198, 122, 0.42) !important;
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 232, 170, 0.16);
+}
+
+.sts2-settlement-stage.is-victory {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 218, 112, 0.18), transparent 55%),
+    linear-gradient(180deg, rgba(24, 30, 26, 0.96), rgba(11, 16, 20, 0.98)) !important;
+}
+
+.sts2-settlement-stage.is-defeat {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(214, 62, 76, 0.16), transparent 55%),
+    linear-gradient(180deg, rgba(28, 16, 22, 0.96), rgba(11, 14, 20, 0.98)) !important;
+}
+
+.sts2-codex-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(223, 196, 149, 0.22);
+}
+
+.sts2-codex-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 4px 0 2px;
+}
+
+.sts2-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sts2-history-empty {
+  padding: 28px 18px;
+  text-align: center;
+  border-style: dashed;
+  border-color: rgba(223, 196, 149, 0.3);
+}
+
+.sts2-history-card {
+  padding: 0;
+  overflow: hidden;
+  border-left: 3px solid rgba(223, 196, 149, 0.45);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.sts2-history-card.is-win {
+  border-left-color: #f3c969;
+}
+
+.sts2-history-card.is-loss {
+  border-left-color: #e06370;
+}
+
+.sts2-history-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.sts2-history-head:hover {
+  background: rgba(255, 228, 156, 0.06);
+}
+
+.sts2-history-title-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.sts2-outcome-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.sts2-outcome-pill.win {
+  background: rgba(243, 201, 105, 0.2);
+  border: 1px solid rgba(255, 222, 130, 0.55);
+  color: #ffe89e;
+}
+
+.sts2-outcome-pill.loss {
+  background: rgba(224, 99, 112, 0.18);
+  border: 1px solid rgba(235, 116, 128, 0.5);
+  color: #ffb8c0;
+}
+
+.sts2-history-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.sts2-history-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #d8e2e0;
+}
+
+.sts2-history-body {
+  padding: 10px 14px 12px;
+  border-top: 1px dashed rgba(223, 196, 149, 0.2);
+  background: rgba(8, 14, 19, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.sts2-history-subrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sts2-history-relics,
+.sts2-history-deck {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.sts2-deck-chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sts2-history-label {
+  font-weight: 700;
+  color: var(--gold);
+  margin-right: 2px;
+}
+
+.sts2-mini-chip {
+  font-size: 11.5px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(22, 36, 44, 0.9);
+  border: 1px solid rgba(200, 214, 214, 0.2);
+  color: #e4ecea;
+}
+
+.sts2-mini-chip.rarity-rare {
+  border-color: rgba(112, 192, 255, 0.45);
+  color: #bce4ff;
+}
+
+.sts2-mini-chip.rarity-mythic {
+  border-color: rgba(255, 212, 112, 0.55);
+  color: #ffe8a6;
+}
+
+.sts2-mini-chip.rarity-supreme {
+  border-color: rgba(214, 144, 255, 0.65);
+  color: #ebd0ff;
+}

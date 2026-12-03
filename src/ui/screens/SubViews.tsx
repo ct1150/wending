@@ -1197,7 +1197,7 @@ export function SettlementView({
     (a, b) => (rarityRank[CARDS[b.defId]?.rarity ?? 'starter'] ?? 0) - (rarityRank[CARDS[a.defId]?.rarity ?? 'starter'] ?? 0),
   );
   return (
-    <main class="panel sub-stage" style={{ textAlign: 'center', borderColor: isWin ? 'var(--gold-bright)' : 'var(--red)' }}>
+    <main class={`panel sub-stage sts2-settlement-stage${isWin ? ' is-victory' : ' is-defeat'}`} style={{ textAlign: 'center', borderColor: isWin ? 'var(--gold-bright)' : 'var(--red)' }}>
       <h2>{isWin ? `✦ ${run.endingTitle ?? '问道飞升'}` : '⏳ 尘缘已尽 · 步入轮回'}</h2>
       <p style={{ color: 'var(--muted)', margin: 0 }}>
         第 {run.generation} 世 · {run.name} · {LINEAGES[run.lineage].name} · 止步 {REALM_NAMES[run.realm]}（气血上限 {run.maxHp}）
@@ -1328,13 +1328,17 @@ export function CodexScreen({
   onImportMeta: (imported: MetaSave) => void;
   onBack: () => void;
 }) {
-  const [tab, setTab] = useState<'unlock' | 'stats' | 'achievements' | 'cards' | 'relics' | 'foes'>('unlock');
+  const [tab, setTab] = useState<'unlock' | 'history' | 'stats' | 'achievements' | 'cards' | 'relics' | 'foes'>('unlock');
   const [cardFilter, setCardFilter] = useState<'all' | LineageId | 'neutral'>('all');
   const [rarityFilter, setRarityFilter] = useState<'all' | Exclude<CardRarity, 'curse'>>('all');
   const [inspectCardId, setInspectCardId] = useState<string | null>(null);
   const [saveCodeInput, setSaveCodeInput] = useState('');
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [expandedHofIdx, setExpandedHofIdx] = useState<number | null>(0);
+  const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(meta.runHistory?.[0]?.id ?? null);
+  const [copiedSeedId, setCopiedSeedId] = useState<string | null>(null);
+
+  const runHistory = meta.runHistory ?? [];
 
   const allCards = Object.values(CARDS).filter((c) => !c.tokenOnly && c.type !== 'curse');
   const filteredCards = allCards.filter((c) => {
@@ -1351,8 +1355,8 @@ export function CodexScreen({
     : null;
 
   return (
-    <main class="panel sub-stage" style={{ maxWidth: '980px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+    <main class="panel sub-stage sts2-codex-stage" style={{ maxWidth: '1020px' }}>
+      <div class="sts2-codex-header">
         <h2>📖 轮回天书 · 万法图鉴</h2>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
           <span class="hud-pill gold">可用道果：{meta.karmaPoints}</span>
@@ -1360,9 +1364,12 @@ export function CodexScreen({
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+      <div class="sts2-codex-tabs">
         <button type="button" class={`btn btn-sm${tab === 'unlock' ? ' btn-primary' : ''}`} onClick={() => setTab('unlock')}>
           ☯ 轮回殿与生平碑
+        </button>
+        <button type="button" class={`btn btn-sm${tab === 'history' ? ' btn-primary' : ''}`} onClick={() => setTab('history')}>
+          📜 历世战绩 ({runHistory.length})
         </button>
         <button type="button" class={`btn btn-sm${tab === 'stats' ? ' btn-primary' : ''}`} onClick={() => setTab('stats')}>
           📊 百世数据盘
@@ -1549,6 +1556,119 @@ export function CodexScreen({
             </div>
           )}
         </>
+      )}
+
+      {tab === 'history' && (
+        <div class="sts2-history-list">
+          {runHistory.length === 0 ? (
+            <div class="panel sts2-history-empty">
+              <div style={{ fontSize: '26px', marginBottom: '6px' }}>📜</div>
+              <strong style={{ color: 'var(--gold-bright)' }}>尚无历世战绩归档</strong>
+              <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--muted)' }}>
+                完成任意一世轮回（飞升或道消）后，系统将自动镌刻你的最终牌组、古宝清单、最高一击与天道种子（最多保留近 20 世）。
+              </p>
+            </div>
+          ) : (
+            runHistory.map((entry) => {
+              const isOpen = expandedHistoryId === entry.id;
+              const isWin = entry.outcome !== 'death';
+              const outcomeText =
+                entry.outcome === 'true-victory' ? '✧ 超脱真结局' : entry.outcome === 'victory' ? '✦ 问道飞升' : '💀 道消身陨';
+              const deckCounts = new Map<string, number>();
+              for (const token of entry.deckDefIds) {
+                deckCounts.set(token, (deckCounts.get(token) ?? 0) + 1);
+              }
+              const deckSummary = Array.from(deckCounts.entries()).map(([token, cnt]) => {
+                const upg = token.endsWith('+');
+                const baseId = upg ? token.slice(0, -1) : token;
+                const def = CARDS[baseId];
+                const label = `${def?.name ?? baseId}${upg ? '+' : ''}`;
+                return { token, label, cnt, rarity: def?.rarity ?? 'common' };
+              });
+              const dateStr = new Date(entry.timestamp).toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+              return (
+                <div
+                  key={entry.id}
+                  class={`panel sts2-history-card${isWin ? ' is-win' : ' is-loss'}${isOpen ? ' is-open' : ''}`}
+                >
+                  <div
+                    class="sts2-history-head"
+                    onClick={() => setExpandedHistoryId(isOpen ? null : entry.id)}
+                  >
+                    <div class="sts2-history-title-group">
+                      <span class={`sts2-outcome-pill${isWin ? ' win' : ' loss'}`}>{outcomeText}</span>
+                      <strong>
+                        第 {entry.generation} 世 · {entry.name}
+                      </strong>
+                      <span class="sts2-history-meta">
+                        {LINEAGES[entry.lineage]?.name ?? entry.lineage} · {REALM_NAMES[entry.realm]}
+                        {entry.ascension > 0 ? ` · 天道${entry.ascension}重` : ''}
+                        {entry.runMode === 'boss-rush' ? ' · 众劫连战' : entry.runMode === 'daily' ? ' · 每日天道' : ''}
+                      </span>
+                    </div>
+                    <div class="sts2-history-stats">
+                      <span>⚔ {entry.battlesWon}胜</span>
+                      <span>💥 {entry.maxSingleHit}伤</span>
+                      <span>🃏 {entry.deckDefIds.length}张</span>
+                      <span style={{ opacity: 0.7 }}>{dateStr}</span>
+                      <span style={{ color: 'var(--gold-bright)' }}>{isOpen ? '▾' : '▸'}</span>
+                    </div>
+                  </div>
+
+                  {isOpen && (
+                    <div class="sts2-history-body">
+                      <div class="sts2-history-subrow">
+                        <span>
+                          <strong>终局因果：</strong>
+                          {entry.cause}（止步第 {entry.stage} 大幕 · 第 {entry.act} 卷 · 精英 {entry.elitesWon} / 首领 {entry.bossesWon}）
+                        </span>
+                        <button
+                          type="button"
+                          class="btn btn-sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            try {
+                              navigator.clipboard?.writeText(String(entry.seed));
+                            } catch {}
+                            setCopiedSeedId(entry.id);
+                            sfx.click();
+                            setTimeout(() => setCopiedSeedId((prev) => (prev === entry.id ? null : prev)), 1800);
+                          }}
+                        >
+                          {copiedSeedId === entry.id ? `✓ 已复制种子 #${entry.seed}` : `📋 复制种子 #${entry.seed}`}
+                        </button>
+                      </div>
+
+                      {entry.relics.length > 0 && (
+                        <div class="sts2-history-relics">
+                          <span class="sts2-history-label">◈ 古宝 ({entry.relics.length})：</span>
+                          {entry.relics.map((rid, idx) => (
+                            <span key={`${rid}-${idx}`} class="sts2-mini-chip">
+                              {RELICS[rid]?.name ?? rid}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <div class="sts2-history-deck">
+                        <span class="sts2-history-label">🃏 终局牌组 ({entry.deckDefIds.length})：</span>
+                        <div class="sts2-deck-chip-wrap">
+                          {deckSummary.map((d) => (
+                            <span key={d.token} class={`sts2-mini-chip rarity-${d.rarity}`}>
+                              {d.label}
+                              {d.cnt > 1 ? ` ×${d.cnt}` : ''}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
       )}
 
       {tab === 'stats' && (() => {

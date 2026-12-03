@@ -61,11 +61,34 @@ interface MapEdge {
   status: EdgeStatus;
 }
 
+const LEGEND_ITEMS: { type: MapNodeType; label: string }[] = [
+  { type: 'battle', label: '斗法' },
+  { type: 'elite', label: '精英' },
+  { type: 'fury-elite', label: '凶煞' },
+  { type: 'abode', label: '洞府' },
+  { type: 'shop', label: '坊市' },
+  { type: 'event', label: '奇遇' },
+  { type: 'mystery', label: '迷雾' },
+  { type: 'auction', label: '盲拍' },
+  { type: 'remnant', label: '遗蜕' },
+  { type: 'boss', label: '大劫' },
+];
+
 export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [hoverLegendType, setHoverLegendType] = useState<MapNodeType | null>(null);
+  const [lockedLegendType, setLockedLegendType] = useState<MapNodeType | null>(null);
   const [prologueOpen, setPrologueOpen] = useState(true);
   const focusNodeRef = useRef<HTMLButtonElement | null>(null);
   const prologue = ACT_PROLOGUES[run.act];
+  const activeLegendType = hoverLegendType ?? lockedLegendType;
+
+  const typeCounts = new Map<MapNodeType, number>();
+  for (const n of run.map) {
+    const dt = n.revealedType ?? n.type;
+    typeCounts.set(dt, (typeCounts.get(dt) ?? 0) + 1);
+  }
+  const presentLegendItems = LEGEND_ITEMS.filter((item) => (typeCounts.get(item.type) ?? 0) > 0);
 
   const reachableIds = getReachableNodeIds(run.map, run.currentNodeId);
   const reachable = new Set(reachableIds);
@@ -305,6 +328,40 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
               （≥50% 天道破境）
             </span>
           </div>
+
+          {/* STS2 交互式图例高亮筛选栏（悬停即时高亮，点击锁定筛选） */}
+          <div class="sts2-map-legend" role="toolbar" aria-label="星图节点类型图例">
+            <span class="sts2-legend-title">🔍 图例定位：</span>
+            {presentLegendItems.map((item) => {
+              const count = typeCounts.get(item.type) ?? 0;
+              const isActive = activeLegendType === item.type;
+              const isLocked = lockedLegendType === item.type;
+              return (
+                <button
+                  key={item.type}
+                  type="button"
+                  class={`sts2-legend-pill${isActive ? ' active' : ''}${isLocked ? ' locked' : ''}`}
+                  onMouseEnter={() => setHoverLegendType(item.type)}
+                  onMouseLeave={() => setHoverLegendType((prev) => (prev === item.type ? null : prev))}
+                  onClick={() => setLockedLegendType((prev) => (prev === item.type ? null : item.type))}
+                  title={`悬停高亮或点击锁定本幕所有「${item.label}」节点`}
+                >
+                  <span class="sts2-legend-icon">{NODE_ICONS[item.type]}</span>
+                  <span>{item.label}</span>
+                  <span class="sts2-legend-count">{count}</span>
+                </button>
+              );
+            })}
+            {lockedLegendType && (
+              <button
+                type="button"
+                class="sts2-legend-clear"
+                onClick={() => setLockedLegendType(null)}
+              >
+                ✕ 取消锁定
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -449,6 +506,8 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
           const isBypassed = !node.visited && !isCurrent && !isFuture;
           const displayType: MapNodeType = node.revealedType ?? node.type;
           const anomalyInfo = node.anomaly ? ANOMALY_BADGES[node.anomaly] : null;
+          const isLegendMatch = activeLegendType !== null && displayType === activeLegendType;
+          const isLegendDim = activeLegendType !== null && !isLegendMatch;
 
           return (
             <button
@@ -463,6 +522,8 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
                 node.visited ? 'visited' : '',
                 isCurrent ? 'current' : '',
                 isBypassed ? 'bypassed' : '',
+                isLegendMatch ? 'is-legend-match' : '',
+                isLegendDim ? 'is-legend-dim' : '',
               ]
                 .filter(Boolean)
                 .join(' ')}

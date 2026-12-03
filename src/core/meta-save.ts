@@ -1,5 +1,5 @@
 import { buildDaoChronicle } from '../content/story';
-import type { ActNumber, ChallengeTarget, LineageId, MetaSave, MetaTalentId, PastLifeRemnant, RunMode, RunState, StageNumber, WorldId } from './types';
+import type { ActNumber, ChallengeTarget, LineageId, MetaSave, MetaTalentId, PastLifeRemnant, RunHistoryEntry, RunMode, RunState, StageNumber, WorldId } from './types';
 
 export interface MetaTalentDef {
   id: MetaTalentId;
@@ -65,8 +65,10 @@ export function getMetaTalentLevel(meta: MetaSave | null | undefined, id: MetaTa
   return Math.max(0, Math.min(3, meta?.talents?.[id] ?? 0));
 }
 
-const META_KEY = 'baishi-wending-roguelike-meta-v1';
-const RUN_KEY = 'baishi-wending-roguelike-run-v4';
+export const META_KEY = 'baishi-wending-roguelike-meta-v1';
+export const META_BAK_KEY = 'baishi-wending-roguelike-meta-v1.bak';
+export const RUN_KEY = 'baishi-wending-roguelike-run-v4';
+export const RUN_BAK_KEY = 'baishi-wending-roguelike-run-v4.bak';
 
 export function defaultMetaSave(): MetaSave {
   return {
@@ -89,6 +91,7 @@ export function defaultMetaSave(): MetaSave {
     rerollCharges: 2,
     talents: {},
     pastLifeRemnant: null,
+    runHistory: [],
     hallOfFame: [],
   };
 }
@@ -114,14 +117,39 @@ export function recordActMilestoneInMeta(meta: MetaSave, act: ActNumber, stage =
   return next;
 }
 
-export function loadMetaSave(): MetaSave {
+function parseMetaJson(raw: string | null | undefined): MetaSave | null {
+  if (!raw) return null;
   try {
-    const raw = globalThis.localStorage?.getItem(META_KEY);
-    if (!raw) return defaultMetaSave();
     const parsed = JSON.parse(raw) as Partial<MetaSave>;
-    const merged: MetaSave = { ...defaultMetaSave(), ...parsed };
+    if (!parsed || typeof parsed !== 'object' || typeof parsed.karmaPoints !== 'number') return null;
+    const merged: MetaSave = {
+      ...defaultMetaSave(),
+      ...parsed,
+      runHistory: Array.isArray(parsed.runHistory) ? parsed.runHistory.slice(0, 20) : [],
+      hallOfFame: Array.isArray(parsed.hallOfFame) ? parsed.hallOfFame.slice(0, 25) : [],
+    };
     merged.unlockedStartWorlds = getUnlockedStartWorlds(merged);
     return merged;
+  } catch {
+    return null;
+  }
+}
+
+export function loadMetaSave(): MetaSave {
+  try {
+    const storage = globalThis.localStorage;
+    if (!storage) return defaultMetaSave();
+    const primary = parseMetaJson(storage.getItem(META_KEY));
+    if (primary) return primary;
+    const backup = parseMetaJson(storage.getItem(META_BAK_KEY));
+    if (backup) {
+      // 主存档损坏时自动从 .bak 热恢复并自愈主存档
+      try {
+        storage.setItem(META_KEY, JSON.stringify(backup));
+      } catch {}
+      return backup;
+    }
+    return defaultMetaSave();
   } catch {
     return defaultMetaSave();
   }
@@ -129,14 +157,19 @@ export function loadMetaSave(): MetaSave {
 
 export function saveMetaSave(meta: MetaSave): void {
   try {
-    globalThis.localStorage?.setItem(META_KEY, JSON.stringify(meta));
+    const storage = globalThis.localStorage;
+    if (!storage) return;
+    const prev = storage.getItem(META_KEY);
+    if (prev && parseMetaJson(prev)) {
+      storage.setItem(META_BAK_KEY, prev);
+    }
+    storage.setItem(META_KEY, JSON.stringify(meta));
   } catch {}
 }
 
-export function loadActiveRun(): RunState | null {
+function parseRunJson(raw: string | null | undefined): RunState | null {
+  if (!raw) return null;
   try {
-    const raw = globalThis.localStorage?.getItem(RUN_KEY);
-    if (!raw) return null;
     const parsed = JSON.parse(raw) as RunState;
     if (!parsed || parsed.version !== 4 || !Array.isArray(parsed.deck)) return null;
     parsed.consumables = parsed.consumables ?? [];
@@ -157,12 +190,38 @@ export function loadActiveRun(): RunState | null {
   }
 }
 
+export function loadActiveRun(): RunState | null {
+  try {
+    const storage = globalThis.localStorage;
+    if (!storage) return null;
+    const primary = parseRunJson(storage.getItem(RUN_KEY));
+    if (primary) return primary;
+    const backup = parseRunJson(storage.getItem(RUN_BAK_KEY));
+    if (backup) {
+      try {
+        storage.setItem(RUN_KEY, JSON.stringify(backup));
+      } catch {}
+      return backup;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export function saveActiveRun(run: RunState | null): void {
   try {
+    const storage = globalThis.localStorage;
+    if (!storage) return;
     if (!run) {
-      globalThis.localStorage?.removeItem(RUN_KEY);
+      storage.removeItem(RUN_KEY);
+      storage.removeItem(RUN_BAK_KEY);
     } else {
-      globalThis.localStorage?.setItem(RUN_KEY, JSON.stringify(run));
+      const prev = storage.getItem(RUN_KEY);
+      if (prev && parseRunJson(prev)) {
+        storage.setItem(RUN_BAK_KEY, prev);
+      }
+      storage.setItem(RUN_KEY, JSON.stringify(run));
     }
   } catch {}
 }
@@ -264,6 +323,29 @@ export function settleRunIntoMeta(
   const nextBestStage = Math.max(synced.bestStageReached ?? 1, run.stage ?? 1);
   const worlds = getUnlockedStartWorlds({ ...synced, bestActReached: nextBestAct, bestStageReached: nextBestStage });
 
+  const historyEntry: RunHistoryEntry = {
+    id: `run-${Date.now()}-${run.generation}-${run.seed}`,
+    timestamp: Date.now(),
+    generation: run.generation,
+    name: run.name,
+    lineage: run.lineage,
+    realm: run.realm,
+    runMode: run.runMode ?? 'standard',
+    ascension: run.ascension,
+    outcome,
+    stage: run.stage ?? 1,
+    act: run.act,
+    cause: run.deathCause ?? run.endingTitle ?? (outcome === 'death' ? '力战道消' : '问道飞升'),
+    seed: run.seed,
+    maxSingleHit: run.stats.maxSingleHit ?? 0,
+    battlesWon: run.stats.battlesWon ?? 0,
+    elitesWon: run.stats.elitesWon ?? 0,
+    bossesWon: run.stats.bossesWon ?? 0,
+    cardsPlayed: run.stats.cardsPlayed ?? 0,
+    relics: [...run.relics],
+    deckDefIds: run.deck.map((c) => (c.upgraded ? `${c.defId}+` : c.defId)),
+  };
+
   const nextMeta: MetaSave = {
     ...synced,
     totalLives: synced.totalLives + 1,
@@ -280,6 +362,7 @@ export function settleRunIntoMeta(
         ? Math.min(10, Math.max(synced.maxAscensionUnlocked, run.ascension + 1))
         : synced.maxAscensionUnlocked,
     pastLifeRemnant: remnant,
+    runHistory: [historyEntry, ...(synced.runHistory ?? [])].slice(0, 20),
     hallOfFame: [
       {
         generation: run.generation,
@@ -373,6 +456,7 @@ export function importMetaSaveCode(rawCode: string): { ok: true; meta: MetaSave 
       ...defaultMetaSave(),
       ...parsed,
       talents: parsed.talents ?? {},
+      runHistory: Array.isArray(parsed.runHistory) ? parsed.runHistory.slice(0, 20) : [],
       hallOfFame: Array.isArray(parsed.hallOfFame) ? parsed.hallOfFame.slice(0, 25) : [],
     };
     merged.unlockedStartWorlds = getUnlockedStartWorlds(merged);

@@ -246,4 +246,75 @@ describe('v20.0.0 卡牌引擎不变量压测 + 洗牌均匀度 + 多流种子�
     }
     expect(r3.combat!.outcome).toBe('victory');
   });
+
+  it('6. v23.0.0 存档双写 .bak 防坏档热恢复 + RunHistory 历世战绩自动归档', async () => {
+    const {
+      META_KEY,
+      META_BAK_KEY,
+      RUN_KEY,
+      RUN_BAK_KEY,
+      loadMetaSave,
+      saveMetaSave,
+      loadActiveRun,
+      saveActiveRun,
+      settleRunIntoMeta,
+    } = await import('../src/core/meta-save');
+
+    const store = new Map<string, string>();
+    const prevStorage = globalThis.localStorage;
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => { store.set(k, String(v)); },
+        removeItem: (k: string) => { store.delete(k); },
+      },
+    });
+
+    try {
+      // 1. 首次写入 + 二次写入触发 .bak 备份
+      const m1 = { ...defaultMetaSave(), karmaPoints: 188, victories: 1 };
+      saveMetaSave(m1);
+      const m2 = { ...m1, karmaPoints: 366, victories: 2 };
+      saveMetaSave(m2);
+      expect(store.has(META_BAK_KEY)).toBe(true);
+
+      // 模拟主存档截断损坏，loadMetaSave 应自动从 .bak 恢复并自愈主存档
+      store.set(META_KEY, '{"karmaPoints": 999, BROKEN');
+      const recoveredMeta = loadMetaSave();
+      expect(recoveredMeta.karmaPoints).toBe(188);
+      expect(JSON.parse(store.get(META_KEY)!).karmaPoints).toBe(188);
+
+      // 2. RunState 双写防坏档与 .bak 热恢复
+      const runA = createNewRun({ name: '归档侠', lineage: 'sword', rootId: 'root-heaven-sword', seed: 2301, ascension: 2, meta: recoveredMeta, skipBlessing: true });
+      runA.stats.battlesWon = 7;
+      runA.stats.maxSingleHit = 96;
+      saveActiveRun(runA);
+      const runB = { ...runA, gold: 777 };
+      saveActiveRun(runB);
+      expect(store.has(RUN_BAK_KEY)).toBe(true);
+
+      store.set(RUN_KEY, '{corrupted_run');
+      const recoveredRun = loadActiveRun();
+      expect(recoveredRun).not.toBeNull();
+      expect(recoveredRun!.seed).toBe(2301);
+
+      // 3. settleRunIntoMeta 自动记录 RunHistoryEntry 并清空残留 ActiveRun
+      const settled = settleRunIntoMeta(recoveredMeta, runB, 'victory');
+      expect(settled.nextMeta.runHistory?.length).toBe(1);
+      const rec = settled.nextMeta.runHistory![0];
+      expect(rec.seed).toBe(2301);
+      expect(rec.outcome).toBe('victory');
+      expect(rec.maxSingleHit).toBe(96);
+      expect(rec.battlesWon).toBe(7);
+      expect(rec.deckDefIds.length).toBe(runB.deck.length);
+      expect(store.has(RUN_KEY)).toBe(false);
+      expect(store.has(RUN_BAK_KEY)).toBe(false);
+    } finally {
+      Object.defineProperty(globalThis, 'localStorage', {
+        configurable: true,
+        value: prevStorage,
+      });
+    }
+  });
 });

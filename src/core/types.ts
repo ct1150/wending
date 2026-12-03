@@ -805,6 +805,29 @@ export interface RunState {
   uidCounter: number;
 }
 
+export interface RunHistoryEntry {
+  id: string;
+  timestamp: number;
+  generation: number;
+  name: string;
+  lineage: LineageId;
+  realm: RealmId;
+  runMode: RunMode;
+  ascension: number;
+  outcome: 'victory' | 'true-victory' | 'death';
+  stage: number;
+  act: ActNumber;
+  cause: string;
+  seed: number;
+  maxSingleHit: number;
+  battlesWon: number;
+  elitesWon: number;
+  bossesWon: number;
+  cardsPlayed: number;
+  relics: string[];
+  deckDefIds: string[];
+}
+
 export interface MetaSave {
   version: number;
   totalLives: number;
@@ -825,6 +848,7 @@ export interface MetaSave {
   rerollCharges: number;
   talents?: Partial<Record<MetaTalentId, number>>;
   pastLifeRemnant: PastLifeRemnant | null;
+  runHistory?: RunHistoryEntry[];
   hallOfFame: {
     generation: number;
     name: string;
