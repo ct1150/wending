@@ -5213,3 +5213,329 @@ button.status-tag {
     height: 92px;
   }
 }
+
+/* ==========================================================================
+   v21.0.0 Game UI/UX + Game-Feel 专项升级：
+   STS2 电影感左下竖排开始界面 + 漂浮金色灵尘 + 全键盘聚焦 + Trauma分级打击与挤压拉伸
+   ========================================================================== */
+
+/* 通用高对比度键盘/手柄焦点环（game-ui-ux Pattern 4） */
+button:focus-visible {
+  outline: 2px solid #ffe599 !important;
+  outline-offset: 2px;
+}
+
+/* 1. STS2 电影感开始界面（全屏留白给仙山剑影 + 左下竖排菜单 + 右下纪要铭牌） */
+.app-shell.is-title-mode {
+  padding: 0 !important;
+  max-width: 100% !important;
+}
+.title-screen.sts2-title-screen {
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  padding: clamp(24px, 4.5vh, 46px) clamp(20px, 5vw, 58px) clamp(20px, 3.8vh, 38px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  text-align: left;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 68% 60% at 72% 48%, rgba(255, 210, 128, 0.08), transparent 65%),
+    linear-gradient(90deg, rgba(5, 9, 14, 0.82) 0%, rgba(5, 9, 14, 0.44) 48%, rgba(5, 9, 14, 0.16) 76%, rgba(5, 9, 14, 0.48) 100%),
+    linear-gradient(180deg, rgba(5, 9, 14, 0.48) 0%, transparent 32%, transparent 66%, rgba(5, 9, 14, 0.88) 100%);
+}
+
+/* 飘浮金色灵尘 */
+.sts2-title-embers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+.sts2-ember {
+  position: absolute;
+  bottom: -14px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6cf 0%, #f5c35e 55%, transparent 100%);
+  box-shadow: 0 0 10px rgba(255, 214, 118, 0.85);
+  opacity: 0;
+  animation: sts2EmberRise 8s ease-in infinite;
+}
+@keyframes sts2EmberRise {
+  0% { transform: translateY(0) translateX(0) scale(0.6); opacity: 0; }
+  15% { opacity: 0.85; }
+  75% { opacity: 0.6; }
+  100% { transform: translateY(-78vh) translateX(26px) scale(1.2); opacity: 0; }
+}
+
+.sts2-title-hero {
+  position: relative;
+  z-index: 2;
+  max-width: 580px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.sts2-title-lockup {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.sts2-title-screen .title-main {
+  margin: 0;
+  font-size: clamp(48px, 7.2vw, 84px);
+  line-height: 1.05;
+  letter-spacing: 0.12em;
+  background: linear-gradient(180deg, #fff9e0 0%, #f5d284 48%, #c9923a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 18px rgba(240, 192, 92, 0.35));
+}
+.sts2-title-seal {
+  writing-mode: vertical-rl;
+  padding: 6px 5px;
+  border-radius: 4px;
+  border: 1.5px solid #e0524c;
+  background: rgba(138, 26, 26, 0.88);
+  color: #ffe8d6;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+}
+.sts2-title-tagline {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #d6dfd9;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+}
+
+.sts2-title-bottom {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+/* 左下 STS2 竖排通透主菜单 */
+.sts2-title-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(380px, 100%);
+}
+.sts2-title-item {
+  position: relative;
+  width: 100%;
+  padding: 11px 16px 11px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 192, 124, 0.24);
+  background: linear-gradient(90deg, rgba(12, 18, 24, 0.84) 0%, rgba(12, 18, 24, 0.42) 100%);
+  backdrop-filter: blur(6px);
+  color: #e8e2d6;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  transition: transform 0.18s cubic-bezier(0.22, 1.28, 0.36, 1), border-color 0.16s, background 0.16s, box-shadow 0.16s;
+}
+.sts2-ti-arrow {
+  color: #ffe388;
+  font-size: 13px;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: opacity 0.16s, transform 0.18s cubic-bezier(0.22, 1.28, 0.36, 1);
+}
+.sts2-ti-icon {
+  font-size: 18px;
+  width: 24px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.sts2-ti-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.sts2-ti-text strong {
+  font-size: 16px;
+  letter-spacing: 0.8px;
+  color: #fff6dc;
+}
+.sts2-ti-text small {
+  font-size: 11.5px;
+  color: #aebcb8;
+}
+.sts2-title-item.is-primary {
+  border-color: rgba(245, 206, 118, 0.68);
+  background: linear-gradient(90deg, rgba(64, 44, 18, 0.9) 0%, rgba(22, 26, 32, 0.65) 100%);
+}
+.sts2-title-item.is-primary .sts2-ti-text strong {
+  color: #ffe89c;
+  font-size: 17px;
+}
+.sts2-title-item:hover,
+.sts2-title-item.is-focused {
+  transform: translateX(10px) scale(1.02);
+  border-color: #ffe388;
+  background: linear-gradient(90deg, rgba(78, 54, 22, 0.92) 0%, rgba(24, 34, 42, 0.72) 100%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), 0 0 18px rgba(255, 214, 112, 0.25);
+}
+.sts2-title-item:hover .sts2-ti-arrow,
+.sts2-title-item.is-focused .sts2-ti-arrow {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* 右下极简仙途纪要铭牌 */
+.sts2-title-chronicle {
+  width: min(310px, 100%);
+  padding: 12px 15px;
+  border-radius: 11px;
+  border: 1px solid rgba(226, 192, 124, 0.32);
+  background: rgba(9, 14, 20, 0.74);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sts2-chron-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #e8cfa0;
+  letter-spacing: 1px;
+  border-bottom: 1px solid rgba(226, 192, 124, 0.22);
+  padding-bottom: 5px;
+}
+.sts2-ver-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 222, 136, 0.14);
+  border: 1px solid rgba(255, 222, 136, 0.45);
+  color: #ffe8a3;
+  font-size: 10.5px;
+}
+.sts2-chron-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px 10px;
+}
+.sts2-chron-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.sts2-chron-grid small { font-size: 10.5px; color: #96a8a5; }
+.sts2-chron-grid strong { font-size: 13.5px; color: #f5efe2; }
+.sts2-chron-extra {
+  font-size: 11.5px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.12);
+}
+
+/* 2. 战斗界面 Game-Feel 分级打击冲击 + 挤压拉伸 + 紧凑图标状态格 + 连击徽章 */
+.battle-one-screen.impact-medium {
+  animation: sts2TraumaMedium 0.19s ease-out;
+}
+.battle-one-screen.impact-large {
+  animation: sts2TraumaLarge 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes sts2TraumaMedium {
+  0% { transform: translate(0, 0) scale(1); }
+  25% { transform: translate(-4px, 2px) scale(1.006); }
+  60% { transform: translate(3px, -1px) scale(1.002); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+@keyframes sts2TraumaLarge {
+  0% { transform: translate(0, 0) scale(1); }
+  18% { transform: translate(-9px, 5px) scale(1.018); }
+  42% { transform: translate(7px, -4px) scale(1.012); }
+  68% { transform: translate(-4px, 2px) scale(1.004); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+/* 角色开局轻盈落地入场 + 受击挤压拉伸（Squash & Stretch） */
+.sts2-sprite-actor.is-player {
+  animation: sts2EnterLeft 0.38s cubic-bezier(0.22, 1.18, 0.36, 1) backwards;
+}
+.sts2-sprite-actor.is-enemy {
+  animation: sts2EnterRight 0.42s cubic-bezier(0.22, 1.18, 0.36, 1) backwards;
+}
+@keyframes sts2EnterLeft {
+  0% { opacity: 0; transform: translateX(-44px) scaleX(1.08) scaleY(0.92); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes sts2EnterRight {
+  0% { opacity: 0; transform: translateX(44px) scaleX(1.08) scaleY(0.92); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+.sts2-stage .enemy-side.anim-hit .sts2-sprite-actor.is-enemy .sts2-sprite-img {
+  animation: sts2SquashHit 0.26s cubic-bezier(0.22, 1.24, 0.36, 1);
+}
+@keyframes sts2SquashHit {
+  0% { transform: scaleX(1) scaleY(1); }
+  30% { transform: scaleX(0.88) scaleY(1.09) rotate(4deg); }
+  65% { transform: scaleX(1.05) scaleY(0.96) rotate(-1deg); }
+  100% { transform: scaleX(1) scaleY(1); }
+}
+
+/* 紧凑 STS2 高对比度状态微徽章 */
+.sts2-stage .status-row {
+  gap: 4px !important;
+  margin-top: 3px !important;
+}
+.sts2-stage .status-tag {
+  padding: 2px 6px !important;
+  border-radius: 6px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  background: rgba(10, 16, 22, 0.86) !important;
+  border: 1px solid rgba(232, 198, 128, 0.42) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.sts2-combo-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(168, 52, 28, 0.9), rgba(214, 118, 36, 0.9));
+  border: 1px solid #ffd875;
+  color: #fff6d4;
+  font-size: 11.5px;
+  font-weight: 900;
+  box-shadow: 0 0 12px rgba(255, 146, 56, 0.65);
+  animation: sts2ComboPop 0.24s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+@keyframes sts2ComboPop {
+  0% { transform: scale(0.65); }
+  100% { transform: scale(1); }
+}
+
+@media (max-width: 760px) {
+  .title-screen.sts2-title-screen {
+    padding: 18px 16px 18px;
+    gap: 14px;
+  }
+  .sts2-title-bottom {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sts2-title-menu,
+  .sts2-title-chronicle {
+    width: 100%;
+  }
+}

@@ -101,6 +101,8 @@ export function BattleArena({
   const [enemyAnim, setEnemyAnim] = useState<'idle' | 'hit' | 'lunge'>('idle');
   const [stageShake, setStageShake] = useState(false);
   const [hitStop, setHitStop] = useState(false);
+  const [impactTier, setImpactTier] = useState<'none' | 'medium' | 'large'>('none');
+  const hitStopIdRef = useRef(0);
   const [playerHitFlash, setPlayerHitFlash] = useState(false);
   const [enemyHitFlash, setEnemyHitFlash] = useState(false);
   const [playerGhostPct, setPlayerGhostPct] = useState(playerHpPct);
@@ -236,25 +238,42 @@ export function BattleArena({
       return;
     }
 
+    // game-feel Pattern 2: 重叠安全的分级打击顿帧与 Trauma 冲击镜头
+    const triggerImpact = (tier: 'medium' | 'large') => {
+      const id = ++hitStopIdRef.current;
+      const stopMs = tier === 'large' ? 88 : 42;
+      const shakeMs = tier === 'large' ? 300 : 190;
+      setHitStop(true);
+      setStageShake(true);
+      setImpactTier(tier);
+      setTimeout(() => {
+        if (hitStopIdRef.current === id) setHitStop(false);
+      }, stopMs);
+      setTimeout(() => {
+        if (hitStopIdRef.current === id) {
+          setStageShake(false);
+          setImpactTier('none');
+        }
+      }, shakeMs);
+    };
+
     // 敌方血盾毒结算飘字
     const eHpDrop = prev.eHp - enemy.hp;
     const eBlkDrop = prev.eBlock - enemy.block;
     const shieldBroken = prev.eBlock > 0 && enemy.block === 0 && (eBlkDrop > 0 || eHpDrop > 0) && prev.turn === combat.turn;
     if (shieldBroken) {
       pushFloat('enemy', '💎 破盾！', 'shield-break');
+      sfx.shieldShatter();
+      triggerVfx('shatter');
       emitBurst('enemy', 'shield-break', 1.35);
+      triggerImpact('large');
     }
     if (eHpDrop > 0) {
-      const isCrit = eHpDrop >= 30;
+      const isCrit = eHpDrop >= 26;
       pushFloat('enemy', isCrit ? `💥 -${eHpDrop}!` : `-${eHpDrop}`, isCrit ? 'crit' : 'dmg');
       setEnemyHitFlash(true);
-      setTimeout(() => setEnemyHitFlash(false), isCrit ? 165 : 115);
-      if (isCrit) {
-        setHitStop(true);
-        setStageShake(true);
-        setTimeout(() => setHitStop(false), 68);
-        setTimeout(() => setStageShake(false), 260);
-      }
+      setTimeout(() => setEnemyHitFlash(false), isCrit ? 170 : 115);
+      triggerImpact(isCrit ? 'large' : 'medium');
     } else if (eBlkDrop > 0 && !shieldBroken && prev.turn === combat.turn) {
       pushFloat('enemy', `🛡 -${eBlkDrop}`, 'shield');
     }
@@ -810,7 +829,7 @@ export function BattleArena({
 
   return (
     <main
-      class={`battle-one-screen sts2-stage${!visualPrefs.reducedShake && stageShake ? ' stage-shake' : ''}${!visualPrefs.reducedShake && hitStop ? ' hit-stop' : ''}`}
+      class={`battle-one-screen sts2-stage${!visualPrefs.reducedShake && stageShake ? ' stage-shake' : ''}${!visualPrefs.reducedShake && hitStop ? ' hit-stop' : ''}${!visualPrefs.reducedShake && impactTier !== 'none' ? ` impact-${impactTier}` : ''}`}
       style={{ '--stage-bg': `url(${stageBackdrop})` } as Record<string, string>}
     >
       <section class={`duel-arena one-screen-arena sts2-arena world-${worldId}`}>
@@ -1233,6 +1252,9 @@ export function BattleArena({
         {/* 舞台顶部极简居中状态胶囊条（把舞台中央 100% 留白还给手绘透视背景与双人对峙！） */}
         <div class="sts2-stage-pills">
           <span class="turn-badge">第 {combat.turn} 回合</span>
+          {combat.cardsPlayedThisTurn >= 2 && (
+            <span class="sts2-combo-pill">🔥 {combat.cardsPlayedThisTurn} 连击</span>
+          )}
           {enemy.tribulationWave && enemy.tribulationMaxWaves && (
             <button
               type="button"

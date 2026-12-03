@@ -282,71 +282,176 @@ export function App() {
   };
 
   const inCombat = screen === 'run' && Boolean(run && run.phase === 'combat');
+  const [titleFocusIdx, setTitleFocusIdx] = useState(0);
+
+  // game-ui-ux Pattern 4: 开始界面全键盘上下方向键 + Enter 盲操导航
+  const hasContinueRun = Boolean(run && run.phase !== 'gameover' && run.phase !== 'victory');
+  const titleItemCount = hasContinueRun ? 5 : 4;
+  useEffect(() => {
+    if (screen !== 'title') return;
+    setTitleFocusIdx(0);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowDown' || e.key === 'KeyS') {
+        e.preventDefault();
+        sfx.click();
+        setTitleFocusIdx((i) => (i + 1) % titleItemCount);
+      } else if (e.key === 'ArrowUp' || e.key === 'KeyW') {
+        e.preventDefault();
+        sfx.click();
+        setTitleFocusIdx((i) => (i - 1 + titleItemCount) % titleItemCount);
+      } else if (e.key === 'Enter') {
+        const active = document.querySelector<HTMLButtonElement>('.sts2-title-item.is-focused');
+        if (active) {
+          e.preventDefault();
+          active.click();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [screen, titleItemCount]);
 
   return (
     <>
       <div class="backdrop" />
-      <div class={`app-shell${inCombat ? ' in-combat' : ''}`}>
-        {/* ==================== 标题首页 ==================== */}
+      <div class={`app-shell${inCombat ? ' in-combat' : ''}${screen === 'title' ? ' is-title-mode' : ''}`}>
+        {/* ==================== 标题首页（STS2 电影感左下竖排主菜单 + 右侧仙山剑影留白） ==================== */}
         {screen === 'title' && (
-          <main class="title-screen">
-            <div class="title-emblem">BAISHI WENDING · THREE REALMS · TWENTY-SEVEN FATES</div>
-            <h1 class="title-main">百世问鼎</h1>
-            <p class="title-sub">
-              人界幕 ➔ 灵界幕 ➔ 仙界幕：每幕随机展开三卷平行天书之一，二十七种世界路线、天机迷雾与游走异象，世世不同。<br />
-              集齐赤血·青木·玄金三枚掌天秘钥，击碎南天门，杀入隐藏第四幕·凌霄天庭决战时间道祖！
-            </p>
-            <div class="title-actions">
-              {run && run.phase !== 'gameover' && run.phase !== 'victory' && (
-                <button
-                  type="button"
-                  class="btn btn-primary"
-                  onClick={() => {
-                    sfx.click();
-                    setScreen('run');
+          <main class="title-screen sts2-title-screen">
+            {/* 飘浮金色灵尘氛围层 */}
+            <div class="sts2-title-embers" aria-hidden="true">
+              {Array.from({ length: 14 }, (_, idx) => (
+                <span
+                  key={idx}
+                  class="sts2-ember"
+                  style={{
+                    left: `${6 + ((idx * 7.3) % 88)}%`,
+                    animationDelay: `${(idx * 0.65) % 6}s`,
+                    animationDuration: `${6 + (idx % 5) * 1.4}s`,
                   }}
-                >
-                  续写第 {run.generation} 世（第{run.stage ?? 1}幕 · {run.name} · {REALM_NAMES[run.realm]}）
-                </button>
-              )}
-              <button type="button" class="btn btn-primary" onClick={openSetup}>
-                踏入新一世仙途
-              </button>
-              <button type="button" class="btn" onClick={startDailyChallenge} title={daily.mutators.map((m) => `${m.name}：${m.description}`).join(' | ')}>
-                ☯ 每日天机试炼（{daily.mutators.map((m) => m.name).join('+')}）
-              </button>
-              <button
-                type="button"
-                class="btn"
-                onClick={() => {
-                  sfx.click();
-                  setScreen('codex');
-                }}
-              >
-                📖 轮回天书 & 万法图鉴（道果 {meta.karmaPoints}）
-              </button>
-              <button
-                type="button"
-                class="btn"
-                onClick={() => {
-                  sfx.click();
-                  setScreen('sandbox');
-                }}
-              >
-                🪵 藏经阁木桩沙盒
-              </button>
+                />
+              ))}
             </div>
-            <div class="title-stats">
-              <span>历世：{meta.totalLives} 世</span>
-              <span>最高抵达：{meta.bestActReached >= 10 ? '隐藏第四幕·凌霄天庭' : `第 ${meta.bestActReached} 卷`}</span>
-              <span>证道通关：{meta.victories} 次（超脱真结局 {meta.trueVictories}）</span>
-              <span>名场面成就：{meta.achievements.length}/{ACHIEVEMENTS.length}</span>
-              {todayBest > 0 && <span style={{ color: 'var(--gold-bright)' }}>今日道榜最高：{todayBest} 分</span>}
-              {meta.pastLifeRemnant && (
-                <span style={{ color: '#d2b8ff' }}>
-                  🪦 前世遗蜕：{meta.pastLifeRemnant.name}（{ACT_TITLES[meta.pastLifeRemnant.act]?.partName ?? `第 ${meta.pastLifeRemnant.act} 卷`}待寻）
-                </span>
-              )}
+
+            <div class="sts2-title-hero">
+              <div class="title-emblem">BAISHI WENDING · THREE REALMS · TWENTY-SEVEN FATES</div>
+              <div class="sts2-title-lockup">
+                <h1 class="title-main">百世问鼎</h1>
+                <span class="sts2-title-seal" aria-hidden="true">凡人肉鸽</span>
+              </div>
+              <p class="sts2-title-tagline">
+                人界 · 灵界 · 仙界二十七重天书随机展开 —— 集齐三枚掌天秘钥，轰碎南天门决战时间道祖
+              </p>
+            </div>
+
+            <div class="sts2-title-bottom">
+              <nav class="sts2-title-menu" aria-label="主菜单">
+                {(() => {
+                  const items: Array<{
+                    key: string;
+                    icon: string;
+                    label: string;
+                    sub: string;
+                    primary?: boolean;
+                    onClick: () => void;
+                    title?: string;
+                  }> = [];
+                  if (hasContinueRun && run) {
+                    items.push({
+                      key: 'continue',
+                      icon: '▶',
+                      label: `续写第 ${run.generation} 世`,
+                      sub: `第${run.stage ?? 1}幕 · ${run.name} · ${REALM_NAMES[run.realm]}`,
+                      primary: true,
+                      onClick: () => {
+                        sfx.click();
+                        setScreen('run');
+                      },
+                    });
+                  }
+                  items.push(
+                    {
+                      key: 'new',
+                      icon: '⚔',
+                      label: '踏入新一世仙途',
+                      sub: '五大道统 · 120 神通 · 二十七卷随机仙途',
+                      primary: !hasContinueRun,
+                      onClick: openSetup,
+                    },
+                    {
+                      key: 'daily',
+                      icon: '☯',
+                      label: '每日天机试炼',
+                      sub: daily.mutators.map((m) => m.name).join(' + '),
+                      title: daily.mutators.map((m) => `${m.name}：${m.description}`).join(' | '),
+                      onClick: startDailyChallenge,
+                    },
+                    {
+                      key: 'codex',
+                      icon: '📖',
+                      label: '轮回天书 & 万法图鉴',
+                      sub: `持有道果 ${meta.karmaPoints} · 成就 ${meta.achievements.length}/${ACHIEVEMENTS.length}`,
+                      onClick: () => {
+                        sfx.click();
+                        setScreen('codex');
+                      },
+                    },
+                    {
+                      key: 'sandbox',
+                      icon: '🪵',
+                      label: '藏经阁木桩沙盒',
+                      sub: '自由配牌 · 99,999 血木桩实战测试',
+                      onClick: () => {
+                        sfx.click();
+                        setScreen('sandbox');
+                      },
+                    },
+                  );
+                  return items.map((item, idx) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      title={item.title}
+                      class={`sts2-title-item${item.primary ? ' is-primary' : ''}${titleFocusIdx === idx ? ' is-focused' : ''}`}
+                      onMouseEnter={() => setTitleFocusIdx(idx)}
+                      onClick={item.onClick}
+                    >
+                      <span class="sts2-ti-arrow" aria-hidden="true">❖</span>
+                      <span class="sts2-ti-icon" aria-hidden="true">{item.icon}</span>
+                      <span class="sts2-ti-text">
+                        <strong>{item.label}</strong>
+                        <small>{item.sub}</small>
+                      </span>
+                    </button>
+                  ));
+                })()}
+              </nav>
+
+              <aside class="sts2-title-chronicle">
+                <div class="sts2-chron-head">
+                  <span>仙途纪要</span>
+                  <span class="sts2-ver-pill">v21.0.0</span>
+                </div>
+                <div class="sts2-chron-grid">
+                  <div><small>历世</small><strong>{meta.totalLives} 世</strong></div>
+                  <div>
+                    <small>最高抵达</small>
+                    <strong>{meta.bestActReached >= 10 ? '凌霄天庭' : `第 ${meta.bestActReached} 卷`}</strong>
+                  </div>
+                  <div><small>证道通关</small><strong>{meta.victories} 次</strong></div>
+                  <div><small>名场面</small><strong>{meta.achievements.length}/{ACHIEVEMENTS.length}</strong></div>
+                </div>
+                {todayBest > 0 && (
+                  <div class="sts2-chron-extra" style={{ color: 'var(--gold-bright)' }}>
+                    ✦ 今日道榜最高：{todayBest} 分
+                  </div>
+                )}
+                {meta.pastLifeRemnant && (
+                  <div class="sts2-chron-extra" style={{ color: '#d2b8ff' }}>
+                    🪦 前世遗蜕：{meta.pastLifeRemnant.name}（{ACT_TITLES[meta.pastLifeRemnant.act]?.partName ?? `第 ${meta.pastLifeRemnant.act} 卷`}待寻）
+                  </div>
+                )}
+              </aside>
             </div>
           </main>
         )}
