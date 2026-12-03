@@ -30,9 +30,11 @@ interface TopHudProps {
   fastPlay?: boolean;
   compact?: boolean;
   onUseConsumable?: (slotIdx: number) => void;
+  onDiscardConsumable?: (slotIdx: number) => void;
   onToggleFastPlay?: () => void;
   onToggleMute: () => void;
   onToggleBgm: () => void;
+  onOpenMap?: () => void;
   onOpenDeck: () => void;
   onAbandon: () => void;
 }
@@ -44,9 +46,11 @@ export function TopHud({
   fastPlay,
   compact,
   onUseConsumable,
+  onDiscardConsumable,
   onToggleFastPlay,
   onToggleMute,
   onToggleBgm,
+  onOpenMap,
   onOpenDeck,
   onAbandon,
 }: TopHudProps) {
@@ -327,6 +331,19 @@ export function TopHud({
               {seedCopied ? '✓ 已复制' : `🌱 #${run.seed}`}
             </button>
           )}
+          {onOpenMap && (
+            <button
+              type="button"
+              class="btn btn-sm"
+              title="随时预览本幕星图规划后续路线（快捷键 M）"
+              onClick={() => {
+                sfx.click();
+                onOpenMap();
+              }}
+            >
+              🗺 星图
+            </button>
+          )}
           <button type="button" class="btn btn-sm" onClick={onOpenDeck}>
             牌库({run.deck.length})
           </button>
@@ -413,26 +430,42 @@ export function TopHud({
                   ? '⚡ 战斗中 0 真元瞬发，不占出牌回合！'
                   : '💡 请在进入斗法战斗后点击使用（0 真元瞬发）。'}
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button type="button" class="btn btn-sm" onClick={() => setSelectedPouchIdx(null)}>
-                收起
-              </button>
-              {canUsePouch && !selectedPouchDef.passiveRevive && onUseConsumable && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+              {onDiscardConsumable ? (
                 <button
                   type="button"
-                  class="btn btn-sm btn-primary confirm-pouch-btn"
+                  class="btn btn-sm btn-danger"
                   onClick={() => {
                     const idx = selectedPouchIdx;
-                    const kind = selectedPouchDef.kind;
                     setSelectedPouchIdx(null);
-                    if (kind === 'pill') sfx.pill();
-                    else sfx.talisman();
-                    onUseConsumable(idx);
+                    sfx.click();
+                    onDiscardConsumable(idx);
                   }}
                 >
-                  ⚡ 立即使用
+                  🗑 丢弃腾格
                 </button>
-              )}
+              ) : <span />}
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button type="button" class="btn btn-sm" onClick={() => setSelectedPouchIdx(null)}>
+                  收起
+                </button>
+                {canUsePouch && !selectedPouchDef.passiveRevive && onUseConsumable && (
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary confirm-pouch-btn"
+                    onClick={() => {
+                      const idx = selectedPouchIdx;
+                      const kind = selectedPouchDef.kind;
+                      setSelectedPouchIdx(null);
+                      if (kind === 'pill') sfx.pill();
+                      else sfx.talisman();
+                      onUseConsumable(idx);
+                    }}
+                  >
+                    ⚡ 立即使用
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>

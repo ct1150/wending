@@ -49,14 +49,31 @@ export function BlessingView({
   onSelectBlessing: (id: BlessingOption['id']) => void;
 }) {
   const options = run.blessingOptions ?? [];
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (document.querySelector('.modal-backdrop')) return;
+      if (e.code.startsWith('Digit')) {
+        const idx = Number(e.code.slice(5)) - 1;
+        if (idx >= 0 && idx < options.length) {
+          e.preventDefault();
+          sfx.breakthrough();
+          onSelectBlessing(options[idx].id);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [options, onSelectBlessing]);
+
   return (
     <main class="panel sub-stage">
       <h2>☯ 天道法旨 · 破壳赐福四选一</h2>
       <p style={{ margin: 0, color: 'var(--muted)' }}>
-        第 {run.generation} 世初入凡尘，冥冥之中降下四道天命机缘，择一开启此世仙途：
+        第 {run.generation} 世初入凡尘，冥冥之中降下四道天命机缘，择一开启此世仙途（支持键盘 1~4 键速选）：
       </p>
       <div class="choice-list">
-        {options.map((opt) => (
+        {options.map((opt, idx) => (
           <button
             key={opt.id}
             type="button"
@@ -66,7 +83,7 @@ export function BlessingView({
               onSelectBlessing(opt.id);
             }}
           >
-            <strong>✦ {opt.title}</strong>
+            <strong>[{idx + 1}] ✦ {opt.title}</strong>
             <span class="choice-cost">{opt.costText}</span>
             <span class="choice-reward">赐福：{opt.rewardText}</span>
           </button>
@@ -492,12 +509,31 @@ export function AbodeView({
 }) {
   const [tab, setTab] = useState<'enchant' | 'brew' | 'purge' | 'fuse' | 'sha' | null>('enchant');
   const [selectedMat, setSelectedMat] = useState<EnchantId | undefined>(run.materials[0]);
+  const [previewUpgradeUid, setPreviewUpgradeUid] = useState<string | null>(null);
   const [fusePick, setFusePick] = useState<string[]>([]);
   const [brewMsg, setBrewMsg] = useState('');
   const [tokenMsg, setTokenMsg] = useState('');
   const purgeLocked = run.relics.includes('rel-fifth-pouch');
   const worldId = getWorldByAct(run.act);
   const stageBg = getArenaStageBackdrop(run.act, worldId);
+  const previewCard = previewUpgradeUid ? run.deck.find((c) => c.uid === previewUpgradeUid) ?? null : null;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (e.key === 'Escape' && previewUpgradeUid) {
+        setPreviewUpgradeUid(null);
+        return;
+      }
+      if (run.abodeUsed && (e.key === 'Enter' || e.code === 'Space')) {
+        if (document.querySelector('.modal-backdrop')) return;
+        e.preventDefault();
+        onLeave();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [run.abodeUsed, previewUpgradeUid, onLeave]);
 
   return (
     <main
@@ -690,13 +726,63 @@ export function AbodeView({
                       key={inst.uid}
                       instance={inst}
                       onClick={() => {
-                        if (selectedMat) sfx.forge();
-                        else sfx.resonance();
-                        onUpgradeEnchant(inst.uid, selectedMat);
+                        sfx.cardSelect();
+                        setPreviewUpgradeUid(inst.uid);
                       }}
                     />
                   ))}
               </div>
+              {/* STS2 洞府锻造：升级前后双卡并排对照预览弹窗 */}
+              {previewCard && (
+                <div class="modal-backdrop" onClick={() => setPreviewUpgradeUid(null)}>
+                  <div class="panel modal-box sts2-forge-compare-modal" onClick={(e) => e.stopPropagation()}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                      <h3 style={{ margin: 0, color: 'var(--gold-bright)' }}>
+                        🔨 淬火升阶预览{selectedMat ? ` · 熔入【${ENCHANTS[selectedMat].materialName}】` : ''}
+                      </h3>
+                      <button type="button" class="btn btn-sm" onClick={() => setPreviewUpgradeUid(null)}>
+                        取消
+                      </button>
+                    </div>
+                    <div class="sts2-forge-compare-row">
+                      <div class="sts2-forge-col">
+                        <span class="sts2-forge-tag">当前玉简</span>
+                        <CardView instance={previewCard} run={run} />
+                      </div>
+                      <div class="sts2-forge-arrow" aria-hidden="true">➔</div>
+                      <div class="sts2-forge-col">
+                        <span class="sts2-forge-tag is-after">升阶淬火后</span>
+                        <CardView
+                          instance={{
+                            ...previewCard,
+                            upgraded: true,
+                            enchant: selectedMat ?? previewCard.enchant,
+                          }}
+                          run={run}
+                        />
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '14px' }}>
+                      <button type="button" class="btn" onClick={() => setPreviewUpgradeUid(null)}>
+                        重选其他神通
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-primary"
+                        onClick={() => {
+                          if (selectedMat) sfx.forge();
+                          else sfx.resonance();
+                          const uid = previewCard.uid;
+                          setPreviewUpgradeUid(null);
+                          onUpgradeEnchant(uid, selectedMat);
+                        }}
+                      >
+                        🔥 确认淬火升阶
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -818,6 +904,31 @@ export function EventView({
   const ev = run.activeEvent!;
   const worldId = getWorldByAct(run.act);
   const stageBg = getArenaStageBackdrop(run.act, worldId);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (document.querySelector('.modal-backdrop')) return;
+      if (run.eventResultText) {
+        if (e.key === 'Enter' || e.code === 'Space') {
+          e.preventDefault();
+          onLeave();
+        }
+        return;
+      }
+      if (e.code.startsWith('Digit')) {
+        const idx = Number(e.code.slice(5)) - 1;
+        const ch = ev.choices[idx];
+        if (ch && !(ch.goldCost && run.gold < ch.goldCost)) {
+          e.preventDefault();
+          sfx.click();
+          onChoose(ch.id);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [run.eventResultText, run.gold, ev.choices, onChoose, onLeave]);
   return (
     <main
       class="sts2-scene-wrap sts2-event-scene"
@@ -1331,6 +1442,7 @@ export function CodexScreen({
   const [tab, setTab] = useState<'unlock' | 'history' | 'stats' | 'achievements' | 'cards' | 'relics' | 'foes'>('unlock');
   const [cardFilter, setCardFilter] = useState<'all' | LineageId | 'neutral'>('all');
   const [rarityFilter, setRarityFilter] = useState<'all' | Exclude<CardRarity, 'curse'>>('all');
+  const [cardSearch, setCardSearch] = useState('');
   const [inspectCardId, setInspectCardId] = useState<string | null>(null);
   const [saveCodeInput, setSaveCodeInput] = useState('');
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
@@ -1341,9 +1453,14 @@ export function CodexScreen({
   const runHistory = meta.runHistory ?? [];
 
   const allCards = Object.values(CARDS).filter((c) => !c.tokenOnly && c.type !== 'curse');
+  const searchNeedle = cardSearch.trim().toLowerCase();
   const filteredCards = allCards.filter((c) => {
     if (cardFilter !== 'all' && c.lineage !== cardFilter) return false;
     if (rarityFilter !== 'all' && c.rarity !== rarityFilter) return false;
+    if (searchNeedle) {
+      const hay = `${c.name} ${c.upgradeName ?? ''} ${c.description} ${c.upgradeDescription ?? ''} ${c.retain ? '保留' : ''} ${c.exhaust ? '消耗' : ''} ${c.innate ? '固有' : ''}`.toLowerCase();
+      if (!hay.includes(searchNeedle)) return false;
+    }
     return true;
   });
   const allRelics = Object.values(RELICS);
@@ -1763,6 +1880,13 @@ export function CodexScreen({
             <div style={{ fontSize: '13px', color: 'var(--muted)' }}>
               💡 点击任意神通玉简，可对比【初始凡品 vs 洞府升阶(+)】数值并试听物理建模神通音效！
             </div>
+            <input
+              type="text"
+              value={cardSearch}
+              placeholder="🔍 搜索牌名 / 词条（如 保留、剑意、阵盘）…"
+              onInput={(e) => setCardSearch((e.target as HTMLInputElement).value)}
+              class="sts2-codex-search"
+            />
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
               {(
                 [

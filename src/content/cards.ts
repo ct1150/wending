@@ -118,15 +118,15 @@ export const CARDS: Record<string, CardDef> = {
   },
   'dm-burn-life': {
     id: 'dm-burn-life', name: '燃血魔印', lineage: 'demon', type: 'forbidden', rarity: 'starter', element: 'sha', cost: 0,
-    description: '燃血 5 点：立即获得 2 点真元，抽 2 张牌。',
-    effect: { selfHpCost: 5, gainQi: 2, draw: 2 },
+    description: '燃血 5 点：立即获得 1 点真元，抽 2 张牌。',
+    effect: { selfHpCost: 5, gainQi: 1, draw: 2 },
     upgradeName: '燃血魔印+', upgradeDescription: '燃血 3 点：立即获得 2 点真元，抽 2 张牌。', upgradeEffect: { selfHpCost: 3, gainQi: 2, draw: 2 },
   },
   'dm-devour-heart': {
     id: 'dm-devour-heart', name: '噬心魔火', lineage: 'demon', type: 'attack', rarity: 'common', element: 'fire', cost: 1,
-    description: '燃血 4 点：造成 14 点伤害并施加 1 层【破绽】，可自选焚毁 1 张手牌换取 1 真元与 1 抽牌。',
-    effect: { selfHpCost: 4, damage: 14, vulnerable: 1, exhaustHandPick: { gainQi: 1, draw: 1 } },
-    upgradeName: '噬心魔火+', upgradeDescription: '燃血 3 点：造成 19 点伤害并施加 2 层【破绽】，可自选焚毁 1 张手牌换取 1 真元与 1 抽牌。', upgradeEffect: { selfHpCost: 3, damage: 19, vulnerable: 2, exhaustHandPick: { gainQi: 1, draw: 1 } },
+    description: '燃血 4 点：造成 11 点伤害并施加 1 层【破绽】，可自选焚毁 1 张手牌换取 1 真元与 1 抽牌。',
+    effect: { selfHpCost: 4, damage: 11, vulnerable: 1, exhaustHandPick: { gainQi: 1, draw: 1 } },
+    upgradeName: '噬心魔火+', upgradeDescription: '燃血 3 点：造成 16 点伤害并施加 2 层【破绽】，可自选焚毁 1 张手牌换取 1 真元与 1 抽牌。', upgradeEffect: { selfHpCost: 3, damage: 16, vulnerable: 2, exhaustHandPick: { gainQi: 1, draw: 1 } },
   },
   'dm-soul-reap': {
     id: 'dm-soul-reap', name: '夺元魔镰', lineage: 'demon', type: 'attack', rarity: 'common', element: 'sha', cost: 1,
@@ -207,9 +207,9 @@ export const CARDS: Record<string, CardDef> = {
   },
   'al-mist-guard': {
     id: 'al-mist-guard', name: '药雾护身', lineage: 'alchemy', type: 'defense', rarity: 'starter', element: 'wood', cost: 1,
-    description: '获得 6 点护体罡气，恢复 1 点气血。',
-    effect: { block: 6, heal: 1 },
-    upgradeName: '药雾护身+', upgradeDescription: '获得 9 点护体罡气，恢复 2 点气血。', upgradeEffect: { block: 9, heal: 2 },
+    description: '获得 7 点护体罡气，恢复 2 点气血。',
+    effect: { block: 7, heal: 2 },
+    upgradeName: '药雾护身+', upgradeDescription: '获得 10 点护体罡气，恢复 3 点气血。', upgradeEffect: { block: 10, heal: 3 },
   },
   'al-brew-toxin': {
     id: 'al-brew-toxin', name: '七步散', lineage: 'alchemy', type: 'skill', rarity: 'starter', element: 'wood', cost: 1,
@@ -293,9 +293,9 @@ export const CARDS: Record<string, CardDef> = {
   // ==================== 阵修（玄武阵山 · 土/水） ====================
   'ar-stone-strike': {
     id: 'ar-stone-strike', name: '翻山印', lineage: 'array', type: 'attack', rarity: 'starter', element: 'earth', cost: 1,
-    description: '造成 7 点伤害，获得 4 点护体罡气。',
-    effect: { damage: 7, block: 4 },
-    upgradeName: '翻山印+', upgradeDescription: '造成 10 点伤害，获得 6 点护体罡气。', upgradeEffect: { damage: 10, block: 6 },
+    description: '造成 8 点伤害，获得 4 点护体罡气。',
+    effect: { damage: 8, block: 4 },
+    upgradeName: '翻山印+', upgradeDescription: '造成 12 点伤害，获得 6 点护体罡气。', upgradeEffect: { damage: 12, block: 6 },
   },
   'ar-earth-wall': {
     id: 'ar-earth-wall', name: '厚土壁垒', lineage: 'array', type: 'defense', rarity: 'starter', element: 'earth', cost: 1,
@@ -305,9 +305,9 @@ export const CARDS: Record<string, CardDef> = {
   },
   'ar-turret-setup': {
     id: 'ar-turret-setup', name: '小五行阵盘', lineage: 'array', type: 'array', rarity: 'starter', element: 'earth', cost: 1,
-    description: '布下阵盘：每回合末获得 5 点罡气并造成 4 点伤害。',
-    effect: { arrayPower: { id: 'arr-small-five', name: '小五行阵盘', blockPerTurn: 5, damagePerTurn: 4 } },
-    upgradeName: '小五行阵盘+', upgradeDescription: '布下阵盘：每回合末获得 7 点罡气并造成 6 点伤害。', upgradeEffect: { arrayPower: { id: 'arr-small-five', name: '小五行阵盘+', blockPerTurn: 7, damagePerTurn: 6 } },
+    description: '布下阵盘：每回合末获得 5 点罡气并造成 6 点伤害。',
+    effect: { arrayPower: { id: 'arr-small-five', name: '小五行阵盘', blockPerTurn: 5, damagePerTurn: 6 } },
+    upgradeName: '小五行阵盘+', upgradeDescription: '布下阵盘：每回合末获得 7 点罡气并造成 9 点伤害。', upgradeEffect: { arrayPower: { id: 'arr-small-five', name: '小五行阵盘+', blockPerTurn: 7, damagePerTurn: 9 } },
   },
   'ar-water-mirror': {
     id: 'ar-water-mirror', name: '玄水明镜', lineage: 'array', type: 'defense', rarity: 'common', element: 'water', cost: 1,
@@ -654,15 +654,15 @@ export const CARDS: Record<string, CardDef> = {
   // ==================== 体修 · 梵圣炼体道（16 张专属神通，含 2 张玄天钻晶） ====================
   'bd-iron-fist': {
     id: 'bd-iron-fist', name: '铁山靠拳', lineage: 'body', type: 'attack', rarity: 'starter', element: 'earth', cost: 1,
-    description: '轰出刚猛体拳，造成 7 点伤害。',
-    effect: { damage: 7 },
-    upgradeName: '铁山崩拳+', upgradeDescription: '轰出刚猛体拳，造成 11 点伤害。', upgradeEffect: { damage: 11 },
+    description: '轰出刚猛体拳，造成 9 点伤害。',
+    effect: { damage: 9 },
+    upgradeName: '铁山崩拳+', upgradeDescription: '轰出刚猛体拳，造成 13 点伤害。', upgradeEffect: { damage: 13 },
   },
   'bd-golden-skin': {
     id: 'bd-golden-skin', name: '明王铜身', lineage: 'body', type: 'defense', rarity: 'starter', element: 'earth', cost: 1,
-    description: '运转明王诀，获得 6 点护体罡气与 2 层【反震金身】。',
-    effect: { block: 6, counterAura: 2 },
-    upgradeName: '明王金身+', upgradeDescription: '获得 9 点护体罡气与 4 层【反震金身】。', upgradeEffect: { block: 9, counterAura: 4 },
+    description: '运转明王诀，获得 7 点护体罡气与 2 层【反震金身】。',
+    effect: { block: 7, counterAura: 2 },
+    upgradeName: '明王金身+', upgradeDescription: '获得 11 点护体罡气与 4 层【反震金身】。', upgradeEffect: { block: 11, counterAura: 4 },
   },
   'bd-thorns-stance': {
     id: 'bd-thorns-stance', name: '金身反震势', lineage: 'body', type: 'skill', rarity: 'common', element: 'metal', cost: 1,
@@ -845,6 +845,45 @@ export const CARDS: Record<string, CardDef> = {
     effect: { block: 8, draw: 1, upgradeHandPick: 1 },
     upgradeName: '炼髓易筋+', upgradeCost: 0, upgradeDescription: '0 费：获得 10 点护体罡气，抽 1 张牌，并自选 1 张手牌本场升阶+！',
     upgradeEffect: { block: 10, draw: 1, upgradeHandPick: 1 },
+  },
+
+  // ==================== v25.0.0 五大道统核心润滑与协同补强卡（5 张 → 125 张全图鉴） ====================
+  'sw-mirror-edge': {
+    id: 'sw-mirror-edge', name: '镜花剑影', lineage: 'sword', type: 'attack', rarity: 'common', element: 'metal', cost: 1,
+    retain: true,
+    description: '保留。造成 8 点伤害，获得 1 层【剑意】并抽 1 张牌。',
+    effect: { damage: 8, swordIntent: 1, draw: 1 },
+    upgradeName: '镜花剑影+', upgradeDescription: '保留。造成 11 点伤害，获得 2 层【剑意】并抽 1 张牌。',
+    upgradeEffect: { damage: 11, swordIntent: 2, draw: 1 },
+  },
+  'dm-soul-pact': {
+    id: 'dm-soul-pact', name: '血契镇魂', lineage: 'demon', type: 'defense', rarity: 'common', element: 'sha', cost: 1,
+    description: '燃血 3 点：获得 13 点护体罡气，抽 2 张牌。',
+    effect: { selfHpCost: 3, block: 13, draw: 2 },
+    upgradeName: '血契镇魂+', upgradeDescription: '燃血 2 点：获得 17 点护体罡气，抽 2 张牌。',
+    upgradeEffect: { selfHpCost: 2, block: 17, draw: 2 },
+  },
+  'al-jade-barrier': {
+    id: 'al-jade-barrier', name: '翠微灵罩', lineage: 'alchemy', type: 'defense', rarity: 'common', element: 'wood', cost: 1,
+    retain: true,
+    description: '保留。获得 11 点护体罡气并给敌方施加 4 层【丹毒】。',
+    effect: { block: 11, poison: 4 },
+    upgradeName: '翠微灵罩+', upgradeDescription: '保留。获得 15 点护体罡气并施加 6 层【丹毒】。',
+    upgradeEffect: { block: 15, poison: 6 },
+  },
+  'ar-star-barrage': {
+    id: 'ar-star-barrage', name: '天星齐射', lineage: 'array', type: 'attack', rarity: 'common', element: 'earth', cost: 1,
+    description: '造成 2 次各 5 点伤害，并获得 5 点护体罡气。',
+    effect: { damage: 5, hits: 2, block: 5 },
+    upgradeName: '天星齐射+', upgradeDescription: '造成 2 次各 7 点伤害，并获得 7 点护体罡气。',
+    upgradeEffect: { damage: 7, hits: 2, block: 7 },
+  },
+  'bd-titan-counter': {
+    id: 'bd-titan-counter', name: '明王震岳', lineage: 'body', type: 'attack', rarity: 'common', element: 'earth', cost: 1,
+    description: '获得 8 点护体罡气与 3 层【反震金身】，并造成等同当前【护体罡气】50% 的伤害！',
+    effect: { block: 8, counterAura: 3, damagePerBlock: 0.5 },
+    upgradeName: '明王震岳+', upgradeDescription: '获得 11 点护体罡气与 4 层【反震金身】，并造成等同当前【护体罡气】70% 的伤害！',
+    upgradeEffect: { block: 11, counterAura: 4, damagePerBlock: 0.7 },
   },
 
   // ==================== 心魔与道伤 ====================

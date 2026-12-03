@@ -97,4 +97,41 @@ export const V20_CARD_SCENES: Record<string, CardSceneRenderer> = {
       <path d="M110 46 V92 M92 68 H128" stroke="#fff6d4" stroke-width="2.6" stroke-linecap="round" />
     </g>
   ),
+  // v25.0.0 五大道统核心润滑与协同补强卡专属卡画
+  'sw-mirror-edge': ({ pal }) => (
+    <g>
+      <ellipse cx="110" cy="66" rx="64" ry="34" fill={pal.skyDeep} stroke="#9feaff" stroke-width="2.2" opacity="0.88" />
+      <path d="M46 104 L172 26" stroke="#fff4c4" stroke-width="5" stroke-linecap="round" />
+      <path d="M58 28 L164 102" stroke="#7fe4ff" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round" />
+      <circle cx="110" cy="66" r="10" fill="#ffffff" opacity="0.85" />
+    </g>
+  ),
+  'dm-soul-pact': ({ pal }) => (
+    <g>
+      <path d="M110 18 L168 44 V78 C168 102 140 116 110 122 C80 116 52 102 52 78 V44 Z" fill={pal.skyDeep} stroke="#ff7a92" stroke-width="3" />
+      <circle cx="110" cy="68" r="22" fill="none" stroke="#ffd87a" stroke-width="2.4" stroke-dasharray="6 4" />
+      <path d="M110 50 V86 M92 68 H128" stroke="#ffe6a8" stroke-width="3" stroke-linecap="round" />
+    </g>
+  ),
+  'al-jade-barrier': ({ pal }) => (
+    <g>
+      <circle cx="110" cy="68" r="46" fill={pal.skyDeep} stroke="#88f2b0" stroke-width="3" opacity="0.9" />
+      <path d="M74 82 Q110 24 146 82 Q110 104 74 82 Z" fill="#42b874" stroke="#d8ffe6" stroke-width="2.2" opacity="0.75" />
+      <circle cx="110" cy="66" r="10" fill="#e8fff0" opacity="0.8" />
+    </g>
+  ),
+  'ar-star-barrage': ({ pal }) => (
+    <g>
+      <SacredWheel cx={110} cy={66} r={44} color={pal.bright} glow="#ffe599" opacity={0.85} />
+      <path d="M44 40 L174 66 M40 66 L180 66 M44 92 L174 66" stroke="#ffe599" stroke-width="3.2" stroke-linecap="round" />
+      <circle cx="176" cy="66" r="8" fill="#fff6d4" />
+    </g>
+  ),
+  'bd-titan-counter': ({ pal }) => (
+    <g>
+      <polygon points="110,16 172,46 156,114 64,114 48,46" fill={pal.skyDeep} stroke="#ffd678" stroke-width="3.2" />
+      <circle cx="110" cy="68" r="22" fill="none" stroke="#fff0b8" stroke-width="3" />
+      <circle cx="110" cy="68" r="8" fill="#ff945e" />
+    </g>
+  ),
 };

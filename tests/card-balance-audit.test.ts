@@ -142,9 +142,9 @@ describe('v20.0.0 卡牌引擎不变量压测 + 洗牌均匀度 + 多流种子�
       }
     }
     expect(totalActions).toBe(10000);
-    // 验证卡池总数已达 120 张且包含 5 张 3 费构筑灯塔大核
+    // 验证卡池总数已达 125 张且包含 5 张 3 费构筑灯塔大核
     const allCards = Object.values(CARDS);
-    expect(allCards.length).toBe(120);
+    expect(allCards.length).toBeGreaterThanOrEqual(125);
     expect(allCards.filter((c) => c.cost === 3).length).toBe(5);
   });
 

@@ -39,6 +39,7 @@ const ANOMALY_BADGES: Record<NodeAnomalyId, { label: string; color: string }> = 
 
 interface StarMapViewProps {
   run: RunState;
+  readOnly?: boolean;
   onSelectNode: (nodeId: string) => void;
 }
 
@@ -74,7 +75,7 @@ const LEGEND_ITEMS: { type: MapNodeType; label: string }[] = [
   { type: 'boss', label: '大劫' },
 ];
 
-export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
+export function StarMapView({ run, readOnly, onSelectNode }: StarMapViewProps) {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [hoverLegendType, setHoverLegendType] = useState<MapNodeType | null>(null);
   const [lockedLegendType, setLockedLegendType] = useState<MapNodeType | null>(null);
@@ -532,7 +533,7 @@ export function StarMapView({ run, onSelectNode }: StarMapViewProps) {
               onMouseEnter={() => setHoveredNodeId(node.id)}
               onMouseLeave={() => setHoveredNodeId((prev) => (prev === node.id ? null : prev))}
               onClick={() => {
-                if (canPick) onSelectNode(node.id);
+                if (!readOnly && canPick) onSelectNode(node.id);
                 else setHoveredNodeId((prev) => (prev === node.id ? null : node.id));
               }}
             >

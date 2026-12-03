@@ -120,6 +120,8 @@ export function BattleArena({
   const [logOpen, setLogOpen] = useState(false);
   const [inspectPile, setInspectPile] = useState<'draw' | 'discard' | 'exhaust' | null>(null);
   const [turnBanner, setTurnBanner] = useState<string | null>(null);
+  const [deckFlight, setDeckFlight] = useState<{ id: number; dir: 'draw' | 'discard'; count: number } | null>(null);
+  const deckFlightIdRef = useRef(0);
   const [dragPlay, setDragPlay] = useState<{
     uid: string;
     isTargeted: boolean;
@@ -331,10 +333,16 @@ export function BattleArena({
     if (combat.outcome !== 'ongoing') return;
     setTurnBanner(`第 ${combat.turn} 回合 · 你的回合`);
     const t = setTimeout(() => setTurnBanner(null), 1050);
+    const fid = ++deckFlightIdRef.current;
+    setDeckFlight({ id: fid, dir: 'draw', count: Math.max(3, Math.min(5, combat.hand.length)) });
+    const ft = setTimeout(() => setDeckFlight((cur) => (cur?.id === fid ? null : cur)), 560);
     if (combat.turn > 1) {
       sfx.cardDraw(4);
     }
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(ft);
+    };
   }, [combat.turn, enemy.defId]);
 
   useEffect(() => {
@@ -647,6 +655,11 @@ export function BattleArena({
     setActiveTip(null);
     setTurnBanner('敌方回合');
     setTimeout(() => setTurnBanner((cur) => (cur === '敌方回合' ? null : cur)), 820);
+    if (combat.hand.length > 0) {
+      const fid = ++deckFlightIdRef.current;
+      setDeckFlight({ id: fid, dir: 'discard', count: Math.min(5, combat.hand.length) });
+      setTimeout(() => setDeckFlight((cur) => (cur?.id === fid ? null : cur)), 480);
+    }
     sfx.endTurnStamp();
     setEnemyTurnBusy(true);
     setEnemyAnim('lunge');
@@ -936,6 +949,21 @@ export function BattleArena({
                 </button>
               );
             })}
+          </div>
+        )}
+
+        {/* 抽牌堆→手牌 / 手牌→弃牌堆 实体牌背物理飞行闭环 */}
+        {deckFlight && (
+          <div key={deckFlight.id} class={`sts2-deck-flight-layer dir-${deckFlight.dir}`} aria-hidden="true">
+            {Array.from({ length: deckFlight.count }, (_, idx) => (
+              <span
+                key={idx}
+                class="sts2-cardback-flyer"
+                style={{ '--fly-idx': String(idx) } as Record<string, string>}
+              >
+                ☯
+              </span>
+            ))}
           </div>
         )}
 

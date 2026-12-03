@@ -97,6 +97,40 @@ export function App() {
     }
   });
   const [deckOpen, setDeckOpen] = useState(false);
+  const [mapPeekOpen, setMapPeekOpen] = useState(false);
+
+  // 全局热键：M 键随时呼出/关闭星图预览，Esc 关闭星图或牌库浮窗
+  useEffect(() => {
+    const onGlobalKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'Escape') {
+        if (mapPeekOpen) {
+          setMapPeekOpen(false);
+          return;
+        }
+        if (deckOpen) {
+          setDeckOpen(false);
+          return;
+        }
+      }
+      if (
+        e.code === 'KeyM' &&
+        screen === 'run' &&
+        run &&
+        run.phase !== 'map' &&
+        run.phase !== 'gameover' &&
+        run.phase !== 'victory'
+      ) {
+        e.preventDefault();
+        sfx.click();
+        setMapPeekOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onGlobalKey);
+    return () => window.removeEventListener('keydown', onGlobalKey);
+  }, [screen, run?.phase, mapPeekOpen, deckOpen]);
 
   const [charName, setCharName] = useState('韩立');
   const [selectedLineage, setSelectedLineage] = useState<LineageId>('sword');
@@ -834,6 +868,18 @@ export function App() {
                   return useConsumable(prev, idx);
                 })
               }
+              onDiscardConsumable={(idx) =>
+                setRun((prev) => {
+                  if (!prev) return prev;
+                  const next = prev.consumables.filter((_, i) => i !== idx);
+                  return { ...prev, consumables: next };
+                })
+              }
+              onOpenMap={
+                run.phase !== 'map' && run.phase !== 'gameover' && run.phase !== 'victory'
+                  ? () => setMapPeekOpen(true)
+                  : undefined
+              }
               onToggleFastPlay={toggleFastPlay}
               onToggleMute={toggleMute}
               onToggleBgm={toggleBgm}
@@ -999,6 +1045,25 @@ export function App() {
               />
             )}
           </>
+        )}
+
+        {/* ==================== 全局星图随时预览弹窗（STS2 M键查看路线） ==================== */}
+        {mapPeekOpen && run && (
+          <div class="modal-backdrop" onClick={() => setMapPeekOpen(false)}>
+            <div class="panel modal-box sts2-map-peek-modal" onClick={(e) => e.stopPropagation()}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px' }}>
+                <h3 style={{ margin: 0, color: 'var(--gold-bright)' }}>
+                  🗺 星图路线预览（仅供规划后续精英/洞府/坊市 · 按 M 或 Esc 关闭）
+                </h3>
+                <button type="button" class="btn btn-sm btn-primary" onClick={() => setMapPeekOpen(false)}>
+                  返回当前场景
+                </button>
+              </div>
+              <div class="sts2-map-peek-scroll">
+                <StarMapView run={run} readOnly onSelectNode={() => {}} />
+              </div>
+            </div>
+          </div>
         )}
 
         {/* ==================== 牌库总览弹窗 ==================== */}

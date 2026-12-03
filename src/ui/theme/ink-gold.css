@@ -6369,3 +6369,176 @@ button:focus-visible {
     0 0 0 1px rgba(220, 160, 255, 0.55),
     0 0 18px rgba(196, 126, 255, 0.34);
 }
+
+
+/* ============================================================================
+   v25.0.0 — 全局星图预览弹窗 · 洞府双卡对照 · 图鉴搜索 · 抽弃牌物理飞牌 · 卡面鎏金质感
+   ============================================================================ */
+
+/* 1. 全局星图随时预览浮层（M 键 / 顶栏星图按钮） */
+.sts2-map-peek-modal {
+  width: min(980px, 95vw) !important;
+  max-width: 980px !important;
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.sts2-map-peek-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border-radius: 10px;
+  border: 1px solid rgba(223, 196, 149, 0.24);
+  background: rgba(8, 14, 19, 0.72);
+  padding: 6px;
+}
+
+/* 2. 洞府淬火升阶双卡并排对照弹窗 */
+.sts2-forge-compare-modal {
+  max-width: 560px !important;
+  text-align: center;
+}
+
+.sts2-forge-compare-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.sts2-forge-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.sts2-forge-tag {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(24, 34, 42, 0.9);
+  border: 1px solid rgba(200, 214, 214, 0.28);
+  color: var(--muted);
+}
+
+.sts2-forge-tag.is-after {
+  background: rgba(84, 58, 16, 0.88);
+  border-color: #ffd875;
+  color: #ffe89c;
+  box-shadow: 0 0 12px rgba(255, 214, 108, 0.35);
+}
+
+.sts2-forge-arrow {
+  font-size: 28px;
+  font-weight: 900;
+  color: #ffe285;
+  text-shadow: 0 0 14px rgba(255, 214, 108, 0.65);
+}
+
+/* 3. 万法图鉴卡牌实时搜索框 */
+.sts2-codex-search {
+  min-width: 240px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(223, 196, 149, 0.38);
+  background: rgba(10, 18, 24, 0.92);
+  color: var(--gold-bright);
+  font-size: 12.5px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.16s, box-shadow 0.16s;
+}
+
+.sts2-codex-search:focus {
+  border-color: #ffe285;
+  box-shadow: 0 0 0 2px rgba(255, 224, 130, 0.25);
+}
+
+/* 4. 抽牌堆→手牌 / 手牌→弃牌堆 实体牌背物理飞行弧线 */
+.sts2-deck-flight-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 48;
+  overflow: hidden;
+}
+
+.sts2-cardback-flyer {
+  position: fixed;
+  width: 44px;
+  height: 62px;
+  border-radius: 7px;
+  border: 1.5px solid #f0cb7a;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 228, 148, 0.35), rgba(14, 26, 36, 0.96) 72%),
+    linear-gradient(145deg, #1b3140, #0c1720);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.7), 0 0 12px rgba(255, 218, 128, 0.42);
+  color: #ffe599;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+}
+
+.sts2-deck-flight-layer.dir-draw .sts2-cardback-flyer {
+  left: 56px;
+  bottom: 34px;
+  animation: sts2DrawFly 0.44s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--fly-idx, 0) * 52ms) forwards;
+}
+
+.sts2-deck-flight-layer.dir-discard .sts2-cardback-flyer {
+  left: 50%;
+  bottom: 92px;
+  animation: sts2DiscardFly 0.38s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--fly-idx, 0) * 44ms) forwards;
+}
+
+@keyframes sts2DrawFly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.45) rotate(-26deg);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(24vw + var(--fly-idx, 0) * 7vw), -68px) scale(1.05) rotate(calc(-8deg + var(--fly-idx, 0) * 4deg));
+  }
+}
+
+@keyframes sts2DiscardFly {
+  0% {
+    opacity: 0.92;
+    transform: translate(calc(-10vw + var(--fly-idx, 0) * 5vw), 0) scale(0.92) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(42vw, 56px) scale(0.38) rotate(32deg);
+  }
+}
+
+/* 5. 卡面鎏金水墨暗角质感与仙品/玄天光泽层 */
+.tcg-card .tcg-art-frame {
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 224, 146, 0.14), rgba(8, 14, 20, 0.88) 78%),
+    linear-gradient(180deg, rgba(22, 34, 44, 0.92), rgba(10, 16, 22, 0.96));
+  box-shadow:
+    inset 0 0 16px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 232, 168, 0.22);
+}
+
+.tcg-card .tcg-art-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(232, 198, 128, 0.28);
+  background: linear-gradient(135deg, rgba(255, 236, 178, 0.08) 0%, transparent 45%, rgba(0, 0, 0, 0.26) 100%);
+}
