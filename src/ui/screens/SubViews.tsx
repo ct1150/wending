@@ -29,6 +29,7 @@ import type {
   TrueSpiritId,
 } from '../../core/types';
 import { getArenaStageBackdrop } from '../components/ArenaBackdrops';
+import { getEnemyBattleSprite } from '../components/BattleSprites';
 import { CardView } from '../components/CardView';
 import { ENEMY_FALLBACK_PORTRAITS, ENEMY_PORTRAITS_BY_ID } from '../components/Portraits';
 import { exportRunPosterPng } from '../poster-export';
@@ -66,28 +67,49 @@ export function BlessingView({
     return () => window.removeEventListener('keydown', onKey);
   }, [options, onSelectBlessing]);
 
+  const stageBg = getArenaStageBackdrop(run.act, getWorldByAct(run.act));
+  const guideSprite = getEnemyBattleSprite('e4-boss-dao', 'celestial');
+
   return (
-    <main class="panel sub-stage">
-      <h2>☯ 天道法旨 · 破壳赐福四选一</h2>
-      <p style={{ margin: 0, color: 'var(--muted)' }}>
-        第 {run.generation} 世初入凡尘，冥冥之中降下四道天命机缘，择一开启此世仙途（支持键盘 1~4 键速选）：
-      </p>
-      <div class="choice-list">
-        {options.map((opt, idx) => (
-          <button
-            key={opt.id}
-            type="button"
-            class="btn choice-btn blessing-card"
-            onClick={() => {
-              sfx.breakthrough();
-              onSelectBlessing(opt.id);
-            }}
-          >
-            <strong>[{idx + 1}] ✦ {opt.title}</strong>
-            <span class="choice-cost">{opt.costText}</span>
-            <span class="choice-reward">赐福：{opt.rewardText}</span>
-          </button>
-        ))}
+    <main
+      class="sts2-scene-wrap sts2-blessing-scene"
+      style={{ '--scene-bg': `url(${stageBg})` } as Record<string, string>}
+    >
+      <div class="sts2-blessing-stage">
+        <div class="sts2-neow-guide">
+          <div class="sts2-neow-bubble">
+            “第 {run.generation} 世轮回残魂，你又回到了山门之前……选一道天命因果，去改写此世宿命吧。”
+          </div>
+          <div class="sts2-neow-sprite-wrap">
+            <div class="sts2-ground-shadow" aria-hidden="true" />
+            <img src={guideSprite} alt="轮回接引古仙" class="sts2-neow-sprite" draggable={false} />
+          </div>
+          <span class="sts2-neow-name">☯ 轮回司命 · 接引古仙</span>
+        </div>
+
+        <div class="panel sts2-blessing-panel">
+          <h2>☯ 天道法旨 · 破壳赐福四选一</h2>
+          <p style={{ margin: '0 0 10px', color: 'var(--muted)', fontSize: '13px' }}>
+            择一道天命机缘开启此世仙途（支持键盘 <strong>1~4</strong> 键速选）：
+          </p>
+          <div class="choice-list">
+            {options.map((opt, idx) => (
+              <button
+                key={opt.id}
+                type="button"
+                class="btn choice-btn blessing-card"
+                onClick={() => {
+                  sfx.breakthrough();
+                  onSelectBlessing(opt.id);
+                }}
+              >
+                <strong>[{idx + 1}] ✦ {opt.title}</strong>
+                <span class="choice-cost">{opt.costText}</span>
+                <span class="choice-reward">赐福：{opt.rewardText}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </main>
   );
@@ -211,6 +233,18 @@ export function RewardView({
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'Escape' && draftOpen) {
         setDraftOpen(false);
+        return;
+      }
+      if ((e.code === 'KeyS') && draftOpen && !rew.pickedCard) {
+        e.preventDefault();
+        sfx.click();
+        setDraftOpen(false);
+        return;
+      }
+      if ((e.code === 'KeyC') && !draftOpen && !rew.pickedCard && rew.cardChoices.length > 0) {
+        e.preventDefault();
+        sfx.cardSelect();
+        setDraftOpen(true);
         return;
       }
       if (!rew.pickedCard && (e.key === '1' || e.key === '2' || e.key === '3')) {
@@ -788,9 +822,15 @@ export function AbodeView({
 
           {tab === 'brew' && (
             <div class="choice-list">
+              {run.relics.includes('rel-boss-coffee') && (
+                <div class="panel" style={{ padding: '10px 14px', borderColor: 'var(--red)', color: '#ffb3bd', fontSize: '13px' }}>
+                  🔥 【不灭真火盏】已封锁洞府开炉炼丹回血（作为每回合 +1 常驻真元的代价），请改用淬火升阶、熔炉或斩三尸！
+                </div>
+              )}
               <button
                 type="button"
                 class="btn choice-btn"
+                disabled={run.relics.includes('rel-boss-coffee')}
                 onClick={() => {
                   sfx.pill();
                   setBrewMsg(onBrew('steady'));
@@ -802,6 +842,7 @@ export function AbodeView({
               <button
                 type="button"
                 class="btn choice-btn"
+                disabled={run.relics.includes('rel-boss-coffee')}
                 onClick={() => {
                   sfx.resonance();
                   setBrewMsg(onBrew('bold'));

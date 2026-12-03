@@ -317,4 +317,39 @@ describe('v20.0.0 卡牌引擎不变量压测 + 洗牌均匀度 + 多流种子�
       });
     }
   });
+
+  it('7. v26.0.0 幕间 Boss 高风险 +1 常驻真元奇物三选一（禁炼丹 / 禁灵石 / 6牌上限）', async () => {
+    const { ENEMIES } = await import('../src/content/enemies');
+    const { abodeBrewElixir, resolveCombatVictory } = await import('../src/core/run-manager');
+    const meta = defaultMetaSave();
+
+    // 1. 不灭真火盏（rel-boss-coffee）：+1 maxQi 且封锁洞府炼丹回血
+    let rCoffee = createNewRun({ name: '真火', lineage: 'sword', rootId: 'root-heaven-sword', seed: 2601, ascension: 0, meta, skipBlessing: true });
+    rCoffee.relics.push('rel-boss-coffee');
+    rCoffee = initCombat(rCoffee, ENEMIES['e1-wolf'], 'battle');
+    expect(rCoffee.combat!.maxQi).toBe(rCoffee.baseQi + 1);
+    const abodeBlocked = abodeBrewElixir({ ...rCoffee, phase: 'abode', abodeUsed: false, hp: 20 }, 'steady');
+    expect(abodeBlocked.nextRun.hp).toBe(20);
+    expect(abodeBlocked.message).toContain('不灭真火盏');
+
+    // 2. 断尘问道印（rel-boss-ectoplasm）：+1 maxQi 且战利品灵石归 0
+    let rEcto = createNewRun({ name: '断尘', lineage: 'sword', rootId: 'root-heaven-sword', seed: 2602, ascension: 0, meta, skipBlessing: true });
+    rEcto.relics.push('rel-boss-ectoplasm');
+    rEcto = initCombat(rEcto, ENEMIES['e1-wolf'], 'battle');
+    expect(rEcto.combat!.maxQi).toBe(rEcto.baseQi + 1);
+    rEcto.combat!.outcome = 'victory';
+    const afterWin = resolveCombatVictory(rEcto, []);
+    expect(afterWin.reward?.gold).toBe(0);
+
+    // 3. 天道玄枷（rel-boss-choker）：+1 maxQi 且每回合最多打出 6 张神通牌
+    let rChoker = createNewRun({ name: '玄枷', lineage: 'sword', rootId: 'root-heaven-sword', seed: 2603, ascension: 0, meta, skipBlessing: true });
+    rChoker.relics.push('rel-boss-choker');
+    rChoker = initCombat(rChoker, ENEMIES['e1-wolf'], 'battle');
+    expect(rChoker.combat!.maxQi).toBe(rChoker.baseQi + 1);
+    rChoker.combat!.cardsPlayedThisTurn = 6;
+    rChoker.combat!.qi = 5;
+    rChoker.combat!.hand.push({ uid: 'cap-7', defId: 'sw-slash', upgraded: false });
+    const blockedPlay = playCard(rChoker, 'cap-7');
+    expect(blockedPlay.combat!.hand.some((c) => c.uid === 'cap-7')).toBe(true);
+  });
 });

@@ -106,9 +106,9 @@ export const CARDS: Record<string, CardDef> = {
   // ==================== 魔修（幽冥魔渊 · 煞/火） ====================
   'dm-claw': {
     id: 'dm-claw', name: '幽冥煞爪', lineage: 'demon', type: 'attack', rarity: 'starter', element: 'sha', cost: 1,
-    description: '造成 7 点伤害。',
-    effect: { damage: 7 },
-    upgradeName: '幽冥煞爪+', upgradeDescription: '造成 10 点伤害。', upgradeEffect: { damage: 10 },
+    description: '造成 6 点伤害。',
+    effect: { damage: 6 },
+    upgradeName: '幽冥煞爪+', upgradeDescription: '造成 9 点伤害。', upgradeEffect: { damage: 9 },
   },
   'dm-blood-shield': {
     id: 'dm-blood-shield', name: '血煞护体', lineage: 'demon', type: 'defense', rarity: 'starter', element: 'sha', cost: 1,
@@ -130,9 +130,9 @@ export const CARDS: Record<string, CardDef> = {
   },
   'dm-soul-reap': {
     id: 'dm-soul-reap', name: '夺元魔镰', lineage: 'demon', type: 'attack', rarity: 'common', element: 'sha', cost: 1,
-    description: '造成 9 点伤害并恢复 4 点气血；若斩杀目标则永久提升 3 点气血上限！',
-    effect: { damage: 9, heal: 4, gainMaxHp: 3 },
-    upgradeName: '夺元魔镰+', upgradeDescription: '造成 13 点伤害回 6 血；若斩杀则永久提升 4 点气血上限！', upgradeEffect: { damage: 13, heal: 6, gainMaxHp: 4 },
+    description: '造成 8 点伤害并恢复 4 点气血；若斩杀目标则永久提升 3 点气血上限！',
+    effect: { damage: 8, heal: 4, gainMaxHp: 3 },
+    upgradeName: '夺元魔镰+', upgradeDescription: '造成 12 点伤害回 6 血；若斩杀则永久提升 4 点气血上限！', upgradeEffect: { damage: 12, heal: 6, gainMaxHp: 4 },
   },
   'dm-blood-sea': {
     id: 'dm-blood-sea', name: '血海滔天', lineage: 'demon', type: 'attack', rarity: 'rare', element: 'sha', cost: 2,

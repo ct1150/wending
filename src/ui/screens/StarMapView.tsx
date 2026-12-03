@@ -79,10 +79,16 @@ export function StarMapView({ run, readOnly, onSelectNode }: StarMapViewProps) {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [hoverLegendType, setHoverLegendType] = useState<MapNodeType | null>(null);
   const [lockedLegendType, setLockedLegendType] = useState<MapNodeType | null>(null);
+  const [markMode, setMarkMode] = useState(false);
+  const [markedIds, setMarkedIds] = useState<string[]>([]);
   const [prologueOpen, setPrologueOpen] = useState(true);
   const focusNodeRef = useRef<HTMLButtonElement | null>(null);
   const prologue = ACT_PROLOGUES[run.act];
   const activeLegendType = hoverLegendType ?? lockedLegendType;
+  const markedSet = new Set(markedIds);
+  const toggleMark = (nid: string) => {
+    setMarkedIds((prev) => (prev.includes(nid) ? prev.filter((x) => x !== nid) : [...prev, nid]));
+  };
 
   const typeCounts = new Map<MapNodeType, number>();
   for (const n of run.map) {
@@ -362,6 +368,26 @@ export function StarMapView({ run, readOnly, onSelectNode }: StarMapViewProps) {
                 ✕ 取消锁定
               </button>
             )}
+            <button
+              type="button"
+              class={`sts2-legend-pill${markMode ? ' locked' : ''}`}
+              style={{ marginLeft: lockedLegendType ? '0' : 'auto' }}
+              onClick={() => setMarkMode((v) => !v)}
+              title="开启画笔模式左键标红圈规划路线（常规模式下也可直接右键点击任意节点标圈）"
+            >
+              🖌 {markMode ? '标线中' : '路线标圈'}
+              {markedIds.length > 0 ? <span class="sts2-legend-count">{markedIds.length}</span> : null}
+            </button>
+            {markedIds.length > 0 && (
+              <button
+                type="button"
+                class="sts2-legend-clear"
+                style={{ marginLeft: 0 }}
+                onClick={() => setMarkedIds([])}
+              >
+                清空标圈
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -509,6 +535,7 @@ export function StarMapView({ run, readOnly, onSelectNode }: StarMapViewProps) {
           const anomalyInfo = node.anomaly ? ANOMALY_BADGES[node.anomaly] : null;
           const isLegendMatch = activeLegendType !== null && displayType === activeLegendType;
           const isLegendDim = activeLegendType !== null && !isLegendMatch;
+          const isMarked = markedSet.has(node.id);
 
           return (
             <button
@@ -525,14 +552,23 @@ export function StarMapView({ run, readOnly, onSelectNode }: StarMapViewProps) {
                 isBypassed ? 'bypassed' : '',
                 isLegendMatch ? 'is-legend-match' : '',
                 isLegendDim ? 'is-legend-dim' : '',
+                isMarked ? 'is-route-marked' : '',
               ]
                 .filter(Boolean)
                 .join(' ')}
               style={{ left: `${xPct}%`, top: `${yPx}px` }}
-              aria-disabled={!canPick}
+              aria-disabled={!canPick && !markMode}
               onMouseEnter={() => setHoveredNodeId(node.id)}
               onMouseLeave={() => setHoveredNodeId((prev) => (prev === node.id ? null : prev))}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                toggleMark(node.id);
+              }}
               onClick={() => {
+                if (markMode) {
+                  toggleMark(node.id);
+                  return;
+                }
                 if (!readOnly && canPick) onSelectNode(node.id);
                 else setHoveredNodeId((prev) => (prev === node.id ? null : node.id));
               }}

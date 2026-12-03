@@ -617,7 +617,34 @@ export const RELICS: Record<string, RelicDef> = {
     hook: 'venom-siphon',
     value: 20,
   },
+  // === v26.0.0 STS2 幕间 Boss 高风险 +1 常驻真元奇物三选一 ===
+  'rel-boss-coffee': {
+    id: 'rel-boss-coffee',
+    name: '天道奇物 · 不灭真火盏',
+    rarity: 'law',
+    description: '【+1 常驻真元 · 高风险博弈】每回合真元上限永久 +1！代价：此后在洞府中无法再开炉炼丹回血。',
+    hook: 'boss-energy-no-brew',
+    value: 1,
+  },
+  'rel-boss-ectoplasm': {
+    id: 'rel-boss-ectoplasm',
+    name: '天道奇物 · 断尘问道印',
+    rarity: 'law',
+    description: '【+1 常驻真元 · 高风险博弈】每回合真元上限永久 +1！代价：此后战斗胜利不再掉落灵石。',
+    hook: 'boss-energy-no-gold',
+    value: 1,
+  },
+  'rel-boss-choker': {
+    id: 'rel-boss-choker',
+    name: '天道奇物 · 天道玄枷',
+    rarity: 'law',
+    description: '【+1 常驻真元 · 高风险博弈】每回合真元上限永久 +1！代价：每回合至多只能打出 6 张神通牌。',
+    hook: 'boss-energy-six-cap',
+    value: 1,
+  },
 };
+
+export const BOSS_ENERGY_RELIC_IDS = ['rel-boss-coffee', 'rel-boss-ectoplasm', 'rel-boss-choker'] as const;
 
 export const LAW_RELIC_LIST = Object.values(RELICS).filter((r) => r.rarity === 'law');
 

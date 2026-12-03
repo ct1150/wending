@@ -256,7 +256,11 @@ export type RelicHook =
   | 'opening-tempest'    // 【惊雷破阵鼓】：每战第 1 回合所有神通费用 -1，但第 1 回合后少抽 1 牌（被抵消或爆发速杀）
   | 'blood-wealth'       // 【散修夺金令】：每持有 60 灵石，直接攻击伤害 +6%
   | 'array-overclock'    // 【天星超载盘】：场上阵盘每回合结算 2 次，但阵盘上限锁为 2 座
-  | 'venom-siphon';      // 【百足噬髓蛊】：敌方丹毒结算时，恢复等同毒伤 20% 的气血（上限 14）
+  | 'venom-siphon'       // 【百足噬髓蛊】：敌方丹毒结算时，恢复等同毒伤 20% 的气血（上限 14）
+  // === v26.0.0 STS2 幕间 Boss 高风险 +1 常驻真元奇物 ===
+  | 'boss-energy-no-brew' // 【不灭真火盏】：每回合真元上限 +1，但洞府无法再开炉炼丹回血
+  | 'boss-energy-no-gold' // 【断尘问道印】：每回合真元上限 +1，但此后战斗不再掉落灵石
+  | 'boss-energy-six-cap'; // 【天道玄枷】：每回合真元上限 +1，但每回合至多打出 6 张神通牌
 
 export interface RelicDef {
   id: string;

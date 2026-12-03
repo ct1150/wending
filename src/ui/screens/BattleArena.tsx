@@ -518,6 +518,7 @@ export function BattleArena({
 
   const canPlayInstance = (uid: string): boolean => {
     if (enemyTurnBusy || combat.outcome !== 'ongoing' || combat.turnLocked) return false;
+    if (run.relics.includes('rel-boss-choker') && combat.cardsPlayedThisTurn >= 6) return false;
     const inst = combat.hand.find((c) => c.uid === uid);
     if (!inst) return false;
     const cost = getCardCost(inst, run);

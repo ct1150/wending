@@ -683,7 +683,11 @@ export function initCombat(
     (muts.includes('mut-spirit-tide') ? 1 : 0) +
     (anomaly === 'spirit-gorge' ? 1 : 0) +
     (run.act === 10 ? 1 : 0);
-  const maxQi = run.baseQi + mutQi;
+  const bossEnergyQi =
+    hasRelicHook(run, 'boss-energy-no-brew') +
+    hasRelicHook(run, 'boss-energy-no-gold') +
+    hasRelicHook(run, 'boss-energy-six-cap');
+  const maxQi = run.baseQi + mutQi + bossEnergyQi;
   const dragonQi = run.trueSpirit === 'spirit-dragon' ? 1 : 0;
   const drumQi = hasRelicHook(run, 'opening-tempest') > 0 ? 2 : 0;
   const bonusStartQi = Math.min(3, (root.bonusQi ?? 0) + hasRelicHook(run, 'start-qi') + dragonQi + drumQi);
@@ -1677,6 +1681,7 @@ function applyEffectBundle(
 
 export function playCard(run: RunState, cardUid: string): RunState {
   if (!run.combat || run.combat.outcome !== 'ongoing' || run.combat.turnLocked) return run;
+  if (hasRelicHook(run, 'boss-energy-six-cap') > 0 && run.combat.cardsPlayedThisTurn >= 6) return run;
   const nextRun: RunState = structuredClone(run);
   const combat = nextRun.combat!;
   combat.phase2Banner = null;

@@ -6542,3 +6542,114 @@ button:focus-visible {
   box-shadow: inset 0 0 0 1px rgba(232, 198, 128, 0.28);
   background: linear-gradient(135deg, rgba(255, 236, 178, 0.08) 0%, transparent 45%, rgba(0, 0, 0, 0.26) 100%);
 }
+
+
+/* ============================================================================
+   v26.0.0 — 开局接引古仙(Neow)演出 · 星图路线朱砂标圈 · Boss 高风险真元奇物
+   ============================================================================ */
+
+/* 1. 开局赐福：STS2 涅奥式接引古仙全景舞台 */
+.sts2-blessing-scene {
+  background-image:
+    radial-gradient(circle at 26% 42%, rgba(162, 232, 245, 0.16), rgba(7, 11, 16, 0.92) 66%),
+    var(--scene-bg);
+}
+
+.sts2-blessing-stage {
+  width: min(1020px, 100%);
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  gap: 22px;
+  align-items: center;
+}
+
+.sts2-neow-guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.sts2-neow-bubble {
+  position: relative;
+  padding: 12px 15px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(22, 34, 44, 0.94), rgba(12, 20, 28, 0.96));
+  border: 1.5px solid rgba(236, 204, 134, 0.55);
+  color: #f6ecd6;
+  font-size: 13px;
+  line-height: 1.6;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+}
+
+.sts2-neow-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  transform: translateX(-50%) rotate(45deg);
+  width: 14px;
+  height: 14px;
+  background: rgba(12, 20, 28, 0.96);
+  border-right: 1.5px solid rgba(236, 204, 134, 0.55);
+  border-bottom: 1.5px solid rgba(236, 204, 134, 0.55);
+}
+
+.sts2-neow-sprite-wrap {
+  position: relative;
+  width: 220px;
+  height: 230px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sts2-neow-sprite {
+  max-height: 215px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0 18px rgba(154, 232, 245, 0.35)) drop-shadow(0 12px 18px rgba(0, 0, 0, 0.72));
+  animation: sts2IdleBreathe 3.2s ease-in-out infinite;
+}
+
+.sts2-neow-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffe599;
+  letter-spacing: 1px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(14, 22, 30, 0.88);
+  border: 1px solid rgba(255, 224, 138, 0.4);
+}
+
+.sts2-blessing-panel {
+  padding: 18px 20px;
+  background: linear-gradient(180deg, rgba(18, 28, 36, 0.94), rgba(10, 16, 22, 0.97));
+  border-color: rgba(236, 198, 122, 0.45);
+}
+
+@media (max-width: 780px) {
+  .sts2-blessing-stage {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .sts2-neow-sprite-wrap {
+    height: 130px;
+  }
+  .sts2-neow-sprite {
+    max-height: 124px;
+  }
+}
+
+/* 2. 星图路线规划朱砂红圈标记 */
+.map-node-btn.is-route-marked .medallion-disc::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 3px dashed #ff6b7a;
+  box-shadow: 0 0 14px rgba(255, 86, 108, 0.75);
+  pointer-events: none;
+  animation: sts2OrbSpin 12s linear infinite;
+}

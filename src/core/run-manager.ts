@@ -1035,8 +1035,9 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
     return nextRun;
   }
 
+  const finalGold = nextRun.relics.includes('rel-boss-ectoplasm') ? 0 : gold;
   const reward: RewardState = {
-    gold,
+    gold: finalGold,
     cardChoices: rollCardChoices(nextRun, rng, 3, undefined, achievements),
     pickedCard: false,
     pickedRelic: false,
@@ -1104,14 +1105,20 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
     if (ascendingToSpirit && nextRun.baseQi < 4) nextRun.baseQi = 4;
     if (ascendingToImmortal && nextRun.baseQi < 5) nextRun.baseQi = 5;
 
-    if (grade === 'heaven') {
-      const availLaws = LAW_RELIC_LIST.filter((r) => !nextRun.relics.includes(r.id));
-      if (availLaws.length > 0) {
-        reward.lawChoices = rng.shuffle(availLaws).slice(0, 3);
-        reward.pickedLaw = false;
-      } else {
-        reward.relicReward = pickNewRelic(nextRun, rng, achievements);
-      }
+    const availLaws = LAW_RELIC_LIST.filter((r) => !nextRun.relics.includes(r.id));
+    if (availLaws.length > 0) {
+      const bossEnergyPool = availLaws.filter(
+        (r) =>
+          r.hook === 'boss-energy-no-brew' ||
+          r.hook === 'boss-energy-no-gold' ||
+          r.hook === 'boss-energy-six-cap',
+      );
+      const otherLaws = availLaws.filter((r) => !bossEnergyPool.includes(r));
+      // STS2 幕间 Boss 必出至少 1~2 件「高风险换 +1 常驻真元」质变奇物与天道法则同台三选一
+      const pickedBossEnergy = rng.shuffle(bossEnergyPool).slice(0, grade === 'heaven' ? 2 : 1);
+      const pickedOthers = rng.shuffle(otherLaws).slice(0, 3 - pickedBossEnergy.length);
+      reward.lawChoices = rng.shuffle([...pickedBossEnergy, ...pickedOthers]).slice(0, 3);
+      reward.pickedLaw = false;
     } else {
       reward.relicReward = pickNewRelic(nextRun, rng, achievements);
     }
@@ -1412,6 +1419,9 @@ export function abodeUpgradeOrEnchant(run: RunState, cardUid: string, enchantId?
 
 export function abodeBrewElixir(run: RunState, mode: 'steady' | 'bold'): { nextRun: RunState; message: string } {
   if (run.phase !== 'abode' || run.abodeUsed) return { nextRun: run, message: '' };
+  if (run.relics.includes('rel-boss-coffee')) {
+    return { nextRun: run, message: '【不灭真火盏】已封锁洞府炼丹回血，请改用淬火升阶或斩三尸！' };
+  }
   const nextRun: RunState = structuredClone(run);
   const rng = new SeededRng(nextRun.rngState);
   let message = '';
