@@ -117,6 +117,8 @@ export function CardView({
   const school = LINEAGE_SCHOOL[def.lineage];
   const rarityMeta = RARITY_META[def.rarity];
   const costClass = isX ? 'cost-x' : cost === 0 ? 'cost-zero' : 'cost-std';
+  const descLen = dyn.text.length;
+  const descScaleClass = descLen >= 44 ? ' desc-dense' : descLen >= 30 ? ' desc-compact' : '';
 
   return (
     <button
@@ -127,11 +129,6 @@ export function CardView({
       onClick={onClick}
     >
       <span class="tcg-foil-sheen" aria-hidden="true" />
-      {def.retain && (
-        <span class="sts2-retain-chip" title="保留：回合末不弃置，留在手中">
-          留{(instance?.retainedBonusDmg ?? 0) > 0 ? `+${instance!.retainedBonusDmg}` : ''}
-        </span>
-      )}
 
       {/* 四角漆金回纹装饰折角 */}
       <svg class="tcg-corner-filigree" viewBox="0 0 168 242" preserveAspectRatio="none" aria-hidden="true">
@@ -164,6 +161,11 @@ export function CardView({
           lineage={def.lineage}
           upgraded={isUpgraded}
         />
+        {def.retain && (
+          <span class="sts2-retain-chip" title="保留：回合末不弃置，留在手中">
+            留{(instance?.retainedBonusDmg ?? 0) > 0 ? `+${instance!.retainedBonusDmg}` : ''}
+          </span>
+        )}
         {(def.exhaust || def.ethereal || def.effect.aoe) && (
           <span class="tcg-trait-chip">
             {def.effect.aoe ? '群攻' : def.ethereal ? '虚无' : '消耗'}
@@ -188,7 +190,7 @@ export function CardView({
 
       <div class="tcg-body">
         <span class="tcg-watermark" aria-hidden="true">{school.glyph}</span>
-        <p class={`tcg-desc${dyn.boosted ? ' is-boosted' : ''}`}>{renderRichCardDesc(dyn.text)}</p>
+        <p class={`tcg-desc${dyn.boosted ? ' is-boosted' : ''}${descScaleClass}`}>{renderRichCardDesc(dyn.text)}</p>
         {enchant && (
           <div class="tcg-enchant-line">
             ❖ {enchant.name}：{enchant.description}

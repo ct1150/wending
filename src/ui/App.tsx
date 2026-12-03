@@ -98,6 +98,7 @@ export function App() {
   });
   const [deckOpen, setDeckOpen] = useState(false);
   const [mapPeekOpen, setMapPeekOpen] = useState(false);
+  const [landscapeNudgeDismissed, setLandscapeNudgeDismissed] = useState(false);
 
   // 全局热键：M 键随时呼出/关闭星图预览，Esc 关闭星图或牌库浮窗
   useEffect(() => {
@@ -347,9 +348,36 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [screen, titleItemCount]);
 
+  const requestLandscapeMode = async () => {
+    try {
+      await document.documentElement.requestFullscreen?.();
+      const orient = globalThis.screen?.orientation as unknown as { lock?: (mode: string) => Promise<void> };
+      await orient?.lock?.('landscape').catch(() => {});
+    } catch {}
+    setLandscapeNudgeDismissed(true);
+  };
+
   return (
     <>
       <div class="backdrop" />
+      {!landscapeNudgeDismissed && !inCombat && (
+        <div class="sts2-landscape-nudge" role="status">
+          <span>📱 横屏可享完整 16:9 仙山战场与零遮挡扇形手牌</span>
+          <div class="sts2-landscape-nudge-actions">
+            <button type="button" class="btn btn-sm btn-primary" onClick={requestLandscapeMode}>
+              ↻ 一键横屏
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm"
+              onClick={() => setLandscapeNudgeDismissed(true)}
+              aria-label="暂用竖屏"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
       <div class={`app-shell${inCombat ? ' in-combat' : ''}${screen === 'title' ? ' is-title-mode' : ''}`}>
         {/* ==================== 标题首页（STS2 电影感左下竖排主菜单 + 右侧仙山剑影留白） ==================== */}
         {screen === 'title' && (

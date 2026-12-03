@@ -81,7 +81,7 @@ export function StarMapView({ run, readOnly, onSelectNode }: StarMapViewProps) {
   const [lockedLegendType, setLockedLegendType] = useState<MapNodeType | null>(null);
   const [markMode, setMarkMode] = useState(false);
   const [markedIds, setMarkedIds] = useState<string[]>([]);
-  const [prologueOpen, setPrologueOpen] = useState(true);
+  const [prologueOpen, setPrologueOpen] = useState(false);
   const focusNodeRef = useRef<HTMLButtonElement | null>(null);
   const prologue = ACT_PROLOGUES[run.act];
   const activeLegendType = hoverLegendType ?? lockedLegendType;
@@ -119,8 +119,8 @@ export function StarMapView({ run, readOnly, onSelectNode }: StarMapViewProps) {
 
   const rowStepPx = 112;
   const originX = 50;
-  const originY = 54;
-  const firstRowY = 164;
+  const originY = 52;
+  const firstRowY = 178;
   const totalHeightPx = firstRowY + maxRow * rowStepPx + 96;
   const svgW = 1000;
   const svgH = totalHeightPx;
