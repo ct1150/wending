@@ -575,7 +575,7 @@ export function resolveCombatChoice(run: RunState, selectedUids: string[]): RunS
   const nextRun: RunState = structuredClone(run);
   const combat = nextRun.combat!;
   const choice = combat.pendingChoice!;
-  const rng = new SeededRng(nextRun.rngState);
+  const rng = new SeededRng(nextRun.combatRngState ?? nextRun.rngState);
   const pickedSet = new Set(selectedUids.slice(0, choice.maxSelect));
 
   if (choice.kind === 'scry') {
@@ -626,11 +626,23 @@ export function resolveCombatChoice(run: RunState, selectedUids: string[]): RunS
       if (b?.draw) drawCards(nextRun, combat, b.draw * exhCount, rng);
       combat.combatLog.unshift(`🔥【${choice.sourceCardName} · 焚牌】炼化 ${exhCount} 张手牌，真元涌动！`);
     }
+  } else if (choice.kind === 'copy-hand') {
+    let copied = 0;
+    for (const c of combat.hand) {
+      if (pickedSet.has(c.uid) && combat.hand.length < HAND_LIMIT) {
+        nextRun.uidCounter += 1;
+        combat.hand.push({ ...c, uid: `copy-${nextRun.uidCounter}` });
+        copied += 1;
+      }
+    }
+    if (copied > 0) {
+      combat.combatLog.unshift(`🪞【${choice.sourceCardName} · 幻影复制】成功复刻 ${copied} 张手牌入手！`);
+    }
   }
 
   combat.pendingChoice = null;
   combat.combatLog = combat.combatLog.slice(0, 14);
-  nextRun.rngState = rng.state;
+  nextRun.combatRngState = rng.state;
   return nextRun;
 }
 
@@ -640,7 +652,7 @@ export function initCombat(
   nodeType: MapNodeType,
   opts?: { nodeRow?: number; anomaly?: NodeAnomalyId },
 ): RunState {
-  const rng = new SeededRng(run.rngState);
+  const rng = new SeededRng(run.combatRngState ?? run.rngState);
   const root = getRootById(run.rootId);
   const muts = run.mutators ?? [];
   const worldMult = getWorldPowerMultiplier(run.act);
@@ -876,7 +888,7 @@ export function initCombat(
     celestialLawDraw;
   const nextRun: RunState = {
     ...run,
-    rngState: rng.state,
+    combatRngState: rng.state,
     uidCounter: nextUid,
     phase: 'combat',
     combat,
@@ -889,7 +901,7 @@ export function initCombat(
     combat.block += 6;
   }
 
-  nextRun.rngState = rng.state;
+  nextRun.combatRngState = rng.state;
   nextRun.turnSnapshot = captureTurnSnapshot(nextRun);
   return nextRun;
 }
@@ -1602,6 +1614,16 @@ function applyEffectBundle(
           sourceCardName: opts.sourceName,
         };
       }
+    } else if (effect.copyHandPick && effect.copyHandPick > 0 && combat.hand.length > 0 && combat.hand.length < HAND_LIMIT) {
+      combat.pendingChoice = {
+        kind: 'copy-hand',
+        title: '🪞 两仪幻影 · 自选手牌复制',
+        subtitle: '任选 1 张手牌，立即复制 1 份完全相同的神通入手牌',
+        minSelect: 1,
+        maxSelect: Math.min(effect.copyHandPick, combat.hand.length),
+        cards: [...combat.hand],
+        sourceCardName: opts.sourceName,
+      };
     } else if (effect.exhaustHandPick && combat.hand.length > 0) {
       combat.pendingChoice = {
         kind: 'exhaust-hand',
@@ -1632,7 +1654,7 @@ export function playCard(run: RunState, cardUid: string): RunState {
   const cost = getCardCost(inst, nextRun);
   if (!isX && combat.qi < cost) return run;
 
-  const rng = new SeededRng(nextRun.rngState);
+  const rng = new SeededRng(nextRun.combatRngState ?? nextRun.rngState);
   const worldMult = getWorldPowerMultiplier(nextRun.act);
   const xSpent = isX ? combat.qi : 0;
   const spentQi = isX ? xSpent : cost;
@@ -1828,7 +1850,7 @@ export function playCard(run: RunState, cardUid: string): RunState {
   }
 
   combat.combatLog = combat.combatLog.slice(0, 14);
-  nextRun.rngState = rng.state;
+  nextRun.combatRngState = rng.state;
   return nextRun;
 }
 
@@ -1840,7 +1862,7 @@ export function useConsumable(run: RunState, slotIdx: number): RunState {
 
   const nextRun: RunState = structuredClone(run);
   const combat = nextRun.combat!;
-  const rng = new SeededRng(nextRun.rngState);
+  const rng = new SeededRng(nextRun.combatRngState ?? nextRun.rngState);
   const worldMult = getWorldPowerMultiplier(nextRun.act);
   nextRun.consumables.splice(slotIdx, 1);
 
@@ -1934,7 +1956,7 @@ export function useConsumable(run: RunState, slotIdx: number): RunState {
     }
   }
 
-  nextRun.rngState = rng.state;
+  nextRun.combatRngState = rng.state;
   return nextRun;
 }
 
@@ -1947,7 +1969,7 @@ export function activateTreasure(run: RunState, treasureId: string): RunState {
 
   const nextRun: RunState = structuredClone(run);
   const combat = nextRun.combat!;
-  const rng = new SeededRng(nextRun.rngState);
+  const rng = new SeededRng(nextRun.combatRngState ?? nextRun.rngState);
 
   combat.treasureCharges[treasureId] = 0;
   if (combat.enemy.trait?.id === 'celestial-shackle' && !combat.shackleTriggeredThisTurn) {
@@ -1981,7 +2003,7 @@ export function activateTreasure(run: RunState, treasureId: string): RunState {
   }
 
   combat.combatLog = combat.combatLog.slice(0, 14);
-  nextRun.rngState = rng.state;
+  nextRun.combatRngState = rng.state;
   return nextRun;
 }
 
@@ -1990,7 +2012,7 @@ export function endPlayerTurn(run: RunState): RunState {
   const nextRun: RunState = structuredClone(run);
   const combat = nextRun.combat!;
   combat.phase2Banner = null;
-  const rng = new SeededRng(nextRun.rngState);
+  const rng = new SeededRng(nextRun.combatRngState ?? nextRun.rngState);
   const worldMult = getWorldPowerMultiplier(nextRun.act);
 
   const arrayAmp = 1 + hasRelicHook(nextRun, 'array-echo') / 100;
@@ -2061,7 +2083,7 @@ export function endPlayerTurn(run: RunState): RunState {
 
   if (combat.enemy.hp <= 0) {
     combat.outcome = 'victory';
-    nextRun.rngState = rng.state;
+    nextRun.combatRngState = rng.state;
     return nextRun;
   }
 
@@ -2226,14 +2248,14 @@ export function endPlayerTurn(run: RunState): RunState {
   if (combat.enemy.hp <= 0) {
     combat.outcome = 'victory';
     combat.combatLog.unshift(`剑罡反震斩杀【${combat.enemy.name}】！`);
-    nextRun.rngState = rng.state;
+    nextRun.combatRngState = rng.state;
     return nextRun;
   }
 
   if (nextRun.hp <= 0 && !tryAutoRevivePlayer(nextRun, combat)) {
     combat.outcome = 'defeat';
     nextRun.deathCause = `陨落于【${combat.enemy.name}】手下`;
-    nextRun.rngState = rng.state;
+    nextRun.combatRngState = rng.state;
     return nextRun;
   }
 
@@ -2241,7 +2263,7 @@ export function endPlayerTurn(run: RunState): RunState {
     if (combat.enemy.tribulationWave >= combat.enemy.tribulationMaxWaves) {
       combat.outcome = 'tribulation-survived';
       combat.combatLog.unshift('九霄雷散，仙霞贯顶！你硬生生扛过了全部破境劫雷！');
-      nextRun.rngState = rng.state;
+      nextRun.combatRngState = rng.state;
       return nextRun;
     }
     combat.enemy.tribulationWave += 1;
@@ -2427,7 +2449,7 @@ export function endPlayerTurn(run: RunState): RunState {
   const turnDraw = Math.max(3, 5 + (nextRun.supremeLaw === 'supreme-space' ? 1 : 0) + hasRelicHook(nextRun, 'chaos-eye') + drumPenalty);
   drawCards(nextRun, combat, turnDraw, rng);
   combat.combatLog = combat.combatLog.slice(0, 14);
-  nextRun.rngState = rng.state;
+  nextRun.combatRngState = rng.state;
   nextRun.turnSnapshot = captureTurnSnapshot(nextRun);
   return nextRun;
 }

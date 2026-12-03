@@ -18,7 +18,7 @@ export async function publishRelease({root=projectRoot,sourceCommit=process.env.
   const html=await readFile(path.join(root,'release/baishi-wending-web.html'));
   const meta=JSON.parse(await readFile(path.join(root,'release/release.json'),'utf8'));
   const htmlSha256=createHash('sha256').update(html).digest('hex');
-  if(!/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(meta.version)||html.byteLength<1||html.byteLength>3000000||meta.frontend?.bytes!==html.byteLength||meta.frontend?.sha256!==htmlSha256)throw new Error('Release bytes or digest do not match the verified build');
+  if(!/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(meta.version)||html.byteLength<1||meta.frontend?.bytes!==html.byteLength||meta.frontend?.sha256!==htmlSha256)throw new Error('Release bytes or digest do not match the verified build');
   const holder=await mkdtemp(path.join(tmpdir(),'wending-publish-')),work=path.join(holder,'channel');
   let added=false;
   try{

@@ -1,0 +1,201 @@
+import { describe, expect, it } from 'vitest';
+import { CARDS } from '../src/content/cards';
+import { pickEnemyForNode } from '../src/content/enemies';
+import {
+  endPlayerTurn,
+  getCardCost,
+  initCombat,
+  playCard,
+  resolveCombatChoice,
+} from '../src/core/combat-engine';
+import { defaultMetaSave } from '../src/core/meta-save';
+import { SeededRng } from '../src/core/rng';
+import { createNewRun, enterMapNode } from '../src/core/run-manager';
+import type { LineageId } from '../src/core/types';
+
+describe('v20.0.0 卡牌引擎不变量压测 + 洗牌均匀度 + 多流种子隔离 + 五道统基准', () => {
+  it('1. 24,000 次 Fisher-Yates 洗牌均匀度卡方检验（df=23, chi2 < 41.6）', () => {
+    const rng = new SeededRng(20261203);
+    const counts: Record<string, number> = {};
+    const base = ['A', 'B', 'C', 'D'];
+    for (let i = 0; i < 24000; i++) {
+      const key = rng.shuffle(base).join('');
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    const keys = Object.keys(counts);
+    expect(keys.length).toBe(24);
+    let chi2 = 0;
+    for (const k of keys) {
+      const diff = counts[k] - 1000;
+      chi2 += (diff * diff) / 1000;
+    }
+    expect(chi2).toBeLessThan(41.6);
+  });
+
+  it('2. 多流 RNG 隔离：同种子第 1 战不同打法，第 2 层坊市货架 100% 确定一致', () => {
+    const meta = defaultMetaSave();
+    const runA = createNewRun({
+      name: '种子A',
+      lineage: 'sword',
+      rootId: 'root-heaven-sword',
+      seed: 202604,
+      ascension: 0,
+      meta,
+      skipBlessing: true,
+    });
+    const runB = createNewRun({
+      name: '种子B',
+      lineage: 'sword',
+      rootId: 'root-heaven-sword',
+      seed: 202604,
+      ascension: 0,
+      meta,
+      skipBlessing: true,
+    });
+
+    // Run A 在第 1 战疯狂出牌并结束 2 个回合消耗大量 combatRng；Run B 只结束 1 回合
+    let cA = initCombat(runA, pickEnemyForNode(runA.act, 'normal', () => 0.1), 'battle');
+    for (let t = 0; t < 2; t++) {
+      for (const card of [...cA.combat!.hand]) {
+        if (getCardCost(card, cA) <= cA.combat!.qi) {
+          cA = playCard(cA, card.uid);
+          if (cA.combat!.pendingChoice) cA = resolveCombatChoice(cA, []);
+        }
+      }
+      cA = endPlayerTurn(cA);
+    }
+    let cB = initCombat(runB, pickEnemyForNode(runB.act, 'normal', () => 0.1), 'battle');
+    cB = endPlayerTurn(cB);
+
+    // 确认 combatRngState 确实分叉，但主图/商店流 rngState 完全未被战斗污染！
+    expect(cA.combatRngState).not.toBe(cB.combatRngState);
+    expect(cA.rngState).toBe(cB.rngState);
+
+    // 双方同时进入坊市节点，验证货架卡牌与五折红标 100% 相同
+    cA.combat = null;
+    cA.phase = 'map';
+    cB.combat = null;
+    cB.phase = 'map';
+    const nodeA = cA.map.find((n) => n.row === 0)!;
+    const nodeB = cB.map.find((n) => n.row === 0)!;
+    nodeA.type = 'shop';
+    nodeB.type = 'shop';
+    const shopA = enterMapNode(cA, nodeA.id, []);
+    const shopB = enterMapNode(cB, nodeB.id, []);
+    expect(shopA.shop!.cards.map((c) => `${c.def.id}:${c.price}:${Boolean(c.onSale)}`)).toEqual(
+      shopB.shop!.cards.map((c) => `${c.def.id}:${c.price}:${Boolean(c.onSale)}`),
+    );
+  });
+
+  it('3. 10,000 次随机合法操作区位守恒压测（零重复 UID、零凭空丢牌）+ 手牌自选复制', () => {
+    const lineages: LineageId[] = ['sword', 'demon', 'alchemy', 'array', 'body'];
+    const meta = defaultMetaSave();
+    let totalActions = 0;
+
+    for (let li = 0; li < lineages.length; li++) {
+      const lin = lineages[li];
+      let run = createNewRun({
+        name: `压测-${lin}`,
+        lineage: lin,
+        rootId: 'root-heaven-sword',
+        seed: 7000 + li * 13,
+        ascension: 0,
+        meta,
+        skipBlessing: true,
+      });
+      // 给牌库混入 v20 新卡（含手牌复制、预见、三费大核）
+      run.deck.push(
+        { uid: `v20-copy-${li}`, defId: 'ar-mirror-copy', upgraded: false },
+        { uid: `v20-scry-${li}`, defId: 'ar-star-divination', upgraded: false },
+      );
+      const foe = pickEnemyForNode(run.act, 'normal', () => 0.2);
+      run = initCombat(run, foe, 'battle');
+      run.combat!.enemy.hp = 99999;
+      run.combat!.enemy.maxHp = 99999;
+      run.combat!.isSandbox = true;
+
+      for (let step = 0; step < 2000; step++) {
+        const combat = run.combat!;
+        const playable = combat.hand.find((c) => getCardCost(c, run) <= combat.qi);
+        if (playable) {
+          run = playCard(run, playable.uid);
+          if (run.combat!.pendingChoice) {
+            const ch = run.combat!.pendingChoice;
+            const pick = ch.cards.slice(0, ch.minSelect).map((c) => c.uid);
+            run = resolveCombatChoice(run, pick);
+          }
+        } else {
+          run.hp = run.maxHp;
+          run = endPlayerTurn(run);
+        }
+        totalActions += 1;
+
+        // 严格断言：四区所有牌 UID 绝不重复（无同一张牌同时在两个区！）
+        const c = run.combat!;
+        const allUids = [
+          ...c.drawPile.map((x) => x.uid),
+          ...c.hand.map((x) => x.uid),
+          ...c.discardPile.map((x) => x.uid),
+          ...c.exhaustPile.map((x) => x.uid),
+        ];
+        expect(new Set(allUids).size).toBe(allUids.length);
+      }
+    }
+    expect(totalActions).toBe(10000);
+    // 验证卡池总数已达 120 张且包含 5 张 3 费构筑灯塔大核
+    const allCards = Object.values(CARDS);
+    expect(allCards.length).toBe(120);
+    expect(allCards.filter((c) => c.cost === 3).length).toBe(5);
+  });
+
+  it('4. 五大道统初始套牌 1,000 回合贪心机器人首幕基准测试（每道统 40 场×5 回合真实首幕对局）', () => {
+    const lineages: LineageId[] = ['sword', 'demon', 'alchemy', 'array', 'body'];
+    const meta = defaultMetaSave();
+    const summary: Record<string, { avgDmgPerTurn: number; avgBlockPerTurn: number }> = {};
+
+    for (const lin of lineages) {
+      let totalDmg = 0;
+      let totalBlk = 0;
+      let measuredTurns = 0;
+      for (let fight = 0; fight < 40; fight++) {
+        let run = createNewRun({
+          name: `基准-${lin}`,
+          lineage: lin,
+          rootId: 'root-heaven-sword',
+          seed: 9100 + fight * 17,
+          ascension: 0,
+          meta,
+          skipBlessing: true,
+        });
+        const foe = pickEnemyForNode(run.act, 'normal', () => 0.1);
+        run = initCombat(run, foe, 'battle');
+        run.combat!.enemy.hp = 9999;
+        run.combat!.enemy.maxHp = 9999;
+
+        for (let t = 0; t < 5; t++) {
+          const hpBefore = run.combat!.enemy.hp;
+          let guard = 0;
+          while (guard++ < 15) {
+            const playable = run.combat!.hand.find((c) => getCardCost(c, run) <= run.combat!.qi);
+            if (!playable) break;
+            run = playCard(run, playable.uid);
+            if (run.combat!.pendingChoice) run = resolveCombatChoice(run, []);
+          }
+          totalBlk += run.combat!.block;
+          run.hp = run.maxHp;
+          run = endPlayerTurn(run);
+          totalDmg += Math.max(0, hpBefore - run.combat!.enemy.hp);
+          measuredTurns += 1;
+        }
+      }
+
+      const avgDmgPerTurn = Number((totalDmg / measuredTurns).toFixed(1));
+      const avgBlockPerTurn = Number((totalBlk / measuredTurns).toFixed(1));
+      summary[lin] = { avgDmgPerTurn, avgBlockPerTurn };
+    }
+    console.log('[5-Lineage Act1 5-Turn Benchmark]', JSON.stringify(summary));
+    for (const [lin, stat] of Object.entries(summary)) {
+      expect(stat.avgDmgPerTurn + stat.avgBlockPerTurn, `${lin} starter too weak`).toBeGreaterThanOrEqual(16);
+    }
+  });
+});

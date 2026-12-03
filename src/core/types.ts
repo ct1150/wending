@@ -114,6 +114,7 @@ export interface CardEffect {
   detonateAllArrays?: number;
   scry?: number;
   upgradeHandPick?: number;
+  copyHandPick?: number;
   exhaustHandPick?: { gainQi?: number; draw?: number; block?: number };
 }
 
@@ -445,7 +446,7 @@ export interface MinionState {
 export type CombatTargetId = 'boss' | 'minion' | 'minion2';
 
 export interface CombatPendingChoice {
-  kind: 'scry' | 'upgrade-hand' | 'exhaust-hand';
+  kind: 'scry' | 'upgrade-hand' | 'exhaust-hand' | 'copy-hand';
   title: string;
   subtitle: string;
   minSelect: number;
@@ -705,6 +706,8 @@ export interface RunState {
   version: number;
   seed: number;
   rngState: number;
+  combatRngState?: number;
+  lootRngState?: number;
   generation: number;
   ascension: number;
   runMode?: RunMode;

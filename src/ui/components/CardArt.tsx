@@ -6,6 +6,7 @@ import { DEMON_CARD_SCENES } from './card-art/demon-art';
 import { NEUTRAL_CARD_SCENES } from './card-art/neutral-art';
 import { type CardSceneRenderer, ELEMENT_PALETTES, InkMountains, SacredWheel } from './card-art/palettes';
 import { SWORD_CARD_SCENES } from './card-art/sword-art';
+import { V20_CARD_SCENES } from './card-art/v20-art';
 
 export const ALL_CARD_SCENES: Record<string, CardSceneRenderer> = {
   ...SWORD_CARD_SCENES,
@@ -14,6 +15,7 @@ export const ALL_CARD_SCENES: Record<string, CardSceneRenderer> = {
   ...ARRAY_CARD_SCENES,
   ...BODY_CARD_SCENES,
   ...NEUTRAL_CARD_SCENES,
+  ...V20_CARD_SCENES,
 };
 
 let artInstanceCounter = 0;

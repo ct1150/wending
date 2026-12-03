@@ -291,6 +291,8 @@ export function createNewRun(params: {
     version: 4,
     seed: params.seed,
     rngState: rng.state,
+    combatRngState: (params.seed ^ 0x9e3779b9) >>> 0,
+    lootRngState: (params.seed ^ 0x85ebca6b) >>> 0,
     generation: params.meta.totalLives + 1,
     ascension: params.ascension,
     runMode,
@@ -932,7 +934,7 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
   }
   const nextRun: RunState = structuredClone(run);
   const combat = nextRun.combat!;
-  const rng = new SeededRng(nextRun.rngState);
+  const rng = new SeededRng(nextRun.lootRngState ?? nextRun.rngState);
 
   const isEliteLike = combat.nodeType === 'elite' || combat.nodeType === 'fury-elite';
   nextRun.stats.battlesWon += 1;
@@ -1202,7 +1204,7 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
   nextRun.combat = null;
   nextRun.reward = reward;
   nextRun.phase = combat.nodeType === 'boss' ? 'breakthrough' : 'reward';
-  nextRun.rngState = rng.state;
+  nextRun.lootRngState = rng.state;
   saveActiveRun(nextRun);
   return nextRun;
 }

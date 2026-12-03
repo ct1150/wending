@@ -1746,7 +1746,9 @@ export function BattleArena({
                           ? '弃置'
                           : combat.pendingChoice!.kind === 'upgrade-hand'
                             ? '升阶+'
-                            : '焚毁'}
+                            : combat.pendingChoice!.kind === 'copy-hand'
+                              ? '复制'
+                              : '焚毁'}
                       </span>
                     )}
                   </div>
