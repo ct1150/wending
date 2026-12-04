@@ -8,6 +8,7 @@ import { type CardSceneRenderer, ELEMENT_PALETTES, InkMountains, SacredWheel } f
 import { SWORD_CARD_SCENES } from './card-art/sword-art';
 import { V20_CARD_SCENES } from './card-art/v20-art';
 import { V27_CARD_SCENES } from './card-art/v27-art';
+import { V31_CARD_SCENES } from './card-art/v31-art';
 import { PAINTED_CARD_ART } from './PaintedCardArt';
 
 export const ALL_CARD_SCENES: Record<string, CardSceneRenderer> = {
@@ -19,6 +20,7 @@ export const ALL_CARD_SCENES: Record<string, CardSceneRenderer> = {
   ...NEUTRAL_CARD_SCENES,
   ...V20_CARD_SCENES,
   ...V27_CARD_SCENES,
+  ...V31_CARD_SCENES,
 };
 
 let artInstanceCounter = 0;

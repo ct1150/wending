@@ -395,4 +395,15 @@ describe('v20.0.0 卡牌引擎不变量压测 + 洗牌均匀度 + 多流种子�
     expect(rEnd.hp).toBeGreaterThan(hpLow);
     expect(rEnd.combat!.phoenixBurstUsed).toBe(true);
   });
+
+  it('9. v31.0.0 170张全卡池专属卡画完整覆盖 + 55+古宝池完整性校验', async () => {
+    const { ALL_CARD_SCENES } = await import('../src/ui/components/CardArt');
+    const { RELICS } = await import('../src/content/treasures');
+    const allCards = Object.values(CARDS);
+    const allRelics = Object.values(RELICS);
+    expect(allCards.length).toBeGreaterThanOrEqual(170);
+    expect(allRelics.length).toBeGreaterThanOrEqual(55);
+    const missingArt = allCards.filter((c) => c.type !== 'curse' && !ALL_CARD_SCENES[c.id]).map((c) => c.id);
+    expect(missingArt).toEqual([]);
+  });
 });

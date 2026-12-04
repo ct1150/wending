@@ -438,7 +438,7 @@ export function App() {
                       key: 'new',
                       icon: '⚔',
                       label: '踏入新一世仙途',
-                      sub: '五大道统 · 150 神通 · 二十七卷随机仙途',
+                      sub: '五大道统 · 170 神通 · 二十七卷随机仙途',
                       primary: !hasContinueRun,
                       onClick: openSetup,
                     },
@@ -494,7 +494,7 @@ export function App() {
               <aside class="sts2-title-chronicle">
                 <div class="sts2-chron-head">
                   <span>仙途纪要</span>
-                  <span class="sts2-ver-pill">v30.0.0</span>
+                  <span class="sts2-ver-pill">v31.0.0</span>
                 </div>
                 <div class="sts2-chron-grid">
                   <div><small>历世</small><strong>{meta.totalLives} 世</strong></div>
