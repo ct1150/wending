@@ -7148,3 +7148,27 @@ button:focus-visible {
     font-size: 12px !important;
   }
 }
+
+
+/* ============================================================================
+   v32.0.0 — Gamepad 手柄连接指示器与清晰焦点高亮环
+   ============================================================================ */
+.sts2-gamepad-badge {
+  position: fixed;
+  left: 12px;
+  bottom: 10px;
+  z-index: 90;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(12, 22, 30, 0.9);
+  border: 1px solid rgba(154, 244, 232, 0.5);
+  color: #b8f8ee;
+  font-size: 11px;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+
+button:focus-visible {
+  outline: 2px solid #ffe488 !important;
+  outline-offset: 2px;
+}

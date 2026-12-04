@@ -15,6 +15,9 @@ import spriteEnemySplitSlime from '../../../assets/sprites/enemy-split-slime.web
 import spriteEnemyThiefMonkey from '../../../assets/sprites/enemy-thief-monkey.webp';
 import spriteEnemyBombSpirit from '../../../assets/sprites/enemy-bomb-spirit.webp';
 import spriteEnemyGuhuojin from '../../../assets/sprites/enemy-guhuojin.webp';
+import spriteEnemyE2BossDemon from '../../../assets/sprites/enemy-e2-boss-demon.webp';
+import spriteEnemyE3BossAscension from '../../../assets/sprites/enemy-e3-boss-ascension.webp';
+import spriteEnemyE5BossNirvana from '../../../assets/sprites/enemy-e5-boss-nirvana.webp';
 
 import type { EnemyDef, LineageId } from '../../core/types';
 
@@ -61,15 +64,15 @@ const ENEMY_SPRITE_OVERRIDES: Record<string, string> = {
   'e8-jilin-beast': spriteEnemyDragon,
   // 天劫雷灵 / 雷将 / 时间道兵
   'e1-boss-tribulation': spriteEnemyThunder,
-  'e3-boss-ascension': spriteEnemyThunder,
+  'e3-boss-ascension': spriteEnemyE3BossAscension,
   'e6-boss-immortal-tribulation': spriteEnemyThunder,
   'e8-time-soldier': spriteEnemyThunder,
   // 魔尊 / 古魔 / 煞祖
-  'e2-boss-demon': spriteEnemyDemon,
+  'e2-boss-demon': spriteEnemyE2BossDemon,
   'e3-fury-yuansha': spriteEnemyDemon,
   'e5-demon-lord': spriteEnemyDemon,
   'e5-fury-yuanyan': spriteEnemyDemon,
-  'e5-boss-nirvana': spriteEnemyDemon,
+  'e5-boss-nirvana': spriteEnemyE5BossNirvana,
   'e8-boss-corpse-self': spriteEnemyDemon,
   'e8-fury-jiuyou': spriteEnemyDemon,
   'e9-fury-kuangshi': spriteEnemyDemon,

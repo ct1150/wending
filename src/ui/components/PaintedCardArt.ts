@@ -6,8 +6,19 @@ import artDmDemonForm from '../../../assets/card-art/dm-demon-form.webp';
 import artAlTaiqingCauldron from '../../../assets/card-art/al-taiqing-cauldron.webp';
 import artArHeavenEarthArray from '../../../assets/card-art/ar-heaven-earth-array.webp';
 import artBdPanguFist from '../../../assets/card-art/bd-pangu-fist.webp';
+// v32.0.0 商业美术工业化第二弹：全流派起手核心卡厚涂插画
+import artDmClaw from '../../../assets/card-art/dm-claw.webp';
+import artDmBloodShield from '../../../assets/card-art/dm-blood-shield.webp';
+import artDmBurnLife from '../../../assets/card-art/dm-burn-life.webp';
+import artAlThorn from '../../../assets/card-art/al-thorn.webp';
+import artAlMistGuard from '../../../assets/card-art/al-mist-guard.webp';
+import artAlBrewToxin from '../../../assets/card-art/al-brew-toxin.webp';
+import artArStoneStrike from '../../../assets/card-art/ar-stone-strike.webp';
+import artArEarthWall from '../../../assets/card-art/ar-earth-wall.webp';
+import artBdIronFist from '../../../assets/card-art/bd-iron-fist.webp';
+import artBdGoldenSkin from '../../../assets/card-art/bd-golden-skin.webp';
 
-// v29.0.0 商业美术工业化第一弹：首批 8 张暗金国风厚涂卡面插画
+// v29.0.0 + v32.0.0 商业美术工业化：18 张暗金国风厚涂卡面插画（覆盖五大流派起手与终极牌）
 export const PAINTED_CARD_ART: Record<string, string> = {
   'sw-slash': artSwSlash,
   'sw-ward': artSwWard,
@@ -17,4 +28,14 @@ export const PAINTED_CARD_ART: Record<string, string> = {
   'al-taiqing-cauldron': artAlTaiqingCauldron,
   'ar-heaven-earth-array': artArHeavenEarthArray,
   'bd-pangu-fist': artBdPanguFist,
+  'dm-claw': artDmClaw,
+  'dm-blood-shield': artDmBloodShield,
+  'dm-burn-life': artDmBurnLife,
+  'al-thorn': artAlThorn,
+  'al-mist-guard': artAlMistGuard,
+  'al-brew-toxin': artAlBrewToxin,
+  'ar-stone-strike': artArStoneStrike,
+  'ar-earth-wall': artArEarthWall,
+  'bd-iron-fist': artBdIronFist,
+  'bd-golden-skin': artBdGoldenSkin,
 };

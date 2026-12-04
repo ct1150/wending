@@ -71,6 +71,7 @@ import {
   SettlementView,
   ShopView,
 } from './screens/SubViews';
+import { initGamepadEngine } from './gamepad';
 import {
   type AudioScene,
   isBgmEnabled,
@@ -99,6 +100,9 @@ export function App() {
   const [deckOpen, setDeckOpen] = useState(false);
   const [mapPeekOpen, setMapPeekOpen] = useState(false);
   const [landscapeNudgeDismissed, setLandscapeNudgeDismissed] = useState(false);
+  const [gamepadConnected, setGamepadConnected] = useState(false);
+
+  useEffect(() => initGamepadEngine(setGamepadConnected), []);
 
   // 全局热键：M 键随时呼出/关闭星图预览，Esc 关闭星图或牌库浮窗
   useEffect(() => {
@@ -360,6 +364,11 @@ export function App() {
   return (
     <>
       <div class="backdrop" />
+      {gamepadConnected && (
+        <div class="sts2-gamepad-badge" aria-live="polite">
+          🎮 手柄已连接 · A确认 / B返回 / X结束 / Y星图
+        </div>
+      )}
       {!landscapeNudgeDismissed && !inCombat && (
         <div class="sts2-landscape-nudge" role="status">
           <span>📱 横屏可享完整 16:9 仙山战场与零遮挡扇形手牌</span>
@@ -494,7 +503,7 @@ export function App() {
               <aside class="sts2-title-chronicle">
                 <div class="sts2-chron-head">
                   <span>仙途纪要</span>
-                  <span class="sts2-ver-pill">v31.0.0</span>
+                  <span class="sts2-ver-pill">v32.0.0</span>
                 </div>
                 <div class="sts2-chron-grid">
                   <div><small>历世</small><strong>{meta.totalLives} 世</strong></div>
