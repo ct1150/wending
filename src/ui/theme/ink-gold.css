@@ -6806,3 +6806,345 @@ button:focus-visible {
 .card-art-painted-wrap.is-supreme::after {
   box-shadow: inset 0 0 14px rgba(176, 232, 255, 0.45);
 }
+
+
+/* ============================================================================
+   v30.0.0 — 手机矮横屏（844×390 等 max-height: 520px）全环节零遮挡重构
+   ============================================================================ */
+@media (max-height: 520px) and (orientation: landscape) {
+  /* 1. 战斗顶栏严格锁死单行 34px（绝不折两行挤占舞台） */
+  .app-shell.in-combat .top-hud {
+    flex-wrap: nowrap !important;
+    min-height: 32px !important;
+    height: 34px !important;
+    padding: 2px 6px !important;
+    gap: 4px !important;
+    overflow: hidden;
+  }
+
+  .app-shell.in-combat .top-hud .hud-group {
+    flex-wrap: nowrap !important;
+    gap: 3px !important;
+  }
+
+  .app-shell.in-combat .top-hud .hud-pill,
+  .app-shell.in-combat .top-hud .btn-sm {
+    padding: 2px 6px !important;
+    font-size: 10.5px !important;
+    white-space: nowrap !important;
+    line-height: 1.25 !important;
+  }
+
+  .app-shell.in-combat .top-hud .landscape-btn {
+    display: none !important;
+  }
+
+  /* 2. 战斗舞台释放 212px+ 完整垂直空间：角色全身 + 头顶灵印/意图 + 脚下血条 100% 无遮挡 */
+  .battle-one-screen.sts2-stage {
+    padding: 0 8px 2px !important;
+    gap: 0 !important;
+  }
+
+  .sts2-stage .onboard-banner {
+    top: 24px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: auto !important;
+    max-width: 340px !important;
+    padding: 2px 8px !important;
+    font-size: 10px !important;
+    gap: 6px !important;
+    white-space: nowrap;
+  }
+
+  .sts2-stage .onboard-banner span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 220px;
+  }
+
+  .sts2-stage .onboard-banner button {
+    padding: 1px 6px !important;
+    font-size: 10px !important;
+    flex-shrink: 0;
+  }
+
+  .sts2-stage .sts2-stage-pills {
+    top: 2px !important;
+    transform: translateX(-50%) scale(0.84) !important;
+    transform-origin: top center;
+  }
+
+  .duel-arena.one-screen-arena.sts2-arena {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    padding: 18px 16px 2px !important;
+    align-items: flex-end !important;
+    overflow: visible !important;
+  }
+
+  .sts2-arena .combatant {
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 2px !important;
+    position: relative;
+  }
+
+  .sts2-arena .sts2-orb-arc {
+    margin-bottom: -6px !important;
+    transform: scale(0.74);
+    transform-origin: bottom center;
+  }
+
+  .sts2-arena .sts2-sprite-actor {
+    width: 112px !important;
+    height: 112px !important;
+  }
+
+  .sts2-arena .sts2-sprite-img {
+    max-height: 110px !important;
+    max-width: 112px !important;
+  }
+
+  .sts2-arena .sts2-minion-unit .sts2-sprite-img {
+    max-height: 76px !important;
+  }
+
+  .sts2-arena .fighter-plate {
+    width: 152px !important;
+    padding: 2px 6px !important;
+    gap: 2px !important;
+  }
+
+  .sts2-arena .fighter-name {
+    font-size: 11px !important;
+    gap: 4px !important;
+  }
+
+  .sts2-arena .fighter-name strong {
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sts2-arena .bar-track.sts2-embed-bar {
+    height: 15px !important;
+  }
+
+  .sts2-arena .sts2-bar-hp-text {
+    font-size: 10px !important;
+  }
+
+  .sts2-arena .status-row {
+    min-height: 0 !important;
+    gap: 2px !important;
+  }
+
+  .sts2-arena .status-tag {
+    padding: 0 4px !important;
+    font-size: 9.5px !important;
+  }
+
+  .sts2-stage .intent-bubble {
+    top: -4px !important;
+    padding: 2px 8px !important;
+  }
+
+  .sts2-stage .intent-b-title {
+    font-size: 9.5px !important;
+  }
+
+  .sts2-stage .intent-b-val {
+    font-size: 13.5px !important;
+  }
+
+  /* 3. 底部三段操控坞紧凑锁高 140px，手牌完整无裁切 */
+  .hand-dock.sts2-dock {
+    height: 140px !important;
+    grid-template-columns: 68px minmax(0, 1fr) 124px !important;
+    gap: 4px !important;
+    padding: 0 4px 2px !important;
+    align-items: end !important;
+  }
+
+  .sts2-left-dock {
+    gap: 4px !important;
+    padding-bottom: 2px !important;
+  }
+
+  .sts2-energy-orb {
+    width: 52px !important;
+    height: 52px !important;
+  }
+
+  .sts2-orb-val {
+    font-size: 15px !important;
+  }
+
+  .sts2-orb-label {
+    font-size: 9px !important;
+  }
+
+  .sts2-pile-orb {
+    width: 38px !important;
+    height: 38px !important;
+  }
+
+  .sts2-pile-orb strong {
+    font-size: 13px !important;
+  }
+
+  .sts2-pile-orb small {
+    font-size: 9px !important;
+  }
+
+  .hand-dock.sts2-dock .hand-scroll-zone {
+    padding: 8px 4px 2px !important;
+  }
+
+  .tcg-hand-fan.sts2-fan .tcg-card.sts2-card {
+    flex: 0 0 112px !important;
+    width: 112px !important;
+    height: 128px !important;
+    min-height: 128px !important;
+    max-height: 128px !important;
+    padding: 4px !important;
+  }
+
+  .tcg-hand-fan.sts2-fan .tcg-header {
+    padding-left: 16px !important;
+  }
+
+  .tcg-hand-fan.sts2-fan .tcg-name {
+    font-size: 10.5px !important;
+  }
+
+  .tcg-hand-fan.sts2-fan .tcg-cost-orb {
+    width: 20px !important;
+    height: 20px !important;
+    font-size: 11px !important;
+  }
+
+  .tcg-hand-fan.sts2-fan .tcg-art-frame {
+    height: 46px !important;
+  }
+
+  .tcg-hand-fan.sts2-fan .tcg-ribbon {
+    display: none !important;
+  }
+
+  .tcg-hand-fan.sts2-fan .tcg-desc {
+    font-size: 9.5px !important;
+    line-height: 1.2 !important;
+    -webkit-line-clamp: 3 !important;
+  }
+
+  .sts2-right-dock {
+    padding: 2px !important;
+    gap: 4px !important;
+  }
+
+  /* 4. 开始界面矮横屏一屏完整展示 */
+  .sts2-title-screen {
+    padding: 10px 20px !important;
+    min-height: 100dvh !important;
+    height: 100dvh !important;
+    overflow: hidden !important;
+  }
+
+  .sts2-title-kicker {
+    padding: 2px 10px !important;
+    font-size: 10px !important;
+    margin-bottom: 4px !important;
+  }
+
+  .sts2-title-logo-row h1,
+  .sts2-title-main {
+    font-size: 36px !important;
+    line-height: 1.05 !important;
+  }
+
+  .sts2-title-sub {
+    font-size: 11.5px !important;
+    margin: 4px 0 8px !important;
+  }
+
+  .sts2-title-menu {
+    gap: 5px !important;
+    max-width: 360px !important;
+  }
+
+  .sts2-title-item {
+    padding: 6px 12px !important;
+  }
+
+  .sts2-title-item strong {
+    font-size: 14px !important;
+  }
+
+  .sts2-title-item small {
+    font-size: 10.5px !important;
+  }
+
+  .sts2-title-meta-card {
+    padding: 8px 12px !important;
+    font-size: 11px !important;
+  }
+
+  /* 5. 开局赐福（接引古仙）矮横屏 2×2 网格一屏完整展示 */
+  .sts2-blessing-scene {
+    padding: 4px 10px !important;
+    min-height: calc(100dvh - 38px) !important;
+  }
+
+  .sts2-blessing-stage {
+    grid-template-columns: 200px minmax(0, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  .sts2-neow-bubble {
+    padding: 6px 9px !important;
+    font-size: 10.5px !important;
+    line-height: 1.38 !important;
+  }
+
+  .sts2-neow-sprite-wrap {
+    width: 150px !important;
+    height: 138px !important;
+  }
+
+  .sts2-neow-sprite {
+    max-height: 134px !important;
+  }
+
+  .sts2-blessing-panel {
+    padding: 8px 10px !important;
+  }
+
+  .sts2-blessing-panel h2 {
+    font-size: 15px !important;
+    margin: 0 0 2px !important;
+  }
+
+  .sts2-blessing-panel p {
+    font-size: 11px !important;
+    margin: 0 0 6px !important;
+  }
+
+  .sts2-blessing-panel .choice-list {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+  }
+
+  .sts2-blessing-panel .blessing-card {
+    padding: 6px 8px !important;
+    font-size: 11px !important;
+  }
+
+  .sts2-blessing-panel .blessing-card strong {
+    font-size: 12px !important;
+  }
+}
