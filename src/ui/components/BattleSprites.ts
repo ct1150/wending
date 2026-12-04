@@ -11,6 +11,10 @@ import spriteEnemyThunder from '../../../assets/sprites/enemy-thunder.webp';
 import spriteEnemyCelestial from '../../../assets/sprites/enemy-celestial.webp';
 import spriteEnemyDragon from '../../../assets/sprites/enemy-dragon.webp';
 import spriteEnemyDemon from '../../../assets/sprites/enemy-demon.webp';
+import spriteEnemySplitSlime from '../../../assets/sprites/enemy-split-slime.webp';
+import spriteEnemyThiefMonkey from '../../../assets/sprites/enemy-thief-monkey.webp';
+import spriteEnemyBombSpirit from '../../../assets/sprites/enemy-bomb-spirit.webp';
+import spriteEnemyGuhuojin from '../../../assets/sprites/enemy-guhuojin.webp';
 
 import type { EnemyDef, LineageId } from '../../core/types';
 
@@ -79,7 +83,11 @@ const ENEMY_SPRITE_OVERRIDES: Record<string, string> = {
   'e7-boss-xiaojinhan': spriteEnemyCelestial,
   'e9-gold-guard': spriteEnemyCelestial,
   'e9-elite-jiuyuan': spriteEnemyCelestial,
-  'e9-boss-guhuojin': spriteEnemyCelestial,
+  // v29.0.0 商业美术第一弹：三大机制怪 + 终极时间道祖古或今 专属全身立绘
+  'e1-split-slime': spriteEnemySplitSlime,
+  'e2-thief-monkey': spriteEnemyThiefMonkey,
+  'e3-bomb-spirit': spriteEnemyBombSpirit,
+  'e9-boss-guhuojin': spriteEnemyGuhuojin,
 };
 
 const ENEMY_SPRITE_BY_STYLE: Record<EnemyDef['artStyle'], string> = {

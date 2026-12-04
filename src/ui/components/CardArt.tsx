@@ -8,6 +8,7 @@ import { type CardSceneRenderer, ELEMENT_PALETTES, InkMountains, SacredWheel } f
 import { SWORD_CARD_SCENES } from './card-art/sword-art';
 import { V20_CARD_SCENES } from './card-art/v20-art';
 import { V27_CARD_SCENES } from './card-art/v27-art';
+import { PAINTED_CARD_ART } from './PaintedCardArt';
 
 export const ALL_CARD_SCENES: Record<string, CardSceneRenderer> = {
   ...SWORD_CARD_SCENES,
@@ -42,6 +43,14 @@ export function CardArt({
   const isSupreme = rarity === 'supreme';
   const isMythic = rarity === 'mythic' || isSupreme;
   const isRare = rarity === 'rare';
+  const paintedUrl = cardId ? PAINTED_CARD_ART[cardId] : undefined;
+  if (paintedUrl) {
+    return (
+      <div class={`card-art-painted-wrap${isSupreme ? ' is-supreme' : isMythic ? ' is-mythic' : ''}`}>
+        <img src={paintedUrl} alt="" class="card-art-painted" draggable={false} />
+      </div>
+    );
+  }
   const scene = cardId ? ALL_CARD_SCENES[cardId] : undefined;
 
   return (
