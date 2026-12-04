@@ -7172,3 +7172,43 @@ button:focus-visible {
   outline: 2px solid #ffe488 !important;
   outline-offset: 2px;
 }
+
+
+/* ===== v33.0.0 STS2 级本回合来袭总伤 / 完防 / 致死战术预警徽章 ===== */
+.sts2-threat-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sts2-threat-pill.is-safe {
+  color: #8bf7c2;
+  background: rgba(20, 74, 52, 0.72);
+  border: 1px solid rgba(116, 232, 178, 0.52);
+}
+
+.sts2-threat-pill.is-warn {
+  color: #ffe094;
+  background: rgba(94, 56, 16, 0.78);
+  border: 1px solid rgba(246, 191, 92, 0.56);
+}
+
+.sts2-threat-pill.is-lethal {
+  color: #ffd7dc;
+  background: rgba(132, 18, 32, 0.88);
+  border: 1px solid rgba(255, 112, 130, 0.82);
+  box-shadow: 0 0 10px rgba(255, 76, 98, 0.45);
+  animation: sts2LethalPulse 1.15s ease-in-out infinite;
+}
+
+@keyframes sts2LethalPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}

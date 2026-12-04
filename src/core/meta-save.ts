@@ -359,7 +359,7 @@ export function settleRunIntoMeta(
     trueVictories: synced.trueVictories + (outcome === 'true-victory' ? 1 : 0),
     maxAscensionUnlocked:
       outcome === 'victory' || outcome === 'true-victory'
-        ? Math.min(10, Math.max(synced.maxAscensionUnlocked, run.ascension + 1))
+        ? Math.min(20, Math.max(synced.maxAscensionUnlocked, run.ascension + 1))
         : synced.maxAscensionUnlocked,
     pastLifeRemnant: remnant,
     runHistory: [historyEntry, ...(synced.runHistory ?? [])].slice(0, 20),
@@ -500,7 +500,7 @@ export function parseChallengeCode(raw: string): ChallengeTarget | null {
       seed: p.seed & 0xfffffff,
       lineage: p.lineage,
       runMode: (p.runMode ?? 'standard') as RunMode,
-      ascension: Math.max(0, Math.min(10, Number(p.ascension ?? 0))),
+      ascension: Math.max(0, Math.min(20, Number(p.ascension ?? 0))),
       targetWins: Math.max(0, Number(p.targetWins ?? 0)),
       targetMaxHit: Math.max(0, Number(p.targetMaxHit ?? 0)),
       targetStage: (Math.max(1, Math.min(4, Number(p.targetStage ?? 1))) as StageNumber),

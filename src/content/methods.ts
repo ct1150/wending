@@ -189,10 +189,12 @@ export interface AscensionTierDef {
   desc: string;
 }
 
-/** 天道劫数 1~10 重显式阶梯压制词条（叠加生效） */
+export const MAX_ASCENSION_LEVEL = 20;
+
+/** 天道劫数 1~20 重显式阶梯压制词条（对标 STS A1~A20，叠加生效） */
 export const ASCENSION_TIERS: AscensionTierDef[] = [
   { level: 1, title: '一重 · 灵压初显', desc: '全敌气血 +14%，敌方攻击威能随重数提升' },
-  { level: 2, title: '二重 · 妖风骤起', desc: '全敌气血累计 +28%，敌方攻势更为凌厉' },
+  { level: 2, title: '二重 · 妖风骤起', desc: '全敌气血累计 +28%，精英与首领攻势更凌厉' },
   { level: 3, title: '三重 · 破境涩滞', desc: 'Boss 破境回血效率降低 18%（更考验续航）' },
   { level: 4, title: '四重 · 煞云压境', desc: '全敌气血累计 +56%，普通与精英攻防全面拔高' },
   { level: 5, title: '五重 · 天魔缠身', desc: '开局初始携带 15% 仙窍煞气（更易触发心魔压迫）' },
@@ -200,5 +202,15 @@ export const ASCENSION_TIERS: AscensionTierDef[] = [
   { level: 7, title: '七重 · 精英金身', desc: '精英与秘境凶煞首回合自带护体灵障（12% 最大气血）' },
   { level: 8, title: '八重 · 劫雷噬心', desc: '镇幕首领首回合额外获得 2 层杀意攻击力' },
   { level: 9, title: '九重 · 仙路绝险', desc: '全敌气血累计 +126%，非 Boss 战掉落灵石 -12%' },
-  { level: 10, title: '十重 · 混沌天威', desc: '全界天道极致压制：全敌气血 +140%，首领首回合额外自带护盾与杀意！' },
+  { level: 10, title: '十重 · 混沌天威', desc: '镇幕首领首回合额外自带 12% 护盾与 +2 杀意！' },
+  { level: 11, title: '十一重 · 丹囊受限', desc: '初始丹囊容量 -1（仅可携 2 枚丹药，致敬 STS A11）' },
+  { level: 12, title: '十二重 · 秘境重压', desc: '精英与天怒大能首回合再 +2 杀意攻击力' },
+  { level: 13, title: '十三重 · 灵脉枯竭', desc: '镇幕首领战灵石赏金 -20%' },
+  { level: 14, title: '十四重 · 道躯损蚀', desc: '开局初始气血上限额外 -6，容错更紧凑' },
+  { level: 15, title: '十五重 · 洞府涩息', desc: '洞府调息回血效率降低 15%' },
+  { level: 16, title: '十六重 · 奇货居奇', desc: '坊市与灵珍阁全商品价格再涨 12%' },
+  { level: 17, title: '十七重 · 凶妖护体', desc: '普通妖修首回合自带 8 点护盾与 +2 杀意' },
+  { level: 18, title: '十八重 · 大能绝杀', desc: '精英与天怒大能护体灵障再 +10% 且杀意 +2' },
+  { level: 19, title: '十九重 · 仙尊临凡', desc: '镇幕首领护体灵障再 +10% 且杀意 +3' },
+  { level: 20, title: '二十重 · 双尊车轮', desc: '终极天劫：每幕斩杀镇幕首领后，无缝迎战第二尊隐藏守关大能（双 Boss 车轮战）！' },
 ];

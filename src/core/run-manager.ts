@@ -262,25 +262,27 @@ export function createNewRun(params: {
   }));
 
   const shortCandleLoss = muts.includes('mut-short-candle') ? 18 : 0;
+  const asc14HpLoss = params.ascension >= 14 ? 6 : 0;
   const maxHp = Math.max(
     36,
-    lin.baseHp + (root.bonusMaxHp ?? 0) + tLvl('hp') * 4 - params.ascension * 3 - shortCandleLoss,
+    lin.baseHp + (root.bonusMaxHp ?? 0) + tLvl('hp') * 4 - params.ascension * 3 - asc14HpLoss - shortCandleLoss,
   );
   const baseQi = 3;
   const gold = 60 + tLvl('gold') * 15;
   const map = generateActMap(firstAct, rng, params.meta.pastLifeRemnant);
+  const initMaxConsumables = params.ascension >= 11 ? 2 : 3;
 
   const consumables: string[] = [];
   if (muts.includes('mut-alchemy-boom')) {
-    for (let i = 0; i < 3; i++) consumables.push(rng.pick(CONSUMABLE_LIST).id);
+    for (let i = 0; i < initMaxConsumables; i++) consumables.push(rng.pick(CONSUMABLE_LIST).id);
   } else {
     consumables.push(rng.pick(['con-heal-pill', 'con-wind-redraw', 'con-frost-talisman']));
     const pouchLv = tLvl('pouch');
-    if (pouchLv >= 1) {
+    if (pouchLv >= 1 && consumables.length < initMaxConsumables) {
       const highPool = CONSUMABLE_LIST.filter((c) => c.price >= 55);
       consumables.push((pouchLv >= 2 && highPool.length ? rng.pick(highPool) : rng.pick(CONSUMABLE_LIST)).id);
     }
-    if (pouchLv >= 3 && consumables.length < 3) {
+    if (pouchLv >= 3 && consumables.length < initMaxConsumables) {
       consumables.push(rng.pick(CONSUMABLE_LIST).id);
     }
   }
@@ -304,7 +306,7 @@ export function createNewRun(params: {
     supremeLaw: null,
     startWorld: 'mortal',
     treasureTier: 0,
-    maxConsumables: 3,
+    maxConsumables: initMaxConsumables,
     shaCorruption: params.ascension >= 5 ? 15 : 0,
     pureMode,
     talentLevels: talents,
@@ -700,7 +702,7 @@ function buildShopStock(
   const mutDiscount = run.mutators?.includes('mut-alchemy-boom') ? 0.7 : 1;
   const blackDiscount = isBlackMarket ? 0.75 : 1;
   const worldTier = run.stage >= 3 ? 1.65 : run.stage === 2 ? 1.32 : 1;
-  const ascShopTax = run.ascension >= 6 ? 1.1 : 1;
+  const ascShopTax = (run.ascension >= 6 ? 1.1 : 1) * (run.ascension >= 16 ? 1.12 : 1);
   const priceOf = (p: number) => Math.max(12, Math.round(p * mutDiscount * blackDiscount * worldTier * ascShopTax));
   const shopTalentLv = run.pureMode ? 0 : (run.talentLevels?.shop ?? 0);
   const firstRestockMult = restockCount === 0 ? (shopTalentLv >= 3 ? 0 : shopTalentLv === 2 ? 0.3 : shopTalentLv === 1 ? 0.65 : 1) : 1;
@@ -955,7 +957,14 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
   const bountyMult = nextRun.mutators?.includes('mut-bounty-fiend') ? 1.8 : 1;
   const act2GoldMult = nextRun.act === 2 ? 1.35 : 1;
   const troveMult = combat.nodeAnomaly === 'hermit-trove' ? 2 : 1;
-  const ascGoldMult = nextRun.ascension >= 9 && combat.nodeType !== 'boss' ? 0.88 : 1;
+  const ascGoldMult =
+    combat.nodeType === 'boss'
+      ? nextRun.ascension >= 13
+        ? 0.8
+        : 1
+      : nextRun.ascension >= 9
+        ? 0.88
+        : 1;
   const goldMult =
     (1 + hasRelicHook(nextRun, 'gold-magnet') / 100) *
     (nextRun.stage >= 3 ? 1.4 : nextRun.stage === 2 ? 1.2 : 1) *
@@ -1078,6 +1087,35 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
   }
 
   if (combat.nodeType === 'boss') {
+    // v33.0.0 A20 终极天劫【双尊车轮】：每幕首领伏诛后，无缝迎战同界第二尊隐藏守关大能！
+    if (
+      nextRun.ascension >= 20 &&
+      nextRun.stage <= 3 &&
+      nextRun.a20SecondBossAct !== nextRun.act
+    ) {
+      nextRun.a20SecondBossAct = nextRun.act;
+      const curWorld = getWorldByAct(nextRun.act);
+      const sameWorldBosses = Object.values(ENEMIES).filter(
+        (e) =>
+          (e.tier === 'boss' || e.tier === 'tribulation') &&
+          e.id !== combat.enemy.defId &&
+          getWorldByAct(e.act) === curWorld,
+      );
+      const secondBoss =
+        sameWorldBosses.length > 0
+          ? rng.pick(sameWorldBosses)
+          : pickEnemyForNode(nextRun.act, 'boss', () => rng.next());
+      nextRun.rngState = rng.state;
+      const secondCombatRun = initCombat(nextRun, secondBoss, 'boss', { nodeRow: 99 });
+      if (secondCombatRun.combat) {
+        secondCombatRun.combat.combatLog.unshift(
+          `⛈【二十重·双尊车轮】幕主虽已伏诛，天劫未歇！第二尊守关大能「${secondBoss.name}」踏裂虚空降临！`,
+        );
+      }
+      saveActiveRun(secondCombatRun);
+      return secondCombatRun;
+    }
+
     reward.isBossReward = true;
     const isHeaven =
       nextRun.hp >= nextRun.maxHp * 0.5 ||
@@ -1429,7 +1467,8 @@ export function abodeBrewElixir(run: RunState, mode: 'steady' | 'bold'): { nextR
 
   if (mode === 'steady') {
     const abodeBonusPct = nextRun.pureMode ? 0 : (nextRun.talentLevels?.abode ?? 0) * 0.05;
-    const heal = Math.round(nextRun.maxHp * (0.35 + abodeBonusPct)) + act1Bonus;
+    const asc15Mult = nextRun.ascension >= 15 ? 0.85 : 1;
+    const heal = Math.max(6, Math.round((nextRun.maxHp * (0.35 + abodeBonusPct) + act1Bonus) * asc15Mult));
     nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + heal);
     const maxPouch = nextRun.maxConsumables ?? 3;
     if (nextRun.consumables.length < maxPouch) {

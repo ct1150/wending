@@ -494,7 +494,7 @@ describe('三幕飞升、掌天秘钥与隐藏第四幕斩时间道祖结局', (
     const { previewCardDamage } = await import('../src/core/combat-engine');
     const { ASCENSION_TIERS } = await import('../src/content/methods');
 
-    expect(ASCENSION_TIERS.length).toBe(10);
+    expect(ASCENSION_TIERS.length).toBe(20);
 
     let meta = defaultMetaSave();
     meta.karmaPoints = 300;
@@ -746,5 +746,45 @@ describe('三幕飞升、掌天秘钥与隐藏第四幕斩时间道祖结局', (
     expect(enteredShop.shop?.cards.filter((c) => c.onSale).length).toBe(1);
     const saleCard = enteredShop.shop!.cards.find((c) => c.onSale)!;
     expect(saleCard.price).toBeLessThan(saleCard.origPrice!);
+  });
+
+  it('v33.0.0 完整二十阶天道劫难（A11 丹囊 -1、A14 气血 -6、A20 双尊车轮战）', async () => {
+    const { ASCENSION_TIERS, MAX_ASCENSION_LEVEL } = await import('../src/content/methods');
+    const { initCombat } = await import('../src/core/combat-engine');
+    const { ENEMIES } = await import('../src/content/enemies');
+    const { resolveCombatVictory } = await import('../src/core/run-manager');
+
+    expect(MAX_ASCENSION_LEVEL).toBe(20);
+    expect(ASCENSION_TIERS.length).toBe(20);
+
+    const meta = defaultMetaSave();
+    const runA0 = createNewRun({ name: '常劫', lineage: 'sword', rootId: 'root-heaven-sword', seed: 3301, ascension: 0, meta, skipBlessing: true });
+    const runA11 = createNewRun({ name: '十一重', lineage: 'sword', rootId: 'root-heaven-sword', seed: 3301, ascension: 11, meta, skipBlessing: true });
+    const runA20 = createNewRun({ name: '二十重', lineage: 'sword', rootId: 'root-heaven-sword', seed: 3301, ascension: 20, meta, skipBlessing: true });
+
+    // A11: 丹囊上限缩减为 2
+    expect(runA0.maxConsumables).toBe(3);
+    expect(runA11.maxConsumables).toBe(2);
+    expect(runA20.maxConsumables).toBe(2);
+    // A14+: 气血更低
+    expect(runA20.maxHp).toBeLessThan(runA11.maxHp);
+
+    // A20 双尊车轮战：首次击败幕主首领后，直接无缝进入第二尊同界守关大能战斗；击败第二尊后才正常进入突破奖励
+    const boss1 = ENEMIES['e1-boss-tribulation'];
+    const c1 = initCombat(runA20, boss1, 'boss', { nodeRow: 9 });
+    c1.combat!.enemy.hp = 0;
+    c1.combat!.outcome = 'victory';
+    const afterFirstBoss = resolveCombatVictory(c1, []);
+    expect(afterFirstBoss.phase).toBe('combat');
+    expect(afterFirstBoss.a20SecondBossAct).toBe(runA20.act);
+    expect(afterFirstBoss.combat?.nodeType).toBe('boss');
+    expect(afterFirstBoss.combat?.enemy.defId).not.toBe(boss1.id);
+
+    // 击败第二尊首领后正常结算突破奖励
+    afterFirstBoss.combat!.enemy.hp = 0;
+    afterFirstBoss.combat!.outcome = 'victory';
+    const afterSecondBoss = resolveCombatVictory(afterFirstBoss, []);
+    expect(afterSecondBoss.phase).toBe('breakthrough');
+    expect(afterSecondBoss.reward?.isBossReward).toBe(true);
   });
 });

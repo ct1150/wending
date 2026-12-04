@@ -814,15 +814,22 @@ export function initCombat(
       block:
         traitInitialShield +
         ascInitialShield +
+        (run.ascension >= 17 && nodeType === 'battle' ? 8 : 0) +
         (run.ascension >= 7 && (nodeType === 'elite' || nodeType === 'fury-elite') ? Math.round(maxHp * 0.12) : 0) +
-        (run.ascension >= 10 && nodeType === 'boss' ? Math.round(maxHp * 0.12) : 0),
+        (run.ascension >= 18 && (nodeType === 'elite' || nodeType === 'fury-elite') ? Math.round(maxHp * 0.1) : 0) +
+        (run.ascension >= 10 && nodeType === 'boss' ? Math.round(maxHp * 0.12) : 0) +
+        (run.ascension >= 19 && nodeType === 'boss' ? Math.round(maxHp * 0.1) : 0),
       poison: hasRelicHook(run, 'start-poison'),
       vulnerable: hatchedTihun ? 2 : 0,
       weak: hatchedTihun ? 2 : 0,
       strength:
         Math.ceil(run.ascension * 0.8 * worldMult) +
+        (run.ascension >= 17 && nodeType === 'battle' ? 2 : 0) +
+        (run.ascension >= 12 && (nodeType === 'elite' || nodeType === 'fury-elite') ? 2 : 0) +
+        (run.ascension >= 18 && (nodeType === 'elite' || nodeType === 'fury-elite') ? 2 : 0) +
         (run.ascension >= 8 && nodeType === 'boss' ? 2 : 0) +
         (run.ascension >= 10 && nodeType === 'boss' ? 2 : 0) +
+        (run.ascension >= 19 && nodeType === 'boss' ? 3 : 0) +
         (glassSword ? 2 : 0) +
         (anomaly === 'ancient-fiend' ? 3 : 0) +
         (muts.includes('mut-bounty-fiend') && enemyDef.tier !== 'normal' ? 2 : 0) +

@@ -743,6 +743,8 @@ export interface RunState {
   supremeLaw?: SupremeLawId | null;
   startWorld?: WorldId;
   treasureTier?: number;
+  /** v33.0.0 A20 双 Boss 车轮战：记录当前幕是否已触发过第二尊首领 */
+  a20SecondBossAct?: number;
   maxConsumables?: number;
   shaCorruption?: number;
   rootId: string;

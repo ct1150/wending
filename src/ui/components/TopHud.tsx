@@ -9,7 +9,7 @@ import {
   TRUE_SPIRITS,
   WORLD_INFO,
 } from '../../content/lineages';
-import { SECONDARY_METHODS } from '../../content/methods';
+import { ASCENSION_TIERS, SECONDARY_METHODS } from '../../content/methods';
 import { ENCHANTS, RELICS } from '../../content/treasures';
 import { HEAVEN_KEY_LABELS } from '../../core/run-manager';
 import type { HeavenKeyId, RunState } from '../../core/types';
@@ -172,6 +172,24 @@ export function TopHud({
             ❤ {run.hp}/{run.maxHp}
           </button>
           <span class="hud-pill">💎 {run.gold}</span>
+
+          {run.ascension > 0 && (
+            <button
+              type="button"
+              class={`hud-pill hud-pill-btn${run.ascension >= 15 ? ' danger' : ' gold'}`}
+              title={`天道劫数 第 ${run.ascension} 重（点击查看已激活词条）`}
+              onClick={() => {
+                sfx.click();
+                const activeTiers = ASCENSION_TIERS.filter((t) => t.level <= run.ascension);
+                setHudTip({
+                  title: `⛈ 天道劫数 · 第 ${run.ascension} 重${run.ascension >= 20 ? '（终极双尊车轮）' : ''}`,
+                  body: activeTiers.map((t) => `【${t.title}】${t.desc}`).join(' ｜ '),
+                });
+              }}
+            >
+              ⛈劫{run.ascension}
+            </button>
+          )}
 
           {/* 掌天三秘钥进度徽章 */}
           <button

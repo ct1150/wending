@@ -418,6 +418,13 @@ export function BattleArena({
       )
     : 0;
 
+  // v33.0.0 STS2 级本回合总来袭伤害与护盾/致死实时预判
+  const totalIncomingDmg =
+    (enemy.hp > 0 && intentDamage > 0 ? intentDamage * (intent?.hits ?? 1) : 0) +
+    (combat.minion && combat.minion.hp > 0 ? combat.minion.damage : 0) +
+    (combat.minion2 && combat.minion2.hp > 0 ? combat.minion2.damage : 0);
+  const netIncomingDmg = Math.max(0, totalIncomingDmg - combat.block);
+
   const arenaRef = useRef<HTMLElement | null>(null);
   const triggerVfx = (kind: ActiveVfx['kind'], side?: 'player' | 'enemy') => {
     const id = ++vfxIdRef.current;
@@ -1283,7 +1290,20 @@ export function BattleArena({
           <div class="fighter-plate">
             <div class="fighter-name">
               <strong>{run.name}</strong>
-              <small>{lineage.sect}</small>
+              {totalIncomingDmg > 0 && combat.outcome === 'ongoing' ? (
+                <span
+                  class={`sts2-threat-pill ${netIncomingDmg === 0 ? 'is-safe' : netIncomingDmg >= run.hp ? 'is-lethal' : 'is-warn'}`}
+                  title={`本回合敌方合计攻势 ${totalIncomingDmg}，当前护盾 ${combat.block}，预计穿盾净伤 ${netIncomingDmg}`}
+                >
+                  {netIncomingDmg === 0
+                    ? '🛡完防'
+                    : netIncomingDmg >= run.hp
+                      ? `☠致死-${netIncomingDmg}`
+                      : `⚠净伤-${netIncomingDmg}`}
+                </span>
+              ) : (
+                <small>{lineage.sect}</small>
+              )}
             </div>
             <div
               class={`bar-track sts2-embed-bar${combat.block > 0 ? ' has-shield-bar' : ''}`}
