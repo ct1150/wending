@@ -262,10 +262,12 @@ export function createNewRun(params: {
   }));
 
   const shortCandleLoss = muts.includes('mut-short-candle') ? 18 : 0;
+  const fastDrawHpLoss = muts.includes('mut-fast-draw') ? 10 : 0;
+  const hoarderHpGain = muts.includes('mut-hoarder') ? 16 : 0;
   const asc14HpLoss = params.ascension >= 14 ? 6 : 0;
   const maxHp = Math.max(
     36,
-    lin.baseHp + (root.bonusMaxHp ?? 0) + tLvl('hp') * 4 - params.ascension * 3 - asc14HpLoss - shortCandleLoss,
+    lin.baseHp + (root.bonusMaxHp ?? 0) + tLvl('hp') * 4 - params.ascension * 3 - asc14HpLoss - shortCandleLoss - fastDrawHpLoss + hoarderHpGain,
   );
   const baseQi = 3;
   const gold = 60 + tLvl('gold') * 15;
@@ -422,6 +424,21 @@ export function createNewRun(params: {
   if (muts.includes('mut-pioneer-keys')) {
     run.daoTokens += 1;
     grantHeavenKey(run, rng.pick<HeavenKeyId>(['crimson', 'verdant', 'golden']));
+  }
+  if (muts.includes('mut-rich-start')) {
+    run.gold += 220;
+    const pool = getUnlockedRelicList(params.meta.achievements, firstAct).filter((r) => !run.relics.includes(r.id));
+    for (const r of rng.shuffle(pool).slice(0, 2)) grantRelicWithPickupEffect(run, r.id);
+  }
+  if (muts.includes('mut-dual-cultivation') && !run.secondaryMethod) {
+    const candidates = SECONDARY_METHOD_LIST.filter((m) => m.unlockLineage !== run.lineage);
+    if (candidates.length > 0) run.secondaryMethod = rng.pick(candidates).id;
+  }
+  if (muts.includes('mut-cursed-wealth')) {
+    for (let i = 0; i < 2; i++) {
+      run.uidCounter += 1;
+      run.deck.push({ uid: `mut-curse-${run.uidCounter}`, defId: 'curse-whisper', upgraded: false });
+    }
   }
 
   run.rngState = rng.state;
@@ -954,7 +971,9 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
     nextRun.hp = Math.min(nextRun.maxHp, nextRun.hp + 9);
   }
 
-  const bountyMult = nextRun.mutators?.includes('mut-bounty-fiend') ? 1.8 : 1;
+  const bountyMult =
+    (nextRun.mutators?.includes('mut-bounty-fiend') ? 1.8 : 1) *
+    (nextRun.mutators?.includes('mut-cursed-wealth') ? 1.4 : 1);
   const act2GoldMult = nextRun.act === 2 ? 1.35 : 1;
   const troveMult = combat.nodeAnomaly === 'hermit-trove' ? 2 : 1;
   const ascGoldMult =
@@ -1257,8 +1276,11 @@ export function resolveCombatVictory(run: RunState, achievements: string[] = [])
 export function claimRewardCard(run: RunState, cardDefId: string): RunState {
   if (!run.reward || run.reward.pickedCard) return run;
   const nextRun: RunState = structuredClone(run);
-  nextRun.uidCounter += 1;
-  nextRun.deck.push({ uid: `c-${nextRun.uidCounter}`, defId: cardDefId, upgraded: nextRun.stage >= 3 });
+  const copies = nextRun.mutators?.includes('mut-hoarder') ? 2 : 1;
+  for (let i = 0; i < copies; i++) {
+    nextRun.uidCounter += 1;
+    nextRun.deck.push({ uid: `c-${nextRun.uidCounter}`, defId: cardDefId, upgraded: nextRun.stage >= 3 });
+  }
   nextRun.reward!.pickedCard = true;
   saveActiveRun(nextRun);
   return nextRun;

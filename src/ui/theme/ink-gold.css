@@ -7212,3 +7212,64 @@ button:focus-visible {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.06); }
 }
+
+
+/* ===== v34.0.0 全息出牌战术预览（完防翻转 / 灵印共鸣 / 剩余真元）与自定义试炼码 ===== */
+.sts2-threat-pill.is-preview-flip {
+  box-shadow: 0 0 12px rgba(116, 242, 196, 0.55);
+  border-color: #9ff7d4;
+  transform: scale(1.04);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.sts2-orb-arc {
+  position: relative;
+}
+
+.sts2-orb-arc.is-resonance-ready {
+  filter: drop-shadow(0 0 8px rgba(255, 224, 128, 0.72));
+}
+
+.sts2-seal-preview-tag {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(24, 18, 8, 0.92);
+  border: 1px solid rgba(255, 222, 128, 0.78);
+  color: #ffea9c;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+
+.sts2-qi-preview {
+  color: #9ff7ec;
+  text-shadow: 0 0 8px rgba(122, 240, 224, 0.65);
+}
+
+.custom-code-bar {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(223, 196, 149, 0.22);
+}
+
+.custom-code-input {
+  flex: 1 1 180px;
+  min-width: 160px;
+  background: var(--bg-deep);
+  border: 1px solid var(--line-bright);
+  color: #ffe89c;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-family: inherit;
+}

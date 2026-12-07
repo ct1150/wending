@@ -787,4 +787,63 @@ describe('三幕飞升、掌天秘钥与隐藏第四幕斩时间道祖结局', (
     expect(afterSecondBoss.phase).toBe('breakthrough');
     expect(afterSecondBoss.reward?.isBossReward).toBe(true);
   });
+
+  it('v34.0.0 自定义试炼 15 词条 + WD34 分享码 + 护盾预演 + 195 卡池全覆盖', async () => {
+    const { DAILY_MUTATORS, encodeCustomRunCode, decodeCustomRunCode } = await import('../src/content/methods');
+    const { CARDS } = await import('../src/content/cards');
+    const { initCombat, previewCardBlock } = await import('../src/core/combat-engine');
+    const { ENEMIES } = await import('../src/content/enemies');
+    const { claimRewardCard } = await import('../src/core/run-manager');
+
+    expect(DAILY_MUTATORS.length).toBe(15);
+    expect(Object.keys(CARDS).length).toBeGreaterThanOrEqual(195);
+
+    const chosen = ['mut-four-seals', 'mut-rich-start', 'mut-dual-cultivation', 'mut-hoarder'];
+    const code = encodeCustomRunCode(34099, chosen);
+    expect(code.startsWith('WD34-')).toBe(true);
+    const decoded = decodeCustomRunCode(code);
+    expect(decoded).not.toBeNull();
+    expect(decoded!.seed).toBe(34099);
+    expect(decoded!.mutators).toEqual(chosen);
+
+    const meta = defaultMetaSave();
+    const customRun = createNewRun({
+      name: '试炼者',
+      lineage: 'sword',
+      rootId: 'root-heaven-sword',
+      seed: 34099,
+      ascension: 0,
+      meta,
+      runMode: 'wild',
+      mutators: chosen,
+      skipBlessing: true,
+    });
+    expect(customRun.gold).toBeGreaterThanOrEqual(280);
+    expect(customRun.relics.length).toBeGreaterThanOrEqual(2);
+    expect(customRun.secondaryMethod).not.toBeNull();
+
+    // 进战验证四象灵台（4 格灵印槽）+ previewCardBlock
+    const inBattle = initCombat(customRun, ENEMIES['e1-wolf'], 'battle', { nodeRow: 0 });
+    expect(inBattle.combat!.maxSealSlots).toBe(4);
+    const wardCard = { uid: 'test-ward', defId: 'sw-ward', upgraded: false };
+    expect(previewCardBlock(inBattle, wardCard)).toBeGreaterThanOrEqual(5);
+
+    // 验证藏经巨富（选牌获得 2 张副本）
+    const deckBefore = customRun.deck.length;
+    const withReward = {
+      ...customRun,
+      reward: {
+        gold: 20,
+        cardChoices: [CARDS['sw-echo-edge']],
+        pickedCard: false,
+        pickedRelic: false,
+        pickedTreasure: false,
+        pickedMaterial: false,
+        pickedConsumable: false,
+        isBossReward: false,
+      },
+    };
+    const afterPick = claimRewardCard(withReward, 'sw-echo-edge');
+    expect(afterPick.deck.length).toBe(deckBefore + 2);
+  });
 });

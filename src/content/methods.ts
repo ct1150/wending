@@ -173,7 +173,54 @@ export const DAILY_MUTATORS: DailyMutatorDef[] = [
     name: '掌天先驱',
     description: '开局自带 1 枚【掌天道果】与随机 1 枚【掌天秘钥】，但第 1 幕关底强敌提前进入狂化！',
   },
+  // v34.0.0 自定义天道试炼扩展词条（共 15 项可自由组合）
+  {
+    id: 'mut-four-seals',
+    name: '四象灵台',
+    description: '每场战斗初始灵印槽上限 +1（4 格灵台，轻松连环相生共鸣）！',
+  },
+  {
+    id: 'mut-rich-start',
+    name: '万宝世家',
+    description: '开局灵石 +220 且额外获赠 2 件随机传世古宝，开局即豪门！',
+  },
+  {
+    id: 'mut-fast-draw',
+    name: '神念如电',
+    description: '每回合固定额外多抽 1 张神通牌，但初始最大气血减少 10 点。',
+  },
+  {
+    id: 'mut-dual-cultivation',
+    name: '天生双修',
+    description: '开局直接随机觉醒 1 门异派辅修心法，第 1 幕即享双道统牌池！',
+  },
+  {
+    id: 'mut-hoarder',
+    name: '藏经巨富',
+    description: '每次选牌战利品时额外获赠 1 张同名副本，且初始最大气血 +16。',
+  },
+  {
+    id: 'mut-cursed-wealth',
+    name: '劫富心魔',
+    description: '开局牌库混入 2 张【心魔低语】，但所有战斗灵石收益提高 40%！',
+  },
 ];
+
+/** v34.0.0 自定义试炼编码/解码：将种子 + 勾选词条打包为短分享码 WD34-... */
+export function encodeCustomRunCode(seed: number, mutators: string[]): string {
+  const mask = DAILY_MUTATORS.reduce((acc, m, idx) => (mutators.includes(m.id) ? acc | (1 << idx) : acc), 0);
+  return `WD34-${(seed >>> 0).toString(36).toUpperCase()}-${mask.toString(36).toUpperCase()}`;
+}
+
+export function decodeCustomRunCode(code: string): { seed: number; mutators: string[] } | null {
+  const m = code.trim().toUpperCase().match(/^WD34-([0-9A-Z]+)-([0-9A-Z]+)$/);
+  if (!m) return null;
+  const seed = parseInt(m[1], 36);
+  const mask = parseInt(m[2], 36);
+  if (!Number.isFinite(seed) || !Number.isFinite(mask)) return null;
+  const mutators = DAILY_MUTATORS.filter((_, idx) => (mask & (1 << idx)) !== 0).map((d) => d.id);
+  return { seed, mutators };
+}
 
 export function getTodayDateKey(): string {
   const now = new Date();

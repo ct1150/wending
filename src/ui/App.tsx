@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
 import { ACT_TITLES, getRootById, getWorldByAct, LINEAGE_LIST, REALM_NAMES } from '../content/lineages';
-import { ACHIEVEMENTS, ASCENSION_TIERS, DAILY_MUTATORS } from '../content/methods';
+import {
+  ACHIEVEMENTS,
+  ASCENSION_TIERS,
+  DAILY_MUTATORS,
+  decodeCustomRunCode,
+  encodeCustomRunCode,
+} from '../content/methods';
 import { activateTreasure, endPlayerTurn, playCardOnTarget, resolveCombatChoice, rewindCombatTurn, switchCombatTarget, useConsumable } from '../core/combat-engine';
 import {
   buyMetaTalent,
@@ -148,6 +154,8 @@ export function App() {
   const [pureMode, setPureMode] = useState(false);
   const [seedInput, setSeedInput] = useState('');
   const [challengeInput, setChallengeInput] = useState('');
+  const [customCodeInput, setCustomCodeInput] = useState('');
+  const [customCodeCopied, setCustomCodeCopied] = useState(false);
   const [activeChallenge, setActiveChallenge] = useState<ChallengeTarget | null>(null);
   const [settledKarma, setSettledKarma] = useState<number | null>(null);
   const [newAchievements, setNewAchievements] = useState<string[]>([]);
@@ -503,7 +511,7 @@ export function App() {
               <aside class="sts2-title-chronicle">
                 <div class="sts2-chron-head">
                   <span>仙途纪要</span>
-                  <span class="sts2-ver-pill">v33.0.0</span>
+                  <span class="sts2-ver-pill">v34.0.0</span>
                 </div>
                 <div class="sts2-chron-grid">
                   <div><small>历世</small><strong>{meta.totalLives} 世</strong></div>
@@ -608,12 +616,71 @@ export function App() {
                     );
                   })}
                   <div style={{ width: '100%', fontSize: '12px', color: 'var(--muted)' }}>
-                    已择 {selectedMutators.length} 道异变：
+                    已择 {selectedMutators.length}/{DAILY_MUTATORS.length} 道异变：
                     {selectedMutators.length === 0
                       ? '（未选择时将随机降下 2 道异变）'
                       : DAILY_MUTATORS.filter((m) => selectedMutators.includes(m.id))
                           .map((m) => `${m.name}——${m.description}`)
                           .join('；')}
+                  </div>
+                  <div class="custom-code-bar">
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      onClick={() => {
+                        sfx.click();
+                        const pool = [...DAILY_MUTATORS].sort(() => Math.random() - 0.5).slice(0, 3);
+                        setSelectedMutators(pool.map((m) => m.id));
+                      }}
+                    >
+                      🎲 随机3道
+                    </button>
+                    {selectedMutators.length > 0 && (
+                      <button
+                        type="button"
+                        class="btn btn-sm"
+                        onClick={() => {
+                          sfx.click();
+                          setSelectedMutators([]);
+                        }}
+                      >
+                        ✕ 清空
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      onClick={() => {
+                        sfx.resonance();
+                        const code = encodeCustomRunCode(seed, pickWildMutators());
+                        try {
+                          navigator.clipboard?.writeText(code);
+                        } catch {}
+                        setCustomCodeInput(code);
+                        setCustomCodeCopied(true);
+                        setTimeout(() => setCustomCodeCopied(false), 1800);
+                      }}
+                    >
+                      {customCodeCopied ? '✓ 已复制试炼码' : '📋 复制 WD34 试炼码'}
+                    </button>
+                    <input
+                      type="text"
+                      value={customCodeInput}
+                      placeholder="粘贴 WD34-... 导入词条与种子"
+                      onInput={(e) => {
+                        const val = (e.target as HTMLInputElement).value;
+                        setCustomCodeInput(val);
+                        const parsed = decodeCustomRunCode(val);
+                        if (parsed) {
+                          sfx.breakthrough();
+                          setSeed(parsed.seed);
+                          setSeedInput(String(parsed.seed));
+                          setRootId(rollRandomRoot(parsed.seed));
+                          setSelectedMutators(parsed.mutators);
+                        }
+                      }}
+                      class="custom-code-input"
+                    />
                   </div>
                 </div>
               )}

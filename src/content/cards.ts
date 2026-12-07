@@ -1229,6 +1229,198 @@ export const CARDS: Record<string, CardDef> = {
     upgradeEffect: { damage: 19, block: 16, scry: 4, draw: 1 },
   },
 
+  // ==================== v34.0.0 五大道统构筑纵深扩充（+25 张，总卡池 195 张） ====================
+  // --- 剑道：连击/预见/零费飞剑纵深 ---
+  'sw-echo-edge': {
+    id: 'sw-echo-edge', name: '回响剑轮', lineage: 'sword', type: 'attack', rarity: 'common', element: 'metal', cost: 1,
+    description: '造成 7 点伤害；本回合每已出 1 张牌，伤害额外 +3！',
+    effect: { damage: 7, damagePerCardPlayed: 3 },
+    upgradeName: '回响剑轮+', upgradeDescription: '造成 10 点伤害；本回合每已出 1 张牌，伤害额外 +4！',
+    upgradeEffect: { damage: 10, damagePerCardPlayed: 4 },
+  },
+  'sw-void-sheath': {
+    id: 'sw-void-sheath', name: '归鞘蓄势', lineage: 'sword', type: 'defense', rarity: 'common', element: 'water', cost: 1,
+    retain: true,
+    description: '保留。获得 9 点护体罡气与 2 层【剑意】，【预见 2】。',
+    effect: { block: 9, swordIntent: 2, scry: 2 },
+    upgradeName: '归鞘蓄势+', upgradeDescription: '保留。获得 13 点护体罡气与 3 层【剑意】，【预见 3】。',
+    upgradeEffect: { block: 13, swordIntent: 3, scry: 3 },
+  },
+  'sw-gale-draw': {
+    id: 'sw-gale-draw', name: '御风拔剑', lineage: 'sword', type: 'skill', rarity: 'rare', element: 'metal', cost: 0,
+    description: '0 费：抽 2 张牌，获得 1 层【剑意】与 5 点护体罡气！',
+    effect: { draw: 2, swordIntent: 1, block: 5 },
+    upgradeName: '御风拔剑+', upgradeDescription: '0 费：抽 3 张牌，获得 2 层【剑意】与 8 点护体罡气！',
+    upgradeEffect: { draw: 3, swordIntent: 2, block: 8 },
+  },
+  'sw-mirror-swords': {
+    id: 'sw-mirror-swords', name: '剑影分身', lineage: 'sword', type: 'skill', rarity: 'rare', element: 'water', cost: 1,
+    exhaust: true,
+    description: '消耗。自选复制 1 张手牌入场，并获得 2 层【剑意】与 1 点真元！',
+    effect: { copyHandPick: 1, swordIntent: 2, gainQi: 1 },
+    upgradeName: '剑影分身+', upgradeDescription: '消耗。自选复制 1 张手牌入场，并获得 3 层【剑意】与 1 点真元！',
+    upgradeEffect: { copyHandPick: 1, swordIntent: 3, gainQi: 1 },
+  },
+  'sw-heaven-splitter': {
+    id: 'sw-heaven-splitter', name: '一剑开天门', lineage: 'sword', type: 'attack', rarity: 'mythic', element: 'thunder', cost: 2,
+    description: '全体穿透 18 点伤害；每层【剑意】额外追加 3 点全体伤害！',
+    effect: { aoe: true, pierce: true, damage: 18, damagePerSwordIntent: 3 },
+    upgradeName: '一剑开天门+', upgradeDescription: '全体穿透 24 点伤害；每层【剑意】额外追加 4 点全体伤害！',
+    upgradeEffect: { aoe: true, pierce: true, damage: 24, damagePerSwordIntent: 4 },
+  },
+
+  // --- 魔道：焚牌收益/血契爆发/煞气纵深 ---
+  'dm-ash-harvest': {
+    id: 'dm-ash-harvest', name: '灰烬收割', lineage: 'demon', type: 'attack', rarity: 'common', element: 'fire', cost: 1,
+    description: '造成 10 点伤害，自选焚毁 1 张手牌换取 1 点真元与 1 张抽牌！',
+    effect: { damage: 10, exhaustHandPick: { gainQi: 1, draw: 1 } },
+    upgradeName: '灰烬收割+', upgradeDescription: '造成 15 点伤害，自选焚毁 1 张手牌换取 1 点真元与 2 张抽牌！',
+    upgradeEffect: { damage: 15, exhaustHandPick: { gainQi: 1, draw: 2 } },
+  },
+  'dm-crimson-pact': {
+    id: 'dm-crimson-pact', name: '赤血魔契', lineage: 'demon', type: 'forbidden', rarity: 'common', element: 'fire', cost: 0,
+    description: '0 费：自损 4 点气血，获得 2 点真元与抽 2 张牌！',
+    effect: { selfHpCost: 4, gainQi: 2, draw: 2 },
+    upgradeName: '赤血魔契+', upgradeDescription: '0 费：自损 3 点气血，获得 2 点真元与抽 3 张牌！',
+    upgradeEffect: { selfHpCost: 3, gainQi: 2, draw: 3 },
+  },
+  'dm-abyss-mirror': {
+    id: 'dm-abyss-mirror', name: '玄阴血障', lineage: 'demon', type: 'defense', rarity: 'rare', element: 'water', cost: 1,
+    description: '获得 12 点护体罡气；自选焚毁 1 张手牌再获 10 点护体罡气！',
+    effect: { block: 12, exhaustHandPick: { block: 10 } },
+    upgradeName: '玄阴血障+', upgradeDescription: '获得 16 点护体罡气；自选焚毁 1 张手牌再获 14 点护体罡气！',
+    upgradeEffect: { block: 16, exhaustHandPick: { block: 14 } },
+  },
+  'dm-soul-furnace': {
+    id: 'dm-soul-furnace', name: '炼魂魔阵', lineage: 'demon', type: 'array', rarity: 'rare', element: 'fire', cost: 2,
+    description: '布下炼魂魔阵（每回合末轰出 13 点伤害并抽取 1 层压制威能）并施加 2 层【破绽】。',
+    effect: { vulnerable: 2, arrayPower: { id: 'arr-soul-furnace', name: '炼魂魔阵', damagePerTurn: 13 } },
+    upgradeName: '炼魂魔阵+', upgradeDescription: '每回合末轰出 19 点伤害，并施加 3 层【破绽】！',
+    upgradeEffect: { vulnerable: 3, arrayPower: { id: 'arr-soul-furnace', name: '炼魂魔阵+', damagePerTurn: 19 } },
+  },
+  'dm-demon-eclipse': {
+    id: 'dm-demon-eclipse', name: '魔日蚀天', lineage: 'demon', type: 'forbidden', rarity: 'mythic', element: 'thunder', cost: 2,
+    description: '自损 6 点气血，全体穿透 32 点伤害，并施加 3 层【破绽】与【虚弱】！',
+    effect: { selfHpCost: 6, aoe: true, pierce: true, damage: 32, vulnerable: 3, weak: 3 },
+    upgradeName: '魔日蚀天+', upgradeDescription: '自损 5 点气血，全体穿透 44 点伤害，并施加 4 层【破绽】与【虚弱】！',
+    upgradeEffect: { selfHpCost: 5, aoe: true, pierce: true, damage: 44, vulnerable: 4, weak: 4 },
+  },
+
+  // --- 丹道：剧毒扩散/以丹养盾/淬毒爆发纵深 ---
+  'al-plague-bloom': {
+    id: 'al-plague-bloom', name: '万蛊花开', lineage: 'alchemy', type: 'skill', rarity: 'common', element: 'wood', cost: 1,
+    description: '全体施加 6 层【丹毒】，并令敌方【虚弱】2 回合！',
+    effect: { aoe: true, poison: 6, weak: 2 },
+    upgradeName: '万蛊花开+', upgradeDescription: '全体施加 9 层【丹毒】，并令敌方【虚弱】3 回合！',
+    upgradeEffect: { aoe: true, poison: 9, weak: 3 },
+  },
+  'al-jade-vessel': {
+    id: 'al-jade-vessel', name: '青玉丹瓶', lineage: 'alchemy', type: 'defense', rarity: 'common', element: 'water', cost: 1,
+    description: '获得 10 点护体罡气、施加 4 层【丹毒】，并抽 1 张牌。',
+    effect: { block: 10, poison: 4, draw: 1 },
+    upgradeName: '青玉丹瓶+', upgradeDescription: '获得 14 点护体罡气、施加 6 层【丹毒】，并抽 1 张牌。',
+    upgradeEffect: { block: 14, poison: 6, draw: 1 },
+  },
+  'al-cauldron-burst': {
+    id: 'al-cauldron-burst', name: '炸炉引毒', lineage: 'alchemy', type: 'attack', rarity: 'rare', element: 'fire', cost: 1,
+    description: '造成 9 点伤害，立即引爆 1 次敌方当前【丹毒】，并附加 4 层【丹毒】！',
+    effect: { damage: 9, poison: 4, detonatePoison: 1 },
+    upgradeName: '炸炉引毒+', upgradeDescription: '造成 13 点伤害，立即引爆 1 次敌方当前【丹毒】，并附加 7 层【丹毒】！',
+    upgradeEffect: { damage: 13, poison: 7, detonatePoison: 1 },
+  },
+  'al-spirit-mist': {
+    id: 'al-spirit-mist', name: '九转灵雾', lineage: 'alchemy', type: 'skill', rarity: 'rare', element: 'wood', cost: 1,
+    retain: true,
+    description: '保留。获得 11 点护体罡气，恢复 6 点气血，并【预见 2】抽 1 牌。',
+    effect: { block: 11, heal: 6, scry: 2, draw: 1 },
+    upgradeName: '九转灵雾+', upgradeDescription: '保留。获得 15 点护体罡气，恢复 10 点气血，并【预见 3】抽 1 牌。',
+    upgradeEffect: { block: 15, heal: 10, scry: 3, draw: 1 },
+  },
+  'al-immortal-draught': {
+    id: 'al-immortal-draught', name: '太乙化毒神液', lineage: 'alchemy', type: 'skill', rarity: 'mythic', element: 'wood', cost: 2,
+    exhaust: true,
+    description: '消耗。敌方【丹毒】直接翻倍并立刻引爆 1 次，同时回复 12 点气血！',
+    effect: { multiplyPoison: 2, detonatePoison: 1, heal: 12 },
+    upgradeName: '太乙化毒神液+', upgradeDescription: '消耗。敌方【丹毒】翻倍并立刻引爆 1 次，回复 18 点气血并抽 2 牌！',
+    upgradeEffect: { multiplyPoison: 2, detonatePoison: 1, heal: 18, draw: 2 },
+  },
+
+  // --- 阵道：保留阵眼/盾击转伤/叠甲反震纵深 ---
+  'ar-bastion-echo': {
+    id: 'ar-bastion-echo', name: '重城叠障', lineage: 'array', type: 'defense', rarity: 'common', element: 'earth', cost: 1,
+    description: '获得 11 点护体罡气，抽 1 牌并使本回合保留护盾！',
+    effect: { block: 11, draw: 1, retainBlock: true },
+    upgradeName: '重城叠障+', upgradeDescription: '获得 15 点护体罡气，抽 1 牌并使本回合保留护盾！',
+    upgradeEffect: { block: 15, draw: 1, retainBlock: true },
+  },
+  'ar-mirror-formation': {
+    id: 'ar-mirror-formation', name: '玄镜反震阵', lineage: 'array', type: 'defense', rarity: 'common', element: 'metal', cost: 1,
+    description: '获得 9 点护体罡气与 6 层【反震金身】，本回合保留护盾。',
+    effect: { block: 9, counterAura: 6, retainBlock: true },
+    upgradeName: '玄镜反震阵+', upgradeDescription: '获得 13 点护体罡气与 9 层【反震金身】，本回合保留护盾。',
+    upgradeEffect: { block: 13, counterAura: 9, retainBlock: true },
+  },
+  'ar-thunder-trap': {
+    id: 'ar-thunder-trap', name: '九霄陷雷阵', lineage: 'array', type: 'array', rarity: 'rare', element: 'thunder', cost: 2,
+    description: '布下九霄陷雷阵（每回合末轰出 11 点伤害并凝结 9 点护体罡气）。',
+    effect: { arrayPower: { id: 'arr-thunder-trap', name: '九霄陷雷阵', damagePerTurn: 11, blockPerTurn: 9 } },
+    upgradeName: '九霄陷雷阵+', upgradeDescription: '每回合末轰出 16 点伤害并凝结 13 点护体罡气！',
+    upgradeEffect: { arrayPower: { id: 'arr-thunder-trap', name: '九霄陷雷阵+', damagePerTurn: 16, blockPerTurn: 13 } },
+  },
+  'ar-star-lock': {
+    id: 'ar-star-lock', name: '周天星锁', lineage: 'array', type: 'attack', rarity: 'rare', element: 'earth', cost: 1,
+    retain: true,
+    description: '保留。造成等同于当前护盾 100% 的伤害，并施加 2 层【虚弱】！',
+    effect: { damagePerBlock: 1.0, weak: 2 },
+    upgradeName: '周天星锁+', upgradeDescription: '保留。造成等同于当前护盾 135% 的伤害，并施加 3 层【虚弱】！',
+    upgradeEffect: { damagePerBlock: 1.35, weak: 3 },
+  },
+  'ar-immortal-dome': {
+    id: 'ar-immortal-dome', name: '混元大阵引爆', lineage: 'array', type: 'attack', rarity: 'mythic', element: 'earth', cost: 2,
+    description: '获得 18 点护盾并保留；引爆全部场上大阵，每座阵法轰出 22 点全体穿透伤害！',
+    effect: { aoe: true, pierce: true, block: 18, retainBlock: true, detonateAllArrays: 22 },
+    upgradeName: '混元大阵引爆+', upgradeDescription: '获得 24 点护盾并保留；引爆全部场上大阵，每座阵法轰出 30 点全体穿透伤害！',
+    upgradeEffect: { aoe: true, pierce: true, block: 24, retainBlock: true, detonateAllArrays: 30 },
+  },
+
+  // --- 体修：卖血反震/叠盾重锤/绝境再生纵深 ---
+  'bd-iron-retribution': {
+    id: 'bd-iron-retribution', name: '金刚反震拳', lineage: 'body', type: 'attack', rarity: 'common', element: 'earth', cost: 1,
+    description: '造成 9 点伤害，获得 7 点护体罡气与 5 层【反震金身】。',
+    effect: { damage: 9, block: 7, counterAura: 5 },
+    upgradeName: '金刚反震拳+', upgradeDescription: '造成 13 点伤害，获得 10 点护体罡气与 8 层【反震金身】。',
+    upgradeEffect: { damage: 13, block: 10, counterAura: 8 },
+  },
+  'bd-blood-boil': {
+    id: 'bd-blood-boil', name: '气血沸腾', lineage: 'body', type: 'skill', rarity: 'common', element: 'fire', cost: 0,
+    description: '0 费：自损 3 点气血，获得 1 点真元、抽 2 张牌并获 4 层【反震金身】！',
+    effect: { selfHpCost: 3, gainQi: 1, draw: 2, counterAura: 4 },
+    upgradeName: '气血沸腾+', upgradeDescription: '0 费：自损 2 点气血，获得 1 点真元、抽 3 张牌并获 6 层【反震金身】！',
+    upgradeEffect: { selfHpCost: 2, gainQi: 1, draw: 3, counterAura: 6 },
+  },
+  'bd-titan-roar': {
+    id: 'bd-titan-roar', name: '古神战吼', lineage: 'body', type: 'skill', rarity: 'rare', element: 'thunder', cost: 1,
+    description: '全体施加 2 层【破绽】与 2 层【虚弱】，获得 10 点护体罡气并抽 1 牌！',
+    effect: { aoe: true, vulnerable: 2, weak: 2, block: 10, draw: 1 },
+    upgradeName: '古神战吼+', upgradeDescription: '全体施加 3 层【破绽】与 3 层【虚弱】，获得 15 点护体罡气并抽 2 牌！',
+    upgradeEffect: { aoe: true, vulnerable: 3, weak: 3, block: 15, draw: 2 },
+  },
+  'bd-ridge-breaker': {
+    id: 'bd-ridge-breaker', name: '崩山铁肘', lineage: 'body', type: 'attack', rarity: 'rare', element: 'earth', cost: 2,
+    description: '造成 16 点穿透伤害，并附加等同于当前护盾 80% 的额外伤害！',
+    effect: { damage: 16, pierce: true, damagePerBlock: 0.8 },
+    upgradeName: '崩山铁肘+', upgradeDescription: '造成 22 点穿透伤害，并附加等同于当前护盾 110% 的额外伤害！',
+    upgradeEffect: { damage: 22, pierce: true, damagePerBlock: 1.1 },
+  },
+  'bd-undying-marrow': {
+    id: 'bd-undying-marrow', name: '不灭真骨髓', lineage: 'body', type: 'defense', rarity: 'mythic', element: 'fire', cost: 2,
+    retain: true,
+    description: '保留。获得 22 点护体罡气（保留）、10 层【反震金身】，并恢复 10 点气血！',
+    effect: { block: 22, retainBlock: true, counterAura: 10, heal: 10 },
+    upgradeName: '不灭真骨髓+', upgradeDescription: '保留。获得 30 点护体罡气（保留）、14 层【反震金身】，并恢复 14 点气血！',
+    upgradeEffect: { block: 30, retainBlock: true, counterAura: 14, heal: 14 },
+  },
+
   // ==================== 心魔与道伤 ====================
   'curse-whisper': {
     id: 'curse-whisper', name: '心魔低语', lineage: 'curse', type: 'curse', rarity: 'curse', element: 'none', cost: 1,

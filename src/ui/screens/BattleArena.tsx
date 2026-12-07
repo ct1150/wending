@@ -15,6 +15,7 @@ import {
   getDynamicCardDescription,
   getEnemyCurrentIntent,
   getTreasureEffectiveMaxCharge,
+  previewCardBlock,
   previewCardDamage,
   previewResonance,
   SEAL_LABELS,
@@ -895,7 +896,24 @@ export function BattleArena({
     (dragPlay ? combat.hand.find((c) => c.uid === dragPlay.uid) ?? null : null) ??
     hoverInst ??
     selectedInst;
+  const aimDef = aimInst ? getCardDef(aimInst.defId) : null;
   const aimEff = aimInst ? getCardEffect(aimInst) : null;
+  const aimPlayable = aimInst ? canPlayInstance(aimInst.uid) : false;
+  // v34.0.0 出牌前全息战术预览：预计护盾增量、完防/致死翻转、剩余真元、即将触发的灵印共鸣
+  const aimBlockGain = aimInst && aimPlayable ? previewCardBlock(run, aimInst) : 0;
+  const aimResonance =
+    aimInst && aimPlayable && aimDef
+      ? previewResonance(combat.seals, aimDef.element, Boolean(root.mixedFiveBonus))
+      : null;
+  const aimCost = aimInst && aimPlayable ? getCardCost(aimInst, run) : null;
+  const aimQiAfter =
+    aimCost !== null && aimEff
+      ? aimEff.xCost
+        ? 0
+        : Math.max(0, combat.qi - aimCost + (aimEff.gainQi ?? 0))
+      : null;
+  const projectedNetDmg = Math.max(0, totalIncomingDmg - (combat.block + aimBlockGain));
+  const willFlipThreat = aimBlockGain > 0 && netIncomingDmg > 0 && projectedNetDmg < netIncomingDmg;
   const aimTarget: CombatTargetId = dragPlay?.hoverTarget ?? combat.targetMode ?? 'boss';
   const bossPreview =
     aimInst && (aimEff?.aoe || aimTarget === 'boss')
@@ -1244,7 +1262,7 @@ export function BattleArena({
 
           <button
             type="button"
-            class="sts2-orb-arc"
+            class={`sts2-orb-arc${aimResonance ? ' is-resonance-ready' : ''}`}
             title={`☯ 五行灵印充能位（上限 ${combat.maxSealSlots} 格）· 点击查看相生配方`}
             onClick={() =>
               openTip({
@@ -1254,6 +1272,11 @@ export function BattleArena({
               })
             }
           >
+            {aimResonance && (
+              <span class="sts2-seal-preview-tag" aria-hidden="true">
+                ✦ {aimResonance.name}
+              </span>
+            )}
             {Array.from({ length: Math.max(3, combat.maxSealSlots) }, (_, idx) => {
               const locked = idx >= combat.maxSealSlots;
               const seal = combat.seals[idx];
@@ -1292,14 +1315,28 @@ export function BattleArena({
               <strong>{run.name}</strong>
               {totalIncomingDmg > 0 && combat.outcome === 'ongoing' ? (
                 <span
-                  class={`sts2-threat-pill ${netIncomingDmg === 0 ? 'is-safe' : netIncomingDmg >= run.hp ? 'is-lethal' : 'is-warn'}`}
-                  title={`本回合敌方合计攻势 ${totalIncomingDmg}，当前护盾 ${combat.block}，预计穿盾净伤 ${netIncomingDmg}`}
+                  class={`sts2-threat-pill ${
+                    willFlipThreat && projectedNetDmg === 0
+                      ? 'is-safe is-preview-flip'
+                      : willFlipThreat
+                        ? 'is-warn is-preview-flip'
+                        : netIncomingDmg === 0
+                          ? 'is-safe'
+                          : netIncomingDmg >= run.hp
+                            ? 'is-lethal'
+                            : 'is-warn'
+                  }`}
+                  title={`本回合敌方合计攻势 ${totalIncomingDmg}，当前护盾 ${combat.block}${aimBlockGain > 0 ? `（出牌预计 +${aimBlockGain}）` : ''}，预计穿盾净伤 ${willFlipThreat ? projectedNetDmg : netIncomingDmg}`}
                 >
-                  {netIncomingDmg === 0
-                    ? '🛡完防'
-                    : netIncomingDmg >= run.hp
-                      ? `☠致死-${netIncomingDmg}`
-                      : `⚠净伤-${netIncomingDmg}`}
+                  {willFlipThreat
+                    ? projectedNetDmg === 0
+                      ? '🛡→完防'
+                      : `⚠-${netIncomingDmg}→-${projectedNetDmg}`
+                    : netIncomingDmg === 0
+                      ? '🛡完防'
+                      : netIncomingDmg >= run.hp
+                        ? `☠致死-${netIncomingDmg}`
+                        : `⚠净伤-${netIncomingDmg}`}
                 </span>
               ) : (
                 <small>{lineage.sect}</small>
@@ -1734,7 +1771,13 @@ export function BattleArena({
           >
             <span class="sts2-orb-ring" aria-hidden="true" />
             <span class="sts2-orb-vortex" aria-hidden="true" />
-            <strong class="sts2-orb-val">{combat.qi}/{combat.maxQi}</strong>
+            <strong class="sts2-orb-val">
+              {aimQiAfter !== null && aimQiAfter !== combat.qi ? (
+                <span class="sts2-qi-preview">{combat.qi}→{aimQiAfter}</span>
+              ) : (
+                `${combat.qi}/${combat.maxQi}`
+              )}
+            </strong>
             <small class="sts2-orb-label">{worldEnergyName}</small>
           </button>
           <button

@@ -110,6 +110,7 @@ async function verifyViewport(browser, name, viewport) {
     await activePouch.click();
     await page.waitForSelector('.confirm-pouch-btn');
     await page.click('.confirm-pouch-btn');
+    await page.waitForTimeout(160);
   }
 
   // 6. 单击手牌 -> 预览白话词条注释浮层（校验依然一屏零滚动！） -> 再点「立即打出」完成出牌

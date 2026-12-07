@@ -731,7 +731,7 @@ export function initCombat(
   const treasureCharges: Record<string, number> = {};
   for (const tid of run.treasures) treasureCharges[tid] = 0;
 
-  const baseSealSlots = run.trueSpirit === 'spirit-peacock' ? 4 : 3;
+  const baseSealSlots = (run.trueSpirit === 'spirit-peacock' ? 4 : 3) + (muts.includes('mut-four-seals') ? 1 : 0);
   const maxSealSlots = enemyDef.trait?.id === 'seal-lock' ? Math.max(2, baseSealSlots - 1) : baseSealSlots;
   const glassSword = muts.includes('mut-glass-sword');
   const rocSword = run.trueSpirit === 'spirit-roc' ? 3 : 0;
@@ -917,7 +917,8 @@ export function initCombat(
     chaosDraw +
     drumDraw +
     act3Draw +
-    celestialLawDraw;
+    celestialLawDraw +
+    (muts.includes('mut-fast-draw') ? 1 : 0);
   const nextRun: RunState = {
     ...run,
     combatRngState: rng.state,
@@ -2590,7 +2591,15 @@ export function endPlayerTurn(run: RunState): RunState {
   }
 
   const drumPenalty = combat.turn >= 4 && hasRelicHook(nextRun, 'opening-tempest') > 0 ? -1 : 0;
-  const turnDraw = Math.max(3, 5 + (nextRun.supremeLaw === 'supreme-space' ? 1 : 0) + hasRelicHook(nextRun, 'chaos-eye') + blockCarryBonus + drumPenalty);
+  const turnDraw = Math.max(
+    3,
+    5 +
+      (nextRun.supremeLaw === 'supreme-space' ? 1 : 0) +
+      (nextRun.mutators?.includes('mut-fast-draw') ? 1 : 0) +
+      hasRelicHook(nextRun, 'chaos-eye') +
+      blockCarryBonus +
+      drumPenalty,
+  );
   drawCards(nextRun, combat, turnDraw, rng);
   combat.combatLog = combat.combatLog.slice(0, 14);
   nextRun.combatRngState = rng.state;
@@ -2707,4 +2716,29 @@ export function previewCardDamage(
     (aimMinion || !(enemy.tier === 'boss' && !enemy.phase2Triggered && ENEMIES[enemy.defId]?.phase2));
 
   return { totalDamage, hits: Math.max(1, hits), willBreakShield, willKill };
+}
+
+/** v34.0.0 悬停出牌护盾预演：精准计算打出此牌预计获得的护体罡气（含界域倍率、附魔、双发与虚弱/破盾修正） */
+export function previewCardBlock(run: RunState, inst: CardInstance): number {
+  const combat = run.combat;
+  if (!combat || combat.outcome !== 'ongoing') return 0;
+  const def = getCardDef(inst.defId);
+  const eff = getCardEffect(inst);
+  const worldMult = getWorldPowerMultiplier(run.act);
+  let baseBlock = 0;
+  if (eff.xCost) {
+    const x = Math.max(0, combat.qi);
+    if (eff.block) baseBlock += Math.round(eff.block * worldMult * Math.max(1, x));
+  } else {
+    if (eff.block) baseBlock += Math.round(eff.block * worldMult);
+  }
+  if (eff.doubleBlock) baseBlock += combat.block;
+  if (baseBlock <= 0) return 0;
+
+  let mult = 1;
+  if (inst.enchant === 'double-cast') mult *= 2;
+  if (run.supremeLaw === 'supreme-time' && !combat.firstNonExhaustEchoDone && !def.exhaust) mult *= 2;
+  let total = Math.round(baseBlock * mult);
+  if (combat.enemy.trait?.id === 'styx-rot') total = Math.max(1, Math.round(total * 0.8));
+  return total;
 }
