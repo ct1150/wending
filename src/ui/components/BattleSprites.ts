@@ -18,6 +18,8 @@ import spriteEnemyGuhuojin from '../../../assets/sprites/enemy-guhuojin.webp';
 import spriteEnemyE2BossDemon from '../../../assets/sprites/enemy-e2-boss-demon.webp';
 import spriteEnemyE3BossAscension from '../../../assets/sprites/enemy-e3-boss-ascension.webp';
 import spriteEnemyE5BossNirvana from '../../../assets/sprites/enemy-e5-boss-nirvana.webp';
+import spriteEnemyE1BossTribulation from '../../../assets/sprites/enemy-e1-boss-tribulation.webp';
+import spriteEnemyE4BossDao from '../../../assets/sprites/enemy-e4-boss-dao.webp';
 
 import type { EnemyDef, LineageId } from '../../core/types';
 
@@ -63,7 +65,7 @@ const ENEMY_SPRITE_OVERRIDES: Record<string, string> = {
   'e6-fury-kunpeng': spriteEnemyDragon,
   'e8-jilin-beast': spriteEnemyDragon,
   // 天劫雷灵 / 雷将 / 时间道兵
-  'e1-boss-tribulation': spriteEnemyThunder,
+  'e1-boss-tribulation': spriteEnemyE1BossTribulation,
   'e3-boss-ascension': spriteEnemyE3BossAscension,
   'e6-boss-immortal-tribulation': spriteEnemyThunder,
   'e8-time-soldier': spriteEnemyThunder,
@@ -81,7 +83,7 @@ const ENEMY_SPRITE_OVERRIDES: Record<string, string> = {
   // 仙宫天兵 / 道祖 / 仙界巨擘
   'e3-immortal-envoy': spriteEnemyCelestial,
   'e4-elite-guard': spriteEnemyCelestial,
-  'e4-boss-dao': spriteEnemyCelestial,
+  'e4-boss-dao': spriteEnemyE4BossDao,
   'e7-court-envoy': spriteEnemyCelestial,
   'e7-boss-xiaojinhan': spriteEnemyCelestial,
   'e9-gold-guard': spriteEnemyCelestial,

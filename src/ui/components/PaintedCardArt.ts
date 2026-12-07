@@ -17,6 +17,15 @@ import artArStoneStrike from '../../../assets/card-art/ar-stone-strike.webp';
 import artArEarthWall from '../../../assets/card-art/ar-earth-wall.webp';
 import artBdIronFist from '../../../assets/card-art/bd-iron-fist.webp';
 import artBdGoldenSkin from '../../../assets/card-art/bd-golden-skin.webp';
+// v36.0.0 商业美术工业化第三弹：仙品/核心构筑牌厚涂插画（累计 26 张厚涂卡面）
+import artSwHeavenSplitter from '../../../assets/card-art/sw-heaven-splitter.webp';
+import artDmSoulReap from '../../../assets/card-art/dm-soul-reap.webp';
+import artAlDetonate from '../../../assets/card-art/al-detonate.webp';
+import artAlImmortalDraught from '../../../assets/card-art/al-immortal-draught.webp';
+import artArImmortalDome from '../../../assets/card-art/ar-immortal-dome.webp';
+import artBdUndyingMarrow from '../../../assets/card-art/bd-undying-marrow.webp';
+import artNuApotheosis from '../../../assets/card-art/nu-apotheosis.webp';
+import artNuChaosDice from '../../../assets/card-art/nu-chaos-dice.webp';
 
 // v29.0.0 + v32.0.0 商业美术工业化：18 张暗金国风厚涂卡面插画（覆盖五大流派起手与终极牌）
 export const PAINTED_CARD_ART: Record<string, string> = {
@@ -38,4 +47,12 @@ export const PAINTED_CARD_ART: Record<string, string> = {
   'ar-earth-wall': artArEarthWall,
   'bd-iron-fist': artBdIronFist,
   'bd-golden-skin': artBdGoldenSkin,
+  'sw-heaven-splitter': artSwHeavenSplitter,
+  'dm-soul-reap': artDmSoulReap,
+  'al-detonate': artAlDetonate,
+  'al-immortal-draught': artAlImmortalDraught,
+  'ar-immortal-dome': artArImmortalDome,
+  'bd-undying-marrow': artBdUndyingMarrow,
+  'nu-apotheosis': artNuApotheosis,
+  'nu-chaos-dice': artNuChaosDice,
 };

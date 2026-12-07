@@ -7383,3 +7383,59 @@ button:focus-visible {
   80% { transform: scale(1.02); opacity: 1; }
   100% { transform: scale(0.96); opacity: 0; }
 }
+
+
+/* ===== v36.0.0 美术工业化第三弹：角色/强敌分层呼吸微动、投影联动与 Boss 法相金轮 ===== */
+.sts2-sprite-actor .sts2-ground-shadow {
+  animation: v36ShadowSync 3.6s ease-in-out infinite;
+}
+
+.sts2-sprite-actor.is-player .sts2-sprite-img {
+  animation: v36PlayerBreath 3.6s ease-in-out infinite;
+  transform-origin: 50% 92%;
+}
+
+.sts2-sprite-actor.is-enemy .sts2-sprite-img {
+  animation: v36EnemyBreath 3.9s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+.sts2-sprite-actor.is-enemy.is-boss::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 78%;
+  height: 78%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 208, 108, 0.22) 0%, rgba(212, 86, 62, 0.1) 48%, transparent 74%);
+  pointer-events: none;
+  z-index: 0;
+  animation: v36BossHalo 4.8s ease-in-out infinite;
+}
+
+.sts2-sprite-actor.is-enemy.is-boss .sts2-sprite-img {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes v36PlayerBreath {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-3.5px) scale(1.012, 0.992); }
+}
+
+@keyframes v36EnemyBreath {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-4.5px) scale(0.992, 1.015); }
+}
+
+@keyframes v36ShadowSync {
+  0%, 100% { transform: translateX(-50%) scaleX(1); opacity: 0.72; }
+  50% { transform: translateX(-50%) scaleX(0.9); opacity: 0.54; }
+}
+
+@keyframes v36BossHalo {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.96); opacity: 0.75; }
+  50% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+}
