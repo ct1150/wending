@@ -7273,3 +7273,113 @@ button:focus-visible {
   font-size: 12px;
   font-family: inherit;
 }
+
+
+/* ===== v35.0.0 战斗演出 2.0：Balatro 级全息卡面反光 + Boss 二阶段水墨裂屏过场 ===== */
+.tcg-card.has-holo .tcg-foil-sheen {
+  opacity: 0.42;
+  background:
+    radial-gradient(
+      circle 110px at var(--holo-x, 50%) var(--holo-y, 35%),
+      rgba(255, 246, 206, 0.36) 0%,
+      rgba(148, 242, 255, 0.16) 38%,
+      rgba(214, 152, 255, 0.1) 66%,
+      transparent 100%
+    ),
+    linear-gradient(
+      125deg,
+      transparent 18%,
+      rgba(255, 228, 148, 0.16) 44%,
+      rgba(146, 244, 232, 0.14) 54%,
+      transparent 78%
+    );
+  mix-blend-mode: screen;
+  transition: opacity 0.18s ease;
+}
+
+.tcg-card.has-holo:hover .tcg-foil-sheen {
+  opacity: 0.85;
+}
+
+.tcg-card.rarity-supreme .tcg-foil-sheen,
+.tcg-card.rarity-mythic .tcg-foil-sheen {
+  opacity: 0.58;
+}
+
+.v35-phase2-cutscene {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 50%, rgba(120, 14, 28, 0.42), rgba(6, 4, 10, 0.78));
+  animation: v35P2Fade 0.96s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.v35-p2-slash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    -14deg,
+    transparent 45%,
+    rgba(255, 224, 132, 0.82) 49.4%,
+    #ffffff 50%,
+    rgba(255, 92, 112, 0.86) 50.8%,
+    transparent 55%
+  );
+  animation: v35P2Slash 0.96s ease-out forwards;
+}
+
+.v35-p2-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 32px;
+  border-top: 2px solid rgba(255, 224, 132, 0.9);
+  border-bottom: 2px solid rgba(255, 98, 120, 0.9);
+  background: linear-gradient(90deg, transparent, rgba(16, 8, 14, 0.92) 20%, rgba(16, 8, 14, 0.92) 80%, transparent);
+  text-align: center;
+  animation: v35P2Text 0.96s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.v35-p2-kicker {
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: #ff9eaa;
+  font-weight: 800;
+}
+
+.v35-p2-card strong {
+  font-size: clamp(22px, 3.6vw, 34px);
+  color: #ffe9a8;
+  text-shadow: 0 0 18px rgba(255, 196, 88, 0.72);
+}
+
+.v35-p2-card small {
+  font-size: 13px;
+  color: #f4e6d8;
+}
+
+@keyframes v35P2Fade {
+  0% { opacity: 0; }
+  14% { opacity: 1; }
+  76% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes v35P2Slash {
+  0% { transform: translateX(-40%) scaleY(0.2); opacity: 0; }
+  18% { transform: translateX(0) scaleY(1.1); opacity: 1; }
+  70% { transform: translateX(6%) scaleY(0.95); opacity: 0.55; }
+  100% { transform: translateX(18%) scaleY(0.4); opacity: 0; }
+}
+
+@keyframes v35P2Text {
+  0% { transform: scale(1.25); opacity: 0; }
+  20% { transform: scale(1); opacity: 1; }
+  80% { transform: scale(1.02); opacity: 1; }
+  100% { transform: scale(0.96); opacity: 0; }
+}

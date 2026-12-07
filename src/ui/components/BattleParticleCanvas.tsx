@@ -8,6 +8,39 @@ export interface ParticleBurstSignal {
   intensity?: number;
 }
 
+export interface ProjectileSignal {
+  id: number;
+  from: 'player' | 'enemy';
+  to: 'player' | 'enemy';
+  element: ElementTag | 'gold-surge';
+  style: 'sword' | 'orb' | 'bolt' | 'claw';
+  count?: number;
+}
+
+interface ActiveProjectile {
+  t: number;
+  speed: number;
+  sx: number;
+  sy: number;
+  cx: number;
+  cy: number;
+  tx: number;
+  ty: number;
+  color: string;
+  glow: string;
+  style: ProjectileSignal['style'];
+  trail: { x: number; y: number }[];
+}
+
+interface ShockwaveRing {
+  x: number;
+  y: number;
+  r: number;
+  maxR: number;
+  alpha: number;
+  color: string;
+}
+
 interface Particle {
   x: number;
   y: number;
@@ -49,12 +82,16 @@ const BURST_PALETTES: Record<ParticleBurstSignal['element'], string[]> = {
 export function BattleParticleCanvas({
   world,
   burst,
+  projectile,
 }: {
   world: WorldId;
   burst: ParticleBurstSignal | null;
+  projectile?: ProjectileSignal | null;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const particlesRef = useRef<Particle[]>([]);
+  const projectilesRef = useRef<ActiveProjectile[]>([]);
+  const shockwavesRef = useRef<ShockwaveRing[]>([]);
   const motesRef = useRef<AmbientMote[]>([]);
   const embersRef = useRef<{ x: number; y: number; vy: number; phase: number; size: number; side: 0 | 1; life: number }[]>([]);
   const worldRef = useRef<WorldId>(world);
@@ -138,6 +175,37 @@ export function BattleParticleCanvas({
       });
     }
   }, [burst?.id]);
+
+  // v35.0.0 响应法宝/飞剑贝塞尔弹道发射
+  useEffect(() => {
+    if (!projectile || !canvasRef.current) return;
+    const canvas = canvasRef.current;
+    const w = canvas.width || 800;
+    const h = canvas.height || 360;
+    const colors = BURST_PALETTES[projectile.element] ?? BURST_PALETTES.metal;
+    const sx = projectile.from === 'player' ? w * 0.24 : w * 0.76;
+    const tx = projectile.to === 'player' ? w * 0.22 : w * 0.78;
+    const sy = h * 0.48;
+    const ty = h * 0.45;
+    const n = Math.min(4, Math.max(1, projectile.count ?? 1));
+    for (let i = 0; i < n; i++) {
+      const arcLift = (i % 2 === 0 ? -1 : 1) * (45 + i * 24) - 25;
+      projectilesRef.current.push({
+        t: -i * 0.14,
+        speed: projectile.style === 'bolt' ? 0.11 : 0.065,
+        sx,
+        sy: sy + (Math.random() - 0.5) * 24,
+        cx: (sx + tx) * 0.5,
+        cy: (sy + ty) * 0.5 + arcLift,
+        tx: tx + (Math.random() - 0.5) * 20,
+        ty: ty + (Math.random() - 0.5) * 22,
+        color: colors[0],
+        glow: colors[1] ?? colors[0],
+        style: projectile.style,
+        trail: [],
+      });
+    }
+  }, [projectile?.id]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -290,6 +358,101 @@ export function BattleParticleCanvas({
         }
         ctx.restore();
       }
+      // 2.5 v35.0.0 渲染贝塞尔法宝/飞剑弹道与命中冲击波环
+      const projs = projectilesRef.current;
+      if (projs.length > 0 || shockwavesRef.current.length > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = projs.length - 1; i >= 0; i--) {
+          const pr = projs[i];
+          pr.t += pr.speed;
+          if (pr.t < 0) continue;
+          if (pr.t >= 1) {
+            shockwavesRef.current.push({
+              x: pr.tx,
+              y: pr.ty,
+              r: 10,
+              maxR: pr.style === 'bolt' ? 76 : 58,
+              alpha: 0.92,
+              color: pr.glow,
+            });
+            projs.splice(i, 1);
+            continue;
+          }
+          const u = 1 - pr.t;
+          const x = u * u * pr.sx + 2 * u * pr.t * pr.cx + pr.t * pr.t * pr.tx;
+          const y = u * u * pr.sy + 2 * u * pr.t * pr.cy + pr.t * pr.t * pr.ty;
+          const dx = 2 * u * (pr.cx - pr.sx) + 2 * pr.t * (pr.tx - pr.cx);
+          const dy = 2 * u * (pr.cy - pr.sy) + 2 * pr.t * (pr.ty - pr.cy);
+          const angle = Math.atan2(dy, dx);
+
+          pr.trail.push({ x, y });
+          if (pr.trail.length > 12) pr.trail.shift();
+
+          if (pr.trail.length > 1) {
+            for (let k = 1; k < pr.trail.length; k++) {
+              const frac = k / pr.trail.length;
+              ctx.globalAlpha = frac * 0.78;
+              ctx.strokeStyle = pr.glow;
+              ctx.lineWidth = Math.max(1.5, frac * (pr.style === 'bolt' ? 5.5 : 4.2));
+              ctx.beginPath();
+              ctx.moveTo(pr.trail[k - 1].x, pr.trail[k - 1].y);
+              ctx.lineTo(pr.trail[k].x, pr.trail[k].y);
+              ctx.stroke();
+            }
+          }
+
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(angle);
+          ctx.globalAlpha = 0.96;
+          if (pr.style === 'sword') {
+            ctx.fillStyle = pr.color;
+            ctx.beginPath();
+            ctx.moveTo(18, 0);
+            ctx.lineTo(-10, -4.5);
+            ctx.lineTo(-16, 0);
+            ctx.lineTo(-10, 4.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(-12, 0);
+            ctx.lineTo(16, 0);
+            ctx.stroke();
+          } else {
+            const g = ctx.createRadialGradient(0, 0, 1, 0, 0, 14);
+            g.addColorStop(0, '#ffffff');
+            g.addColorStop(0.45, pr.color);
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(0, 0, 14, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        const rings = shockwavesRef.current;
+        for (let i = rings.length - 1; i >= 0; i--) {
+          const rg = rings[i];
+          rg.r += (rg.maxR - rg.r) * 0.24 + 2.5;
+          rg.alpha -= 0.068;
+          if (rg.alpha <= 0.02) {
+            rings.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = rg.alpha;
+          ctx.strokeStyle = rg.color;
+          ctx.lineWidth = Math.max(1.2, rg.alpha * 4.5);
+          ctx.beginPath();
+          ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       ctx.globalAlpha = 1;
       rafId = requestAnimationFrame(render);
     };

@@ -511,7 +511,7 @@ export function App() {
               <aside class="sts2-title-chronicle">
                 <div class="sts2-chron-head">
                   <span>仙途纪要</span>
-                  <span class="sts2-ver-pill">v34.0.0</span>
+                  <span class="sts2-ver-pill">v35.0.0</span>
                 </div>
                 <div class="sts2-chron-grid">
                   <div><small>历世</small><strong>{meta.totalLives} 世</strong></div>

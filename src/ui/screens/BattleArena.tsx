@@ -25,6 +25,7 @@ import { getArenaStageBackdrop } from '../components/ArenaBackdrops';
 import {
   BattleParticleCanvas,
   type ParticleBurstSignal,
+  type ProjectileSignal,
 } from '../components/BattleParticleCanvas';
 import { CardView, ELEMENT_COLORS } from '../components/CardView';
 import { IntentIcon, resolveIntentKind } from '../components/IntentIcons';
@@ -112,6 +113,8 @@ export function BattleArena({
   const [playerGhostPct, setPlayerGhostPct] = useState(playerHpPct);
   const [enemyGhostPct, setEnemyGhostPct] = useState(enemyHpPct);
   const [particleBurst, setParticleBurst] = useState<ParticleBurstSignal | null>(null);
+  const [projectileSignal, setProjectileSignal] = useState<ProjectileSignal | null>(null);
+  const [phase2Cutscene, setPhase2Cutscene] = useState<string | null>(null);
   const [bossIntroVisible, setBossIntroVisible] = useState(false);
   const [enemyBark, setEnemyBark] = useState<string | null>(null);
   const [vfx, setVfx] = useState<ActiveVfx | null>(null);
@@ -192,6 +195,16 @@ export function BattleArena({
     intensity = 1,
   ) => {
     setParticleBurst({ id: ++vfxIdRef.current, side, element, intensity });
+  };
+
+  const emitProjectile = (
+    from: 'player' | 'enemy',
+    to: 'player' | 'enemy',
+    element: ProjectileSignal['element'],
+    style: ProjectileSignal['style'],
+    count = 1,
+  ) => {
+    setProjectileSignal({ id: ++vfxIdRef.current, from, to, element, style, count });
   };
 
   useEffect(() => {
@@ -368,6 +381,7 @@ export function BattleArena({
     if (combat.phase2Banner) {
       sfx.phase2Roar();
       emitBurst('enemy', 'gold-surge', 1.6);
+      setPhase2Cutscene(combat.phase2Banner);
       setResonanceBanner(combat.phase2Banner);
       const p2Bark = getEnemyBark(enemy.defId, enemy.tier, 'phase2', run.lineage);
       if (p2Bark) setEnemyBark(p2Bark);
@@ -375,10 +389,12 @@ export function BattleArena({
       const t1 = setTimeout(() => setStageShake(false), 380);
       const t2 = setTimeout(() => setResonanceBanner(null), 1550);
       const t3 = setTimeout(() => setEnemyBark((cur) => (cur === p2Bark ? null : cur)), 4600);
+      const t4 = setTimeout(() => setPhase2Cutscene(null), 960);
       return () => {
         clearTimeout(t1);
         clearTimeout(t2);
         clearTimeout(t3);
+        clearTimeout(t4);
       };
     }
   }, [combat.phase2Banner]);
@@ -489,7 +505,11 @@ export function BattleArena({
     if (isAttack || isPoison) {
       setPlayerAnim('lunge');
       setEnemyAnim('hit');
-      emitBurst('enemy', isPoison && element === 'none' ? 'wood' : element, resName ? 1.35 : 1.05);
+      const projEl = isPoison && element === 'none' ? 'wood' : element;
+      const projStyle: ProjectileSignal['style'] =
+        element === 'thunder' ? 'bolt' : element === 'metal' || run.lineage === 'sword' ? 'sword' : 'orb';
+      emitProjectile('player', 'enemy', projEl, projStyle, resName ? 3 : 1);
+      emitBurst('enemy', projEl, resName ? 1.35 : 1.05);
       setTimeout(() => setPlayerAnim('idle'), 260);
       setTimeout(() => setEnemyAnim('idle'), 300);
       if (element === 'thunder') {
@@ -943,7 +963,21 @@ export function BattleArena({
     >
       <section ref={arenaRef} class={`duel-arena one-screen-arena sts2-arena world-${worldId}`}>
         {/* 60FPS 三界环境灵尘与元素迸射粒子画布（省电模式可关闭，零布局占用） */}
-        {!visualPrefs.lowPowerParticles && <BattleParticleCanvas world={worldId} burst={particleBurst} />}
+        {!visualPrefs.lowPowerParticles && (
+          <BattleParticleCanvas world={worldId} burst={particleBurst} projectile={projectileSignal} />
+        )}
+
+        {/* v35.0.0 Boss 二阶段狂化全屏水墨裂屏过场（pointer-events:none 绝不阻挡操作） */}
+        {phase2Cutscene && combat.outcome === 'ongoing' && (
+          <div class="v35-phase2-cutscene" aria-hidden="true">
+            <div class="v35-p2-slash" />
+            <div class="v35-p2-card">
+              <span class="v35-p2-kicker">— 二 阶 段 法 相 觉 醒 —</span>
+              <strong>{enemy.name}</strong>
+              <small>{phase2Cutscene}</small>
+            </div>
+          </div>
+        )}
 
         {/* 杀戮尖塔 2 顶栏下方独立遗物（古宝）展示条：带实时触发计数角标与点击详情 */}
         {run.relics.length > 0 && (

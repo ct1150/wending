@@ -119,13 +119,36 @@ export function CardView({
   const costClass = isX ? 'cost-x' : cost === 0 ? 'cost-zero' : 'cost-std';
   const descLen = dyn.text.length;
   const descScaleClass = descLen >= 44 ? ' desc-dense' : descLen >= 30 ? ' desc-compact' : '';
+  const hasHolo = def.rarity === 'rare' || def.rarity === 'mythic' || def.rarity === 'supreme' || isUpgraded;
+
+  const handleHoloMove = (e: PointerEvent) => {
+    if (!hasHolo) return;
+    const el = e.currentTarget as HTMLElement | null;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const px = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const py = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+    el.style.setProperty('--holo-x', `${px.toFixed(1)}%`);
+    el.style.setProperty('--holo-y', `${py.toFixed(1)}%`);
+  };
+
+  const handleHoloLeave = (e: PointerEvent) => {
+    if (!hasHolo) return;
+    const el = e.currentTarget as HTMLElement | null;
+    if (!el) return;
+    el.style.removeProperty('--holo-x');
+    el.style.removeProperty('--holo-y');
+  };
 
   return (
     <button
       type="button"
-      class={`tcg-card sts2-card type-${def.type} rarity-${def.rarity} lineage-${def.lineage} ${costClass}${isUpgraded ? ' is-upgraded' : ''}${resonanceHint ? ' resonates' : ''}${selected ? ' is-selected' : ''}${unplayable ? ' is-unplayable' : ''}`}
+      class={`tcg-card sts2-card type-${def.type} rarity-${def.rarity} lineage-${def.lineage} ${costClass}${isUpgraded ? ' is-upgraded' : ''}${hasHolo ? ' has-holo' : ''}${resonanceHint ? ' resonates' : ''}${selected ? ' is-selected' : ''}${unplayable ? ' is-unplayable' : ''}`}
       style={fanStyle}
       disabled={disabled}
+      onPointerMove={handleHoloMove}
+      onPointerLeave={handleHoloLeave}
       onClick={onClick}
     >
       <span class="tcg-foil-sheen" aria-hidden="true" />
